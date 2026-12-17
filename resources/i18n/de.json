@@ -3824,5 +3824,6 @@
  "after the flash: the flash goes last": "nach der Flash: die Flash kommt zuletzt",
  "wave {w} · {h} held": "Welle {w} · {h} gehalten",
  "{h} waves held of {n}": "{h} von {n} Wellen gehalten",
- "{k} kills ({p} a wave)": "{k} Kills ({p} pro Welle)"
+ "{k} kills ({p} a wave)": "{k} Kills ({p} pro Welle)",
+ "{w}: {p}% of duels won out of {n} (base: {b}%). Keep the AK: work on your first bullet and your spray in the warm-up.": "{w}: {p}% von {n} Duellen gewonnen (Datenbank: {b}%). Bleib bei der AK: trainiere im Warm-up deinen ersten Schuss und deinen Spray."
 }

@@ -720,6 +720,8 @@ def _update():
     import make_server
     if not make_server.current():
         make_server.main()
+    else:
+        make_server.addons()   # newer Metamod / CounterStrikeSharp shipped with an update of the app (17/12, CS2 1.42)
     make_server.plugin()   # a newer build of the coach's plugin (an update of the app)
 
 
@@ -1135,8 +1137,8 @@ def _start(mp):
             if wid:
                 _wait_map(mp)
         return status()
+    _kill_port_servers()   # never a second one on its port; first, so an orphan of this folder does not hold back the add-ons' update
     _update()
-    _kill_port_servers()   # never a second one on its port
     log = os.path.join(CSGO, "addons", "metamod", "console.log")   # -condebug's, written again at each start: the last
     try:                                                          # run's kept (23/10: a server gone with no dump, its
         shutil.copy2(log, log[:-4] + ".prev.log")                 # words lost to the next start)

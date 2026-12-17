@@ -1459,6 +1459,7 @@ def parse_call(text, map_name):
         site = next((LEVEL_SITE.get(map_name, {})[w] for w in words if w in LEVEL_SITE.get(map_name, {})), None)
     rush = bool(re.search(r"\b(rush|rushent|rouch|rushs)\b", t))
     bomb = bool(re.search(r"\b(bombe|bomb|plant|plantée?|posée?|planted)\b", t))
+    nobomb = bool(re.search(r"\b(?:sans|without|no|pas de)\s+(?:la\s+)?(?:bombe|bomb|c4)\b", t))   # "B no bomb": not where it is (17/12)
     lone = bool(re.search(r"\b(seul|solo|lurk|lurker)\b", t)) or n == 1
     clear = bool(re.search(r"\b(clear|clean|empty|nobody|nothing|none|vide|personne|rien|no one)\b", t))   # "B clear", "personne en B", "nothing B"
     if clear:
@@ -1469,7 +1470,7 @@ def parse_call(text, map_name):
     if len(words) > 5 and not (n or zone or rush or bomb):
         return None   # a sentence with a letter in it, not a call
     regs = [h[1] for h in hits if h[1] in ("A", "B")]   # every zone named, with its side of the map ("1 jungle, 1 connector": A twice)
-    return {"site": site, "n": n, "zone": zone, "rush": rush, "bomb": bomb, "lone": lone, "clear": clear, "regs": regs, "me": me, "stack": stack}
+    return {"site": site, "n": n, "zone": zone, "rush": rush, "bomb": bomb, "lone": lone, "clear": clear, "regs": regs, "me": me, "stack": stack, "nobomb": nobomb}
 
 
 if __name__ == "__main__":

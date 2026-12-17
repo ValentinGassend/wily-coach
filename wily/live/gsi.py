@@ -274,7 +274,11 @@ def voice_call(p, t_wall=None):
             sn["calls"] = (sn["calls"] + [{"el": el, "t": now, "regs": regs, "n": p.get("n"), "clear": bool(p.get("clear")), "site": site, "zone": p.get("zone")}])[-12:]
             STATE["seen"] = sn
     if bomb == "planted":
-        if site:
+        # "B clear" or "2 A, no bomb" is not the bomb's site; on T your calls after the plant are the CTs coming
+        # (17/12, a Dust2 report: the page sent the player to the wrong site): only "bombe B" says it there
+        if site and not p.get("clear") and not p.get("nobomb") and (side == "CT" or p.get("bomb")):
+            with LOCK:   # said after the plant: where it is, no longer the plan the page doubts
+                STATE.pop("plant_said", None)
             set_mark(rnd, {"bomb_site": site})
         return True
     if side != "CT":
@@ -383,6 +387,9 @@ def wily(orders, text=None, said=None):
         elif k in ("plant", "post"):
             site = o.get("site") or mk.get("bomb_site")
             if site and bomb == "planted":
+                if o.get("site"):   # a site said after the plant: where it is, no longer the plan
+                    with LOCK:
+                        STATE.pop("plant_said", None)
                 set_mark(rnd, {"bomb_site": site})
             cur["focus"] = {"k": "post", **({"site": site} if site else {})}
             if not site:
@@ -475,6 +482,8 @@ def set_site_key(site):
     if ph == "over":
         rnd, bomb = rnd + 1, None
     if bomb == "planted":
+        with LOCK:   # pressed after the plant: where it is, no longer the plan the page doubts
+            STATE.pop("plant_said", None)
         return set_mark(rnd, {"bomb_site": site})
     if side == "CT":
         return set_mark(rnd, {"me_site": site})
@@ -676,9 +685,13 @@ def update(payload):
             # where you were when it went down (alive), and whether you carried it: the site without a key (10/10: Nuke's
             # A is right above B, the plan alone guessed the wrong one twice)
             STATE.update(plant_pos=STATE.get("pos") if alive else None, plant_mine=bool(alive and STATE.get("c4")))
+            # the site said before it went down (T: the plan, 7 / 9 or a way said): a plan, not where it is
+            STATE["plant_said"] = (((HIST.get("marks") or {}).get(str(STATE.get("round"))) or {}).get("bomb_site")
+                                   if HIST.get("map") == STATE.get("map") else None)
         elif rd.get("bomb") != "planted":
             STATE.pop("plant_pos", None)
             STATE.pop("plant_mine", None)
+            STATE.pop("plant_said", None)
         # the game's own clock: seconds left in the phase (round, bomb, freeze time). Rounds are not always 1:55
         # (bot matches, other modes): the length of this round is read when it starts
         pc = payload.get("phase_countdowns") or {}

@@ -338,7 +338,7 @@
  "1v{n} clutch": {
   "where": [
    "p4_plan.js:217",
-   "wily/training/train.py:3038"
+   "wily/training/train.py:3040"
   ]
  },
  "2 to 3 sessions of 40 min per week. Expect energy and mood from it, not extra headshots.": {
@@ -792,7 +792,7 @@
  "@{handle}'s clip": {
   "where": [
    "p3_core.js:163",
-   "wily/training/train.py:2813"
+   "wily/training/train.py:2815"
   ]
  },
  "A 10-15 min break after a loss, stop after 2 losses in a row.": {
@@ -966,7 +966,7 @@
  },
  "AGAIN": {
   "where": [
-   "cs/Session.cs:1185"
+   "cs/Session.cs:1188"
   ]
  },
  "AIM": {
@@ -987,7 +987,7 @@
  "ANTI-RUSH {nade} → {zone}": {
   "where": [
    "wily/training/execs.py:68",
-   "wily/training/train.py:2668"
+   "wily/training/train.py:2670"
   ]
  },
  "AS ITS DEFENDER": {
@@ -1002,7 +1002,7 @@
  },
  "AWP line": {
   "where": [
-   "wily/training/train.py:2948"
+   "wily/training/train.py:2950"
   ]
  },
  "AWP: <b>{name}</b>.": {
@@ -1194,7 +1194,7 @@
  },
  "Again: !again and a number (one drill), !again missed (the missed ones), !again all (the whole session).": {
   "where": [
-   "cs/Session.cs:2567"
+   "cs/Session.cs:2570"
   ]
  },
  "Aggressive": {
@@ -1703,18 +1703,18 @@
  },
  "BOMBSITE DEFENSE": {
   "where": [
-   "cs/Session.cs:1881"
+   "cs/Session.cs:1884"
   ]
  },
  "BOOST {place}": {
   "where": [
    "p6e_dirs.js:224",
-   "wily/training/train.py:2985"
+   "wily/training/train.py:2987"
   ]
  },
  "BRIEF": {
   "where": [
-   "p6d_econ.js:229"
+   "p6d_econ.js:233"
   ]
  },
  "BUY": {
@@ -2017,7 +2017,7 @@
  },
  "CS2 did not reach the training server": {
   "where": [
-   "wily/training/train.py:3629"
+   "wily/training/train.py:3631"
   ]
  },
  "CS2 folder not found on this PC.": {
@@ -2064,17 +2064,17 @@
  },
  "CS2 left the server while loading the map ({what} at {when})": {
   "where": [
-   "wily/training/train.py:3557"
+   "wily/training/train.py:3559"
   ]
  },
  "CS2 reached the server but did not get into the game": {
   "where": [
-   "wily/training/train.py:3627"
+   "wily/training/train.py:3629"
   ]
  },
  "CS2 refused the map file {file} (not signed by Valve) and went back to its menu": {
   "where": [
-   "wily/training/train.py:3556"
+   "wily/training/train.py:3558"
   ]
  },
  "CT PUSHES · {buy} · OF ROUNDS": {
@@ -2114,7 +2114,7 @@
  },
  "CT pushes: {zones}": {
   "where": [
-   "p6d_econ.js:241"
+   "p6d_econ.js:245"
   ]
  },
  "CT side / rotations": {
@@ -2376,7 +2376,7 @@
  },
  "Competitive ranks per map: {list}.": {
   "where": [
-   "wily/app/pipeline.py:864"
+   "wily/app/pipeline.py:920"
   ]
  },
  "Competitive: {rank} (best {best}) · {wins} wins · last match {date}": {
@@ -2589,7 +2589,7 @@
  },
  "DEFEND {site} · {kit}": {
   "where": [
-   "wily/training/train.py:1364"
+   "wily/training/train.py:1366"
   ]
  },
  "DEFENSE": {
@@ -2922,7 +2922,7 @@
   "where": [
    "p6c_visual.js:454",
    "p6d_econ.js:8",
-   "p6d_econ.js:238"
+   "p6d_econ.js:242"
   ]
  },
  "ECO vs FULL": {
@@ -3026,7 +3026,7 @@
  },
  "Edge to the {w} for you.": {
   "where": [
-   "wily/insights/weapons.py:171"
+   "wily/insights/weapons.py:173"
   ]
  },
  "Effect in the base": {
@@ -3285,7 +3285,7 @@
    "p6c_visual.js:434",
    "p6c_visual.js:454",
    "p6d_econ.js:8",
-   "p6d_econ.js:238"
+   "p6d_econ.js:242"
   ]
  },
  "FORCE vs FULL": {
@@ -3295,7 +3295,7 @@
  },
  "FREE": {
   "where": [
-   "cs/Session.cs:1632"
+   "cs/Session.cs:1635"
   ]
  },
  "FROM THEIR SIDE": {
@@ -3316,7 +3316,7 @@
  },
  "FULL vs FULL · PATHS ON THE MAP": {
   "where": [
-   "p6d_econ.js:230"
+   "p6d_econ.js:234"
   ]
  },
  "Faces <b>{lane}</b>: {p}% of the attacks": {
@@ -3578,8 +3578,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2634",
-   "wily/training/train.py:2809",
+   "wily/training/train.py:2636",
+   "wily/training/train.py:2811",
    "cs/Entry.cs:345",
    "cs/Recorder.cs:168"
   ]
@@ -3815,8 +3815,8 @@
    "cs/Entry.cs:141",
    "cs/Entry.cs:346",
    "cs/Momentum.cs:194",
-   "cs/Session.cs:1549",
-   "cs/Session.cs:1550"
+   "cs/Session.cs:1552",
+   "cs/Session.cs:1553"
   ]
  },
  "GOOD": {
@@ -4043,12 +4043,12 @@
  },
  "HIT": {
   "where": [
-   "cs/Session.cs:2000"
+   "cs/Session.cs:2003"
   ]
  },
  "HOLD": {
   "where": [
-   "cs/Session.cs:1558"
+   "cs/Session.cs:1561"
   ]
  },
  "HOLD FOR THEIR HIT · {site} · WON": {
@@ -4058,7 +4058,7 @@
  },
  "HOLD THE ANGLE · {zone}": {
   "where": [
-   "wily/training/crossfire.py:315"
+   "wily/training/crossfire.py:337"
   ]
  },
  "HOLD THE ANGLE: CROSSHAIR WHERE THEY COME OUT": {
@@ -4078,7 +4078,7 @@
  },
  "HOLD {zone}": {
   "where": [
-   "cs/Session.cs:1660"
+   "cs/Session.cs:1663"
   ]
  },
  "HS %": {
@@ -4151,7 +4151,7 @@
  },
  "Hold": {
   "where": [
-   "p6d_econ.js:211"
+   "p6d_econ.js:215"
   ]
  },
  "Hold it while your team hits: the rotating CTs come through here.": {
@@ -4646,12 +4646,12 @@
  },
  "KEVLAR": {
   "where": [
-   "p6d_econ.js:237"
+   "p6d_econ.js:241"
   ]
  },
  "KEY ROUNDS · WEAPON": {
   "where": [
-   "p6d_econ.js:239"
+   "p6d_econ.js:243"
   ]
  },
  "KILL THEM ONE AFTER THE OTHER": {
@@ -5065,7 +5065,7 @@
  "MISSED": {
   "where": [
    "cs/Momentum.cs:504",
-   "cs/Session.cs:1914"
+   "cs/Session.cs:1917"
   ]
  },
  "MOMENTUM": {
@@ -5384,8 +5384,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2634",
-   "wily/training/train.py:2809",
+   "wily/training/train.py:2636",
+   "wily/training/train.py:2811",
    "cs/Recorder.cs:168"
   ]
  },
@@ -5476,7 +5476,7 @@
  },
  "NEXT MAP": {
   "where": [
-   "cs/Session.cs:1086"
+   "cs/Session.cs:1089"
   ]
  },
  "NEXT {n} ROUNDS · WON": {
@@ -5555,7 +5555,7 @@
  },
  "No .dem file in this archive.": {
   "where": [
-   "wily/app/pipeline.py:1159"
+   "wily/app/pipeline.py:1215"
   ]
  },
  "No 2D replay for this match: its demo wasn't extracted in detail.": {
@@ -5638,7 +5638,7 @@
  },
  "No demo and no Leetify profile: analysis limited to public rankings": {
   "where": [
-   "wily/app/pipeline.py:875"
+   "wily/app/pipeline.py:931"
   ]
  },
  "No demo imported.": {
@@ -5739,7 +5739,7 @@
  },
  "No real difference: take the one you're most comfortable with.": {
   "where": [
-   "wily/insights/weapons.py:171"
+   "wily/insights/weapons.py:173"
   ]
  },
  "No recent demo of this player, so no positions or grenades yet. FACEIT demos need a FACEIT API key. Matchmaking demos are fetched automatically while Valve keeps them (about a month).": {
@@ -6080,7 +6080,7 @@
  },
  "On CT full buys, M4A4: {a} damage per round ({na} rounds); M4A1-S: {b} ({nb} rounds).": {
   "where": [
-   "wily/insights/weapons.py:172"
+   "wily/insights/weapons.py:174"
   ]
  },
  "On T, a key types what you pressed in the team chat: your direction and your tempo (\"A\", \"Rush B\", \"Map control, then mid\"; on A and B with CS2's own \"Go A\" / \"Go B\" from the chat wheel, the order bots follow). It tells Wily too: Live then shows the way in that wins most, its odds this round, when to be on the site and its utility, with a ping on the map. On CT, the keys only tell Wily: 1-2-3 where you play, 4-5-6 what the Ts do.<br><br>Live must be open during the match (it writes the lines). A key's file only contains its line and the chat wheel's order, never another command.": {
@@ -6105,7 +6105,7 @@
  },
  "On a {side} force-buy, you do {a} damage per round with the {wa} vs {b} with the {wb} ({na} and {nb} rounds). Prefer the {wa} while the gap holds.": {
   "where": [
-   "wily/insights/weapons.py:163"
+   "wily/insights/weapons.py:165"
   ]
  },
  "On an eco, save the AWP rather than playing it 1v3.": {
@@ -6436,7 +6436,7 @@
  },
  "Or create a free account on leetify.com with this Steam account: its next matches will become analyzable automatically.": {
   "where": [
-   "wily/app/pipeline.py:878"
+   "wily/app/pipeline.py:934"
   ]
  },
  "Other drills:": {
@@ -6528,7 +6528,7 @@
  },
  "PEEK · {zone}": {
   "where": [
-   "wily/training/crossfire.py:315"
+   "wily/training/crossfire.py:337"
   ]
  },
  "PERFECT": {
@@ -6539,8 +6539,8 @@
  "PISTOL": {
   "where": [
    "p6c_visual.js:434",
-   "p6d_econ.js:238",
-   "p6d_econ.js:290"
+   "p6d_econ.js:242",
+   "p6d_econ.js:294"
   ]
  },
  "PISTOL ROUND": {
@@ -6550,7 +6550,7 @@
  },
  "PISTOLS": {
   "where": [
-   "wily/training/crossfire.py:328"
+   "wily/training/crossfire.py:350"
   ]
  },
  "PLAN": {
@@ -6565,7 +6565,7 @@
  },
  "PLANTED": {
   "where": [
-   "cs/Session.cs:2311"
+   "cs/Session.cs:2314"
   ]
  },
  "PLAY": {
@@ -6585,7 +6585,7 @@
  },
  "PREFIRE {site} via {way}": {
   "where": [
-   "wily/training/train.py:1302"
+   "wily/training/train.py:1304"
   ]
  },
  "PUSH": {
@@ -6616,7 +6616,7 @@
  },
  "Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search bar, with or without the profile link.": {
   "where": [
-   "wily/app/pipeline.py:877"
+   "wily/app/pipeline.py:933"
   ]
  },
  "Paste their Steam profile link, SteamID64 or custom URL name in the search bar at the top: the analysis runs on your PC.": {
@@ -6712,7 +6712,7 @@
  },
  "Pick your best map when you want to win, work on the weakest in Deathmatch and practice mode.": {
   "where": [
-   "wily/app/pipeline.py:865"
+   "wily/app/pipeline.py:921"
   ]
  },
  "Pick your map and side, or {link} and I'll follow your match on my own.": {
@@ -6877,7 +6877,7 @@
  },
  "Play {map} first": {
   "where": [
-   "wily/app/pipeline.py:862"
+   "wily/app/pipeline.py:918"
   ]
  },
  "Play {weapon} first": {
@@ -7028,7 +7028,7 @@
  },
  "Premier {season}: {cur} (best {best}), vs {prev} in {pseason}": {
   "where": [
-   "wily/app/pipeline.py:871"
+   "wily/app/pipeline.py:927"
   ]
  },
  "Premier {season}: {rating}": {
@@ -7038,12 +7038,12 @@
  },
  "Premier: dropping": {
   "where": [
-   "wily/app/pipeline.py:870"
+   "wily/app/pipeline.py:926"
   ]
  },
  "Premier: improving": {
   "where": [
-   "wily/app/pipeline.py:870"
+   "wily/app/pipeline.py:926"
   ]
  },
  "Premier: new map selection": {
@@ -7294,7 +7294,7 @@
  },
  "R2 ECO": {
   "where": [
-   "p6d_econ.js:238"
+   "p6d_econ.js:242"
   ]
  },
  "READY": {
@@ -7889,7 +7889,7 @@
  },
  "Rush {site}": {
   "where": [
-   "p6d_econ.js:364"
+   "p6d_econ.js:368"
   ],
   "voice": true
  },
@@ -7913,12 +7913,12 @@
  },
  "SAVE": {
   "where": [
-   "p6d_econ.js:237"
+   "p6d_econ.js:241"
   ]
  },
  "SESSION DONE": {
   "where": [
-   "cs/Session.cs:2559"
+   "cs/Session.cs:2562"
   ]
  },
  "SETUP · {to} from {frm}": {
@@ -7949,7 +7949,7 @@
  },
  "SITE TAKEN": {
   "where": [
-   "cs/Session.cs:1742"
+   "cs/Session.cs:1745"
   ]
  },
  "SITUATION": {
@@ -7993,7 +7993,7 @@
  },
  "SPRAY · {zone}": {
   "where": [
-   "wily/training/crossfire.py:316"
+   "wily/training/crossfire.py:338"
   ]
  },
  "STOP": {
@@ -8204,7 +8204,7 @@
  },
  "Session done": {
   "where": [
-   "cs/Session.cs:2560"
+   "cs/Session.cs:2563"
   ]
  },
  "Session rule": {
@@ -8362,7 +8362,7 @@
  "Show {a}, hit {b}": {
   "where": [
    "p6d_econ.js:101",
-   "p6d_econ.js:364"
+   "p6d_econ.js:368"
   ],
   "voice": true
  },
@@ -8484,8 +8484,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2634",
-   "wily/training/train.py:2809",
+   "wily/training/train.py:2636",
+   "wily/training/train.py:2811",
    "cs/Recorder.cs:168"
   ]
  },
@@ -8566,7 +8566,7 @@
  },
  "Split {site}": {
   "where": [
-   "p6d_econ.js:364"
+   "p6d_econ.js:368"
   ],
   "voice": true
  },
@@ -8575,8 +8575,8 @@
    "p6d_econ.js:173",
    "p6d_econ.js:174",
    "p6d_econ.js:175",
-   "p6d_econ.js:211",
-   "p6d_econ.js:223"
+   "p6d_econ.js:215",
+   "p6d_econ.js:227"
   ]
  },
  "Stable:": {
@@ -8881,7 +8881,7 @@
  },
  "T on {site}: {a} of {b} {kind} lost": {
   "where": [
-   "wily/training/train.py:2909"
+   "wily/training/train.py:2911"
   ]
  },
  "T opening": {
@@ -8932,7 +8932,7 @@
  },
  "TARGET {i}/{n}": {
   "where": [
-   "cs/Session.cs:2320"
+   "cs/Session.cs:2323"
   ]
  },
  "TEMPO?": {
@@ -8942,22 +8942,22 @@
  },
  "THEIR ECO": {
   "where": [
-   "p6d_econ.js:290"
+   "p6d_econ.js:294"
   ]
  },
  "THEIR FORCE": {
   "where": [
-   "p6d_econ.js:290"
+   "p6d_econ.js:294"
   ]
  },
  "THEIR FULL BUY": {
   "where": [
-   "p6d_econ.js:290"
+   "p6d_econ.js:294"
   ]
  },
  "THEIR FULL BUYS · WHERE THEY GO": {
   "where": [
-   "p6d_econ.js:231"
+   "p6d_econ.js:235"
   ]
  },
  "THEIR TEMPO?": {
@@ -8987,7 +8987,7 @@
  },
  "THEY RUSH": {
   "where": [
-   "cs/Session.cs:1570"
+   "cs/Session.cs:1573"
   ]
  },
  "THIS MATCH · EARLY CONTACT · {n} ROUNDS": {
@@ -9597,7 +9597,7 @@
  },
  "This FACEIT demo is packed with zstd and the decompressor could not be installed (no internet?). Unpack it with 7-Zip or WinRAR and import the .dem.": {
   "where": [
-   "wily/app/pipeline.py:1127"
+   "wily/app/pipeline.py:1183"
   ]
  },
  "This app": {
@@ -9608,8 +9608,8 @@
  },
  "This file is not a CS2 demo.": {
   "where": [
-   "wily/app/pipeline.py:1166",
-   "wily/app/pipeline.py:1163"
+   "wily/app/pipeline.py:1222",
+   "wily/app/pipeline.py:1219"
   ]
  },
  "This half (click to fix):": {
@@ -9986,7 +9986,7 @@
  },
  "Unlock the full analysis": {
   "where": [
-   "wily/app/pipeline.py:874"
+   "wily/app/pipeline.py:930"
   ]
  },
  "Unranked": {
@@ -10091,7 +10091,7 @@
  },
  "Valve doesn't give a player's history from their SteamID alone.": {
   "where": [
-   "wily/app/pipeline.py:876"
+   "wily/app/pipeline.py:932"
   ]
  },
  "Valve only gives your <b>last 8 matches</b> and deletes demos after about <b>a month</b>. With your history code, I find <b>every new match</b>, analyze the demos still available and keep the date, score, kills and teammates of the others.": {
@@ -10158,7 +10158,7 @@
  "WALK IT: Shift held": {
   "where": [
    "cs/Session.cs:335",
-   "cs/Session.cs:1176"
+   "cs/Session.cs:1179"
   ]
  },
  "WALLBANG": {
@@ -10168,7 +10168,7 @@
  },
  "WALLBANG {from} → {to}": {
   "where": [
-   "wily/training/train.py:2948"
+   "wily/training/train.py:2950"
   ]
  },
  "WARM-UP": {
@@ -10758,7 +10758,7 @@
  },
  "YOU START {side}": {
   "where": [
-   "p6d_econ.js:229"
+   "p6d_econ.js:233"
   ]
  },
  "YOU'RE OUT": {
@@ -10768,7 +10768,7 @@
  },
  "YOUR ECO vs FULL": {
   "where": [
-   "p6d_econ.js:290"
+   "p6d_econ.js:294"
   ]
  },
  "YOUR JUMP · {name}": {
@@ -11178,7 +11178,7 @@
  },
  "Your best Competitive map: {a} ({ra}), your weakest: {b} ({rb})": {
   "where": [
-   "wily/app/pipeline.py:863"
+   "wily/app/pipeline.py:919"
   ]
  },
  "Your best calls: {list}": {
@@ -11618,7 +11618,7 @@
  },
  "ZONE DEFENSE": {
   "where": [
-   "cs/Session.cs:1881"
+   "cs/Session.cs:1884"
   ]
  },
  "Zone": {
@@ -11778,12 +11778,12 @@
  },
  "a real rush gets there at {t}: up before it": {
   "where": [
-   "wily/training/train.py:2669"
+   "wily/training/train.py:2671"
   ]
  },
  "a real rush gets to the blue ring at {t}: your grenade must be up before · it comes at GO": {
   "where": [
-   "cs/Session.cs:1181"
+   "cs/Session.cs:1184"
   ]
  },
  "a recording or a transcription": {
@@ -11941,7 +11941,7 @@
  },
  "after the plant: where the Ts hold in the rounds they win": {
   "where": [
-   "p6d_econ.js:212"
+   "p6d_econ.js:216"
   ]
  },
  "after {n} s": {
@@ -12041,7 +12041,7 @@
  },
  "allies dead: {where} (red crosses)": {
   "where": [
-   "cs/Session.cs:1386"
+   "cs/Session.cs:1389"
   ]
  },
  "almost silent": {
@@ -12118,7 +12118,7 @@
  },
  "anti-eco: where their ecos kill from (clear it, don't take the close duel)": {
   "where": [
-   "p6d_econ.js:224"
+   "p6d_econ.js:228"
   ]
  },
  "anti-rush": {
@@ -12217,7 +12217,7 @@
  },
  "back in {zone} (the green zone)": {
   "where": [
-   "cs/Session.cs:1880"
+   "cs/Session.cs:1883"
   ]
  },
  "back to mine": {
@@ -12480,7 +12480,7 @@
  },
  "check": {
   "where": [
-   "p6d_econ.js:210"
+   "p6d_econ.js:214"
   ]
  },
  "check the microphone": {
@@ -12490,7 +12490,7 @@
  },
  "check {zones}": {
   "where": [
-   "p6d_econ.js:240"
+   "p6d_econ.js:244"
   ]
  },
  "check {zone}": {
@@ -12540,7 +12540,7 @@
  },
  "clear {n}": {
   "where": [
-   "cs/Session.cs:1549"
+   "cs/Session.cs:1552"
   ]
  },
  "close": {
@@ -12679,7 +12679,7 @@
  },
  "crosshair in the yellow circle · it must land in the blue ring · stand in the green ring": {
   "where": [
-   "cs/Session.cs:1184"
+   "cs/Session.cs:1187"
   ]
  },
  "crosshair offset before the duel": {
@@ -12767,7 +12767,7 @@
   "where": [
    "p3_core.js:389",
    "p4_plan.js:217",
-   "wily/training/train.py:3038"
+   "wily/training/train.py:3040"
   ]
  },
  "deaths alone in a retake": {
@@ -12859,7 +12859,7 @@
  "defuse it": {
   "where": [
    "wily/training/replay.py:531",
-   "cs/Session.cs:1895"
+   "cs/Session.cs:1898"
   ]
  },
  "died": {
@@ -13017,7 +13017,7 @@
  "eco": {
   "where": [
    "p6c_visual.js:353",
-   "p6d_econ.js:222",
+   "p6d_econ.js:226",
    "wily/live/commands.py:254"
   ]
  },
@@ -13124,7 +13124,7 @@
  },
  "executes": {
   "where": [
-   "wily/training/train.py:2853"
+   "wily/training/train.py:2855"
   ],
   "static": true
  },
@@ -13240,7 +13240,7 @@
  },
  "first death": {
   "where": [
-   "wily/training/train.py:3040"
+   "wily/training/train.py:3042"
   ]
  },
  "first duel of the round": {
@@ -13297,7 +13297,7 @@
  },
  "follow the gold line: {route} · the angles CTs hold there, at their real timings": {
   "where": [
-   "wily/training/train.py:1303"
+   "wily/training/train.py:1305"
   ]
  },
  "force buy": {
@@ -13327,7 +13327,7 @@
  },
  "free": {
   "where": [
-   "cs/Session.cs:1882"
+   "cs/Session.cs:1885"
   ]
  },
  "from the cart onto the wooden plank: B high early, the Ts up there don't expect you": {
@@ -13381,12 +13381,12 @@
  },
  "from {zone}, a spot the base throws it from": {
   "where": [
-   "wily/training/train.py:2640"
+   "wily/training/train.py:2642"
   ]
  },
  "from {zone}, your spot": {
   "where": [
-   "wily/training/train.py:2642"
+   "wily/training/train.py:2644"
   ]
  },
  "full buy": {
@@ -13562,7 +13562,7 @@
  },
  "here is the aim": {
   "where": [
-   "cs/Session.cs:2413"
+   "cs/Session.cs:2416"
   ]
  },
  "here ~{t}": {
@@ -13589,7 +13589,7 @@
  },
  "hits": {
   "where": [
-   "wily/training/train.py:2853"
+   "wily/training/train.py:2855"
   ],
   "static": true
  },
@@ -13655,7 +13655,7 @@
  },
  "hold": {
   "where": [
-   "p6d_econ.js:210"
+   "p6d_econ.js:214"
   ]
  },
  "hold a bombsite against the real hits, wave after wave": {
@@ -13742,7 +13742,7 @@
  },
  "in time": {
   "where": [
-   "cs/Session.cs:1907"
+   "cs/Session.cs:1910"
   ]
  },
  "in {s} s": {
@@ -13796,21 +13796,21 @@
  },
  "it bounced: they hear it coming": {
   "where": [
-   "cs/Session.cs:2379"
+   "cs/Session.cs:2382"
   ]
  },
  "it burst in the air, before landing": {
   "where": [
    "cs/Exec.cs:173",
    "cs/Exec.cs:223",
-   "cs/Session.cs:2344",
-   "cs/Session.cs:2362"
+   "cs/Session.cs:2347",
+   "cs/Session.cs:2365"
   ]
  },
  "it came down on another floor": {
   "where": [
    "cs/Exec.cs:174",
-   "cs/Session.cs:2345"
+   "cs/Session.cs:2348"
   ]
  },
  "it flashes an enemy {p}% of the time": {
@@ -13820,12 +13820,12 @@
  },
  "it happens in the blue zone: play it your way": {
   "where": [
-   "cs/Session.cs:1391"
+   "cs/Session.cs:1394"
   ]
  },
  "it happens in {zone} (blue): play it your way": {
   "where": [
-   "cs/Session.cs:1391"
+   "cs/Session.cs:1394"
   ]
  },
  "it hears you.": {
@@ -13840,7 +13840,7 @@
  },
  "it stepped off its angle: it will peek again": {
   "where": [
-   "cs/Session.cs:2073"
+   "cs/Session.cs:2076"
   ]
  },
  "it works": {
@@ -13936,7 +13936,7 @@
  "keep it ticking": {
   "where": [
    "wily/training/replay.py:531",
-   "cs/Session.cs:1895"
+   "cs/Session.cs:1898"
   ]
  },
  "keep it to cut the CTs' view when you plant": {
@@ -14042,7 +14042,7 @@
  },
  "last": {
   "where": [
-   "cs/Session.cs:1170"
+   "cs/Session.cs:1173"
   ]
  },
  "last 3: {a} · before: {b} · {n} matches": {
@@ -14183,7 +14183,7 @@
  },
  "loading {title}…": {
   "where": [
-   "cs/Session.cs:1121"
+   "cs/Session.cs:1124"
   ]
  },
  "losses": {
@@ -14396,7 +14396,7 @@
  },
  "needs your own matches on this map": {
   "where": [
-   "wily/training/train.py:3287"
+   "wily/training/train.py:3289"
   ]
  },
  "neutral": {
@@ -14417,7 +14417,7 @@
  },
  "next one": {
   "where": [
-   "cs/Session.cs:1914"
+   "cs/Session.cs:1917"
   ]
  },
  "night (11pm-6am)": {
@@ -14440,7 +14440,7 @@
  },
  "no bombsite on this map": {
   "where": [
-   "wily/training/train.py:3285"
+   "wily/training/train.py:3287"
   ]
  },
  "no clear difference for you. Repositioning still keeps you unpredictable; only re-peek with a teammate ready to trade.": {
@@ -14512,7 +14512,7 @@
  },
  "no kill": {
   "where": [
-   "cs/Session.cs:2496"
+   "cs/Session.cs:2499"
   ]
  },
  "no kit (10 s to defuse), {s} s left, {n} to kill first: lost in advance": {
@@ -14604,7 +14604,7 @@
  },
  "no teammate left": {
   "where": [
-   "cs/Session.cs:1406"
+   "cs/Session.cs:1409"
   ]
  },
  "no trade": {
@@ -14646,9 +14646,9 @@
  },
  "none found on this map yet": {
   "where": [
-   "wily/training/train.py:3289",
    "wily/training/train.py:3291",
-   "wily/training/train.py:3296"
+   "wily/training/train.py:3293",
+   "wily/training/train.py:3298"
   ]
  },
  "none on this map yet": {
@@ -14715,7 +14715,7 @@
  "not in the base yet": {
   "where": [
    "p3_core.js:165",
-   "wily/training/train.py:2810"
+   "wily/training/train.py:2812"
   ]
  },
  "not paused": {
@@ -14740,7 +14740,7 @@
  },
  "not traded": {
   "where": [
-   "wily/training/train.py:3040"
+   "wily/training/train.py:3042"
   ]
  },
  "nothing kept yet: !keep after each good throw, then !setup and a name": {
@@ -14763,8 +14763,8 @@
   "where": [
    "p4b_prepare.js:103",
    "p4b_prepare.js:148",
-   "wily/training/train.py:3141",
-   "wily/training/train.py:3242"
+   "wily/training/train.py:3143",
+   "wily/training/train.py:3244"
   ]
  },
  "nothing to do": {
@@ -14781,7 +14781,7 @@
  },
  "now from their side": {
   "where": [
-   "cs/Session.cs:2405"
+   "cs/Session.cs:2408"
   ]
  },
  "now the next jump": {
@@ -14911,26 +14911,26 @@
  },
  "on a teammate's head: {n}× in my base, {k} kills from up there for {d} deaths · they stand still where those players stood": {
   "where": [
-   "wily/training/train.py:2986"
+   "wily/training/train.py:2988"
   ]
  },
  "on site {a}-{b}": {
   "where": [
    "p6c_visual.js:219",
-   "p6d_econ.js:369"
+   "p6d_econ.js:373"
   ],
   "voice": true
  },
  "on site ~{t}": {
   "where": [
    "p6c_visual.js:219",
-   "p6d_econ.js:369"
+   "p6d_econ.js:373"
   ],
   "voice": true
  },
  "on the aim map: no real duels of this map yet": {
   "where": [
-   "wily/training/train.py:3315"
+   "wily/training/train.py:3317"
   ]
  },
  "on the site at {t}": {
@@ -14940,7 +14940,7 @@
  },
  "on the site: play it where you want": {
   "where": [
-   "cs/Session.cs:1632"
+   "cs/Session.cs:1635"
   ]
  },
  "on the training server": {
@@ -14990,12 +14990,12 @@
  },
  "onto {zone}, where they come at you from your spot": {
   "where": [
-   "wily/training/train.py:2642"
+   "wily/training/train.py:2644"
   ]
  },
  "onto {zone}, where they come from": {
   "where": [
-   "wily/training/train.py:2640"
+   "wily/training/train.py:2642"
   ]
  },
  "opening": {
@@ -15043,7 +15043,7 @@
  },
  "orange posts": {
   "where": [
-   "cs/Session.cs:1874"
+   "cs/Session.cs:1877"
   ]
  },
  "other options: {list}": {
@@ -15294,7 +15294,7 @@
  },
  "priority: {why} lately": {
   "where": [
-   "wily/training/train.py:3203"
+   "wily/training/train.py:3205"
   ]
  },
  "profile not found": {
@@ -15419,7 +15419,7 @@
  },
  "reference {s} s": {
   "where": [
-   "cs/Session.cs:2455"
+   "cs/Session.cs:2458"
   ]
  },
  "regular player": {
@@ -15472,7 +15472,7 @@
  },
  "retake: where the Ts hold after a plant there (check them)": {
   "where": [
-   "p6d_econ.js:212"
+   "p6d_econ.js:216"
   ]
  },
  "rifle": {
@@ -15644,7 +15644,7 @@
  },
  "rushes": {
   "where": [
-   "wily/training/train.py:2853"
+   "wily/training/train.py:2855"
   ],
   "static": true
  },
@@ -15766,7 +15766,7 @@
  },
  "site kept {s} s of {t}": {
   "where": [
-   "cs/Session.cs:2487"
+   "cs/Session.cs:2490"
   ]
  },
  "site taken around {t}": {
@@ -15791,7 +15791,7 @@
  },
  "skipped": {
   "where": [
-   "cs/Session.cs:1130"
+   "cs/Session.cs:1133"
   ]
  },
  "slow": {
@@ -15903,7 +15903,7 @@
  "stay in {zone}, the green zone": {
   "where": [
    "cs/Session.cs:340",
-   "cs/Session.cs:1881"
+   "cs/Session.cs:1884"
   ]
  },
  "stayed": {
@@ -15920,7 +15920,7 @@
  },
  "step by step, each one checked": {
   "where": [
-   "cs/Session.cs:1183"
+   "cs/Session.cs:1186"
   ]
  },
  "still running: the result will show here when you open Settings again": {
@@ -16019,7 +16019,7 @@
  "survive": {
   "where": [
    "cs/Session.cs:336",
-   "cs/Session.cs:1380"
+   "cs/Session.cs:1383"
   ]
  },
  "take the aim crouched (the yellow circle), then stand up and throw": {
@@ -16047,7 +16047,7 @@
  },
  "target {i}/{n}": {
   "where": [
-   "cs/Session.cs:1903"
+   "cs/Session.cs:1906"
   ]
  },
  "team flashes per match: on you vs by you": {
@@ -16074,7 +16074,7 @@
  },
  "teammates: {hp}": {
   "where": [
-   "cs/Session.cs:1406"
+   "cs/Session.cs:1409"
   ]
  },
  "teams not in the demo": {
@@ -16208,7 +16208,7 @@
  },
  "the gold line takes you to the blue zone": {
   "where": [
-   "cs/Session.cs:1899"
+   "cs/Session.cs:1902"
   ]
  },
  "the grey positions on each map": {
@@ -16280,7 +16280,7 @@
  },
  "the recap is in the chat: !again to play some again": {
   "where": [
-   "cs/Session.cs:2559"
+   "cs/Session.cs:2562"
   ]
  },
  "the references are being updated": {
@@ -16384,19 +16384,19 @@
  },
  "there at {t}": {
   "where": [
-   "cs/Session.cs:1570"
+   "cs/Session.cs:1573"
   ]
  },
  "there ~{t}": {
   "where": [
    "p6c_visual.js:257",
-   "p6d_econ.js:369"
+   "p6d_econ.js:373"
   ],
   "voice": true
  },
  "they are coming": {
   "where": [
-   "cs/Session.cs:1558"
+   "cs/Session.cs:1561"
   ]
  },
  "they are on the site": {
@@ -16417,7 +16417,7 @@
  },
  "they don't move, they don't shoot": {
   "where": [
-   "wily/training/train.py:1305"
+   "wily/training/train.py:1307"
   ]
  },
  "they fake": {
@@ -16427,7 +16427,7 @@
  },
  "they get there at {t}": {
   "where": [
-   "cs/Session.cs:1907"
+   "cs/Session.cs:1910"
   ]
  },
  "they kill a lot from here for the little time they spend there: check it": {
@@ -16452,7 +16452,7 @@
  },
  "they rush: your grenade up on its spot in time · it comes at GO": {
   "where": [
-   "cs/Session.cs:1182"
+   "cs/Session.cs:1185"
   ]
  },
  "they rushed and won the last round": {
@@ -16479,7 +16479,7 @@
  },
  "they were there before it": {
   "where": [
-   "cs/Session.cs:2396"
+   "cs/Session.cs:2399"
   ]
  },
  "they {what} · you said": {
@@ -16511,20 +16511,20 @@
  },
  "through the wall with the {weapon}: {n} kills from here in my base, {p}% through the wall · they stand still behind it, they don't shoot · a few bullets where they stand": {
   "where": [
-   "wily/training/train.py:2949"
+   "wily/training/train.py:2951"
   ]
  },
  "throw {i}": {
   "where": [
-   "cs/Session.cs:2380",
-   "cs/Session.cs:2403"
+   "cs/Session.cs:2383",
+   "cs/Session.cs:2406"
   ]
  },
  "throw {i}/3": {
   "where": [
    "p6_ingame.js:370",
-   "cs/Session.cs:1907",
-   "cs/Session.cs:2413",
+   "cs/Session.cs:1910",
+   "cs/Session.cs:2416",
    "cs/Steps.cs:259"
   ]
  },
@@ -16614,7 +16614,7 @@
  },
  "total {n}": {
   "where": [
-   "cs/Session.cs:2534"
+   "cs/Session.cs:2537"
   ]
  },
  "tradable deaths traded": {
@@ -16686,7 +16686,7 @@
  },
  "two enemies come out on the same line, one after the other: kill both in one spray, without letting go, 30 bullets at most": {
   "where": [
-   "wily/training/crossfire.py:319"
+   "wily/training/crossfire.py:341"
   ]
  },
  "unavailable on this PC": {
@@ -16862,7 +16862,7 @@
  },
  "wave {w} · {h} held": {
   "where": [
-   "cs/Session.cs:1883"
+   "cs/Session.cs:1886"
   ]
  },
  "weak": {
@@ -17027,7 +17027,7 @@
  },
  "you died to {who} ({weapon})": {
   "where": [
-   "wily/training/train.py:3039"
+   "wily/training/train.py:3041"
   ]
  },
  "you have the bomb: in the match you planted {site} {s} s in": {
@@ -17042,12 +17042,12 @@
  },
  "you lost it": {
   "where": [
-   "wily/training/train.py:3039"
+   "wily/training/train.py:3041"
   ]
  },
  "you master most of your lineups": {
   "where": [
-   "wily/training/train.py:3435"
+   "wily/training/train.py:3437"
   ]
  },
  "you mostly play standing still": {
@@ -17062,12 +17062,12 @@
  },
  "you peek an angle the base holds there: stop before you shoot (counter-strafe)": {
   "where": [
-   "wily/training/crossfire.py:318"
+   "wily/training/crossfire.py:340"
   ]
  },
  "you played a match less than two hours ago": {
   "where": [
-   "wily/training/train.py:3430"
+   "wily/training/train.py:3432"
   ]
  },
  "you played in a group more often than usual": {
@@ -17201,7 +17201,7 @@
  },
  "your last level": {
   "where": [
-   "wily/training/train.py:3417"
+   "wily/training/train.py:3419"
   ]
  },
  "your last recording heard nothing: test the microphone": {
@@ -17232,7 +17232,7 @@
  },
  "your multi-kills: {zones}": {
   "where": [
-   "p6d_econ.js:242"
+   "p6d_econ.js:246"
   ]
  },
  "your own rounds again, where they went wrong": {
@@ -17242,7 +17242,7 @@
  },
  "your progress is in the app.": {
   "where": [
-   "cs/Session.cs:2560"
+   "cs/Session.cs:2563"
   ]
  },
  "your role: <b>{role}</b>": {
@@ -17252,7 +17252,7 @@
  },
  "your route in the match": {
   "where": [
-   "cs/Session.cs:1899"
+   "cs/Session.cs:1902"
   ]
  },
  "your setup, saved with !setup: thrown in this order": {
@@ -17515,7 +17515,7 @@
   "where": [
    "p6_ingame.js:371",
    "cs/Exec.cs:173",
-   "cs/Session.cs:2378"
+   "cs/Session.cs:2381"
   ]
  },
  "{d}% deaths on the way over {n} rotations": {
@@ -17550,7 +17550,7 @@
  },
  "{h} waves held of {n}": {
   "where": [
-   "cs/Session.cs:2486"
+   "cs/Session.cs:2489"
   ]
  },
  "{i} of {n}": {
@@ -17562,7 +17562,7 @@
  },
  "{i}/{n}, then free": {
   "where": [
-   "cs/Session.cs:1660"
+   "cs/Session.cs:1663"
   ]
  },
  "{kd} there": {
@@ -17577,7 +17577,7 @@
  },
  "{k} kills ({p} a wave)": {
   "where": [
-   "cs/Session.cs:2486"
+   "cs/Session.cs:2489"
   ]
  },
  "{label} · others": {
@@ -17744,8 +17744,8 @@
  "{n} deaths": {
   "where": [
    "wily/coaching/coach_notes.py:28",
-   "cs/Session.cs:2465",
-   "cs/Session.cs:2486"
+   "cs/Session.cs:2468",
+   "cs/Session.cs:2489"
   ],
   "one": "{n} death"
  },
@@ -17958,8 +17958,8 @@
    "p6f_wily.js:28",
    "wily/coaching/coach_notes.py:24",
    "cs/CoachReplay.cs:1964",
-   "cs/Session.cs:1550",
-   "cs/Session.cs:2464"
+   "cs/Session.cs:1553",
+   "cs/Session.cs:2467"
   ],
   "one": "{n} kill"
  },
@@ -17983,13 +17983,13 @@
  },
  "{n} left": {
   "where": [
-   "cs/Session.cs:1874",
-   "cs/Session.cs:1939"
+   "cs/Session.cs:1877",
+   "cs/Session.cs:1942"
   ]
  },
  "{n} left: {where}": {
   "where": [
-   "cs/Session.cs:1874"
+   "cs/Session.cs:1877"
   ]
  },
  "{n} lineups with almost no effect (under 5 damage, or almost nobody flashed)": {
@@ -18077,7 +18077,7 @@
  },
  "{n} missed drills come first next time you train there": {
   "where": [
-   "cs/Session.cs:2570"
+   "cs/Session.cs:2573"
   ],
   "one": "{n} missed drill comes first next time you train there"
  },
@@ -18161,7 +18161,7 @@
  },
  "{n} plants": {
   "where": [
-   "cs/Session.cs:2486"
+   "cs/Session.cs:2489"
   ],
   "one": "{n} plant"
  },
@@ -18227,7 +18227,7 @@
  },
  "{n} real peeks from the base: crosshair where they come out, kill before they kill you": {
   "where": [
-   "wily/training/crossfire.py:317"
+   "wily/training/crossfire.py:339"
   ]
  },
  "{n} rounds": {
@@ -18325,7 +18325,7 @@
  },
  "{n} stepped off their angles": {
   "where": [
-   "cs/Session.cs:2456"
+   "cs/Session.cs:2459"
   ],
   "one": "{n} stepped off its angle"
  },
@@ -18363,7 +18363,7 @@
  "{n} throws in the base, {p} by pros": {
   "where": [
    "p3_core.js:165",
-   "wily/training/train.py:2810"
+   "wily/training/train.py:2812"
   ],
   "one": "{n} throw in the base, {p} by pros"
  },
@@ -18406,7 +18406,7 @@
  },
  "{n} wins this season.": {
   "where": [
-   "wily/app/pipeline.py:873"
+   "wily/app/pipeline.py:929"
   ]
  },
  "{n} with a demo": {
@@ -18422,7 +18422,7 @@
  },
  "{n} you rarely check in your matches": {
   "where": [
-   "wily/training/train.py:1304"
+   "wily/training/train.py:1306"
   ]
  },
  "{n} zones with fewer than 6 duels of yours (too few to judge)": {
@@ -18438,8 +18438,8 @@
  },
  "{ok}/{n} drills ✔": {
   "where": [
-   "cs/Session.cs:2559",
-   "cs/Session.cs:2560"
+   "cs/Session.cs:2562",
+   "cs/Session.cs:2563"
   ]
  },
  "{pd} player-day(s) over {d} day(s) · Live during a match: {lu} player-day(s), {lm} min · days with page errors: {er} ({e} errors) · versions: {v} · screens: {s}": {
@@ -18465,12 +18465,12 @@
  },
  "{p} % of your last drills ✔: one level down": {
   "where": [
-   "wily/training/train.py:3421"
+   "wily/training/train.py:3423"
   ]
  },
  "{p} % of your last drills ✔: one level up": {
   "where": [
-   "wily/training/train.py:3419"
+   "wily/training/train.py:3421"
   ]
  },
  "{p} pro players analyzed on {m} maps of recent matches (HLTV demos). Similarity = average closeness over 15 style stats. Watch their demos or POVs to see your role played at the highest level.": {
@@ -18591,7 +18591,7 @@
  },
  "{side} on {site}: {a} of {b} rounds lost to {kind}": {
   "where": [
-   "wily/training/train.py:2908"
+   "wily/training/train.py:2910"
   ]
  },
  "{side}s die most at {list}.": {
@@ -18690,12 +18690,12 @@
  },
  "{s} s before them": {
   "where": [
-   "cs/Session.cs:2387"
+   "cs/Session.cs:2390"
   ]
  },
  "{s} s each": {
   "where": [
-   "cs/Session.cs:2464"
+   "cs/Session.cs:2467"
   ]
  },
  "{s} s in and no site taken yet: late attacks go {site} more often": {
@@ -18710,7 +18710,7 @@
  },
  "{s} s on average": {
   "where": [
-   "cs/Session.cs:2496"
+   "cs/Session.cs:2499"
   ]
  },
  "{s} s to kill": {
@@ -18720,7 +18720,7 @@
  },
  "{s} s · {n} at a time, the ways real hits come: {ways} · {goal} frags · you respawn": {
   "where": [
-   "wily/training/train.py:1365"
+   "wily/training/train.py:1367"
   ]
  },
  "{s}s ago": {
@@ -18805,7 +18805,7 @@
  },
  "{who} got there before your grenade": {
   "where": [
-   "cs/Session.cs:1594"
+   "cs/Session.cs:1597"
   ]
  },
  "{who} got you from {zone} ({weapon})": {
@@ -18833,19 +18833,24 @@
    "p3_core.js:416"
   ]
  },
+ "{w}: {p}% of duels won out of {n} (base: {b}%). Keep the AK: work on your first bullet and your spray in the warm-up.": {
+  "where": [
+   "wily/insights/weapons.py:149"
+  ]
+ },
  "{w}: {p}% of duels won out of {n} (base: {b}%). One of your best weapons: buy it when the economy allows.": {
   "where": [
-   "wily/insights/weapons.py:155"
+   "wily/insights/weapons.py:157"
   ]
  },
  "{w}: {p}% of duels won out of {n} (base: {b}%). Try another weapon at the same price for 5 games (experiment '{w}').": {
   "where": [
-   "wily/insights/weapons.py:148"
+   "wily/insights/weapons.py:150"
   ]
  },
  "{w}: {p}% of duels won out of {n} (base: {b}%). Your pistol rounds are a strength: take the opening duels with the pistol.": {
   "where": [
-   "wily/insights/weapons.py:152"
+   "wily/insights/weapons.py:154"
   ]
  },
  "{w}W {d}D {l}L": {
@@ -18860,7 +18865,7 @@
  },
  "{zone} after the plant on {site}: {w}% of rounds won from here ({n} times), {b}% on average": {
   "where": [
-   "p6d_econ.js:211"
+   "p6d_econ.js:215"
   ]
  },
  "{zone}, near {near}": {
@@ -18875,7 +18880,7 @@
  },
  "{zone}: Ts hold here after a plant on {site} ({n} times): check it on the retake": {
   "where": [
-   "p6d_econ.js:211"
+   "p6d_econ.js:215"
   ]
  },
  "{zone}: a CT pushes past it in {p}% of rounds ({buy}), around {t}; the pushing CT gets a kill {k}% of the time": {
@@ -18890,7 +18895,7 @@
  },
  "{zone}: their ecos kill from here ({k} kills for {d} deaths in the base): clear it or avoid the close angle": {
   "where": [
-   "p6d_econ.js:223"
+   "p6d_econ.js:227"
   ]
  },
  "{zone}: you got {k} kills from here in one round": {

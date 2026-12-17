@@ -36,13 +36,18 @@ SKIP_FILES = {os.path.normcase(os.path.join("game", "csgo", "console.log"))}
 LINUX = os.name != "nt"
 ADDONS = ((("mmsource-linux.tar.gz", "metamod"), ("css-runtime-linux.zip", "counterstrikesharp")) if LINUX
           else (("mmsource.zip", "metamod"), ("css-runtime.zip", "counterstrikesharp")))
-LINUX_ADDONS = {   # Metamod:Source 2.0 build 1473 and CounterStrikeSharp 1.0.376: the Windows server's own versions
-    "mmsource-linux.tar.gz": ("https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1473-linux.tar.gz",
-                              "da3f612bdf53dda8876dd82cc5ea99858b34c9dc15bc130b65caa39f43630b1c"),
-    "css-runtime-linux.zip": ("https://github.com/roflmuffin/CounterStrikeSharp/releases/download/v1.0.376/"
-                              "counterstrikesharp-with-runtime-linux-1.0.376.zip",
-                              "8d50a25a467fe9c7ebbbc7032028d402cd428e118308f1c4d627a0a5ddf36783"),
+LINUX_ADDONS = {   # Metamod:Source 2.0 build 1492 and CounterStrikeSharp 1.0.381: the Windows server's own versions (17/12,
+    # CS2 1.42: CSS 1.0.376-378 crash at map load)
+    "mmsource-linux.tar.gz": ("https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1492-linux.tar.gz",
+                              "b81a977ca4380b640d06da171676dbadcbc8a0b5dd1ed00d532c1fc695dab3b5"),
+    "css-runtime-linux.zip": ("https://github.com/roflmuffin/CounterStrikeSharp/releases/download/v1.0.381/"
+                              "counterstrikesharp-with-runtime-linux-1.0.381.zip",
+                              "3de07c58ebc152dc4121e45c6cd58622566df2146ae6ccf134f6b44aa339782a"),
 }
+MARK = ".wily-archive"   # in each add-on's folder: {sha, size, mtime} of the archive it was unpacked from (JSON; an
+# older marker is the SHA-256 alone): an archive of the same size and date is not hashed again (slow drives)
+# the server's own settings: never replaced when a newer add-on is unpacked over an older one
+KEEP = ("addons/counterstrikesharp/configs/", "addons/metamod/metaplugins.ini")
 
 
 def _fetch_linux(name, log=print):
@@ -60,6 +65,21 @@ def _fetch_linux(name, log=print):
     return dest
 
 
+def _sha(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _kept(root, name):
+    """A settings file the server already has (KEEP): left as it is."""
+    n = name.replace("\\", "/").lstrip("./")
+    return any(n.startswith(k) for k in KEEP) and os.path.isfile(os.path.join(root, n))
+
+
 def _extract(path, dest):
     """An add-on's archive into dest (a zip, or Metamod's Linux tar.gz); on Linux each file keeps its mode."""
     root = os.path.realpath(dest)
@@ -69,11 +89,13 @@ def _extract(path, dest):
             for m in t.getmembers():
                 if not os.path.realpath(os.path.join(root, m.name)).startswith(root + os.sep) or m.issym() or m.islnk():
                     continue
+                if _kept(root, m.name):
+                    continue
                 t.extract(m, dest, set_attrs=True)
         return
     with zipfile.ZipFile(path) as z:
         for m in z.infolist():
-            if not os.path.realpath(os.path.join(root, m.filename)).startswith(root + os.sep):
+            if not os.path.realpath(os.path.join(root, m.filename)).startswith(root + os.sep) or _kept(root, m.filename):
                 continue
             out = z.extract(m, dest)
             mode = (m.external_attr >> 16) & 0o777
@@ -100,12 +122,18 @@ def current():
 
 
 def _zip(name, log=print):
+    """-> (the archive's path, its SHA-256 when already known: a Linux archive is checked against its pin, else None)."""
     for d in ZIPS:
         p = os.path.join(d, name)
-        if os.path.exists(p):
-            return p
+        if not os.path.exists(p):
+            continue
+        if name not in LINUX_ADDONS:
+            return p, None
+        # a Linux archive of an older pin (downloaded before an update of this file): fetched again
+        if _sha(p) == LINUX_ADDONS[name][1]:
+            return p, LINUX_ADDONS[name][1]
     if name in LINUX_ADDONS:
-        return _fetch_linux(name, log)
+        return _fetch_linux(name, log), LINUX_ADDONS[name][1]
     raise RuntimeError(f"{name} is missing (Metamod:Source and CounterStrikeSharp go next to plugin/make_server.py)")
 
 
@@ -124,12 +152,87 @@ def plugin():
     return True
 
 
+def _server_running():
+    """A dedicated server runs from this copy (its folder is its working one): its add-ons are not touched then."""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    root = os.path.normcase(os.path.realpath(DST)) + os.sep
+    for p in psutil.process_iter(["cmdline", "cwd"]):
+        try:
+            if "-dedicated" in (p.info.get("cmdline") or []) and os.path.normcase(os.path.realpath(p.info.get("cwd") or "")).startswith(root):
+                return True
+        except (psutil.Error, OSError, ValueError):
+            continue
+    return False
+
+
+def _addons(log=print):
+    """Metamod:Source and CounterStrikeSharp in the copy, as the archives next to this file (17/12: a server installed
+    with older ones kept them, and CS2 1.42 crashed them at map load). Unpacked again over an older one, its settings
+    kept (KEEP) and the coach's plugin with them; never while the server runs. -> the add-ons unpacked."""
+    import http.client
+    import json
+    csgo = os.path.join(DST, "game", "csgo")
+    done = []
+    for z, sub_dir in ADDONS:
+        folder = os.path.join(csgo, "addons", sub_dir)
+        try:
+            with open(os.path.join(folder, MARK), encoding="utf-8") as fh:
+                txt = fh.read().strip()
+            try:
+                mark = json.loads(txt)
+            except ValueError:
+                mark = None
+            if not isinstance(mark, dict):   # an older marker: the SHA-256 alone, hashed once and written again
+                mark = {"sha": txt}
+        except OSError:
+            mark = {}
+        try:
+            path, sha = _zip(z, log)
+            st = os.stat(path)
+            if sha is None and mark.get("size") == st.st_size and mark.get("mtime") == st.st_mtime_ns:
+                continue   # the archive it was unpacked from, unchanged
+            sha = sha or _sha(path)
+        except (OSError, RuntimeError, ValueError, http.client.HTTPException) as e:
+            # no archive to read or fetch (17/12): a working add-on already there is kept, only a first install fails
+            if not os.path.isdir(folder):
+                raise
+            print(f"training server: no newer {sub_dir} available ({e}), the installed one kept", flush=True)
+            continue
+        new_mark = {"sha": sha, "size": st.st_size, "mtime": st.st_mtime_ns}
+        if mark.get("sha") == sha:
+            if mark != new_mark:   # the same archive copied again (or an older marker): no hashing next time
+                try:
+                    with open(os.path.join(folder, MARK), "w", encoding="utf-8") as fh:
+                        json.dump(new_mark, fh)
+                except OSError:
+                    pass
+            continue
+        if os.path.isdir(folder) and _server_running():
+            print(f"training server: a newer {sub_dir} waits for the server to stop", flush=True)   # the app's console only
+            continue
+        log(f"Adding {'Metamod:Source' if sub_dir == 'metamod' else 'CounterStrikeSharp'}…")
+        _extract(path, csgo)
+        with open(os.path.join(folder, MARK), "w", encoding="utf-8") as fh:
+            json.dump(new_mark, fh)
+        done.append(sub_dir)
+    return done
+
+
 _MAIN = threading.Lock()   # the app's watch (serve.server_copy_watch) and a warm-up's start: one at a time
 
 
 def main(log=print):
     with _MAIN:
         return _main(log)
+
+
+def addons(log=print):
+    """The add-ons brought up to the archives' versions (a warm-up's start, the copy already current)."""
+    with _MAIN:
+        return _addons(log)
 
 
 def _main(log=print):
@@ -176,10 +279,7 @@ def _main(log=print):
             if (linked + copied) % 2000 == 0:
                 log(f"Linking the game's files: {linked + copied}…")
     csgo = os.path.join(DST, "game", "csgo")
-    for z, sub_dir in ADDONS:
-        if not os.path.isdir(os.path.join(csgo, "addons", sub_dir)):
-            log(f"Adding {'Metamod:Source' if sub_dir == 'metamod' else 'CounterStrikeSharp'}…")
-            _extract(_zip(z, log), csgo)
+    _addons(log)
     gi = os.path.join(csgo, "gameinfo.gi")
     t = open(gi, encoding="utf-8").read()
     if "csgo/addons/metamod" not in t:
