@@ -4730,7 +4730,11 @@ function autoSite(p,g){if(!g||g.bomb!=="planted")return null;const TS=(p.advice.
   if(pp&&GEO.sites){const d=k=>{const s_=GEO.sites[k];return s_&&s_.px&&(!s_.level||!pp.level||s_.level===pp.level)?Math.hypot(s_.px[0]-pp.px[0],s_.px[1]-pp.px[1]):1e9};
     const dA=d("A"),dB=d("B"),k=dA<dB?"A":"B",dk=Math.min(dA,dB);
     if(g.plant_mine&&dk<260)return {site:k,p:99,tp,mine:true}}   // you planted it: over a 7 / 9 said before
-  const said=(((g.hist||{}).marks||{})[g.round]||{}).bomb_site;if(said==="A"||said==="B")return {site:said,p:95,tp,said:true};
+  let said=(((g.hist||{}).marks||{})[g.round]||{}).bomb_site;
+  // T: a site said before the plant is the plan; standing on the other site when it went down beats it (17/12, Dust2)
+  if(g.side==="T"&&said&&said===g.plant_said&&pp&&GEO.sites){const d=k=>{const s_=GEO.sites[k];return s_&&s_.px&&(!s_.level||!pp.level||s_.level===pp.level)?Math.hypot(s_.px[0]-pp.px[0],s_.px[1]-pp.px[1]):1e9},o=said==="A"?"B":"A";
+    if(d(o)<130&&d(o)<d(said))said=null}
+  if(said==="A"||said==="B")return {site:said,p:95,tp,said:true};
   if(pp&&GEO.sites){const d=k=>{const s_=GEO.sites[k];return s_&&s_.px&&(!s_.level||!pp.level||s_.level===pp.level)?Math.hypot(s_.px[0]-pp.px[0],s_.px[1]-pp.px[1]):1e9},dk=Math.min(d("A"),d("B")),k=d("A")<d("B")?"A":"B";
     if(g.side==="T"&&dk<130)return {site:k,p:90,p0:90,tp}}
   if(g.side==="CT"){const r=tsidePredict(TS,g.map,Object.assign({},g,{bomb:null,elapsed:tp}),evFor(g));if(r&&r.A+r.B>0)pr={A:r.A/(r.A+r.B),B:r.B/(r.A+r.B)}}
