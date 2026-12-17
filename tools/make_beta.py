@@ -48,7 +48,7 @@ RELEASES = os.path.join(SITE, "releases")
 PY_URL = "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip"
 PIP_URL = "https://bootstrap.pypa.io/get-pip.py"
 # the versions this app runs with here: the players' copy behaves the same (cryptography: the updates' signature)
-REQS = {"demoparser2": "0.42.0", "pandas": "2.3.3", "numpy": "2.3.4", "pyarrow": "25.0.1", "pillow": "12.0.0", "psutil": "7.2.2",
+REQS = {"demoparser2": "0.42.2", "pandas": "2.3.3", "numpy": "2.3.4", "pyarrow": "25.0.1", "pillow": "12.0.0", "psutil": "7.2.2",
         "scikit-learn": "1.7.2", "soundfile": "0.13.1", "sounddevice": "0.5.6", "soundcard": "0.4.6", "faster-whisper": "1.2.1",
         "cryptography": "50.0.1"}
 # a library the ones above pull in, held back because its next version breaks them (12/10): PyAV 19 removed av.open's
@@ -57,7 +57,10 @@ REQS = {"demoparser2": "0.42.0", "pandas": "2.3.3", "numpy": "2.3.4", "pyarrow":
 # Kept out of runtime_key: a new key rebuilds the Windows runtime with fresh indirect libraries (untested) and makes
 # every player download it again (234 MB) for a version it already has. Pinned in requirements.txt (Linux) and in any
 # future runtime build.
-PINS = {"av": "18.1.0"}
+# polars (17/12): demoparser2 asks for it with no upper bound and its native module runs on it (an access violation
+# in polars on 08/10). Tested with Wily: 1.44.2 (this PC and the published runtime); a fresh build would get 2.x.
+# Held below 2 in requirements.txt too (a source checkout, Linux).
+PINS = {"av": "18.1.0", "polars": "1.44.2"}
 # the code (14/10, the new tree): the app's package, its launcher, its page, its resources, its match-list tool. The
 # install's root keeps serve.py (the shortcuts start it), wily.sh and wily.png (the Linux menu entry names them there)
 FILES = {"serve.py": "serve.py", "wily.sh": "wily.sh", os.path.join("installer", "wily.png"): "wily.png"}
@@ -135,7 +138,7 @@ def runtime(dst):
         subprocess.run([py, "-s", "-m", "pip", "install", "--no-warn-script-location", "--disable-pip-version-check",
                         *[f"{k}=={v}" for k, v in {**REQS, **PINS}.items()]], check=True, env=env)
         subprocess.run([py, "-s", "-m", "pip", "check"], check=True, env=env)   # every dependency there, in versions that fit
-        subprocess.run([py, "-s", "-c", "import pandas, pyarrow, demoparser2, sklearn, scipy, psutil, PIL, soundfile, sounddevice, "
+        subprocess.run([py, "-s", "-c", "import pandas, pyarrow, polars, demoparser2, sklearn, scipy, psutil, PIL, soundfile, sounddevice, "
                                         "soundcard, faster_whisper, ctranslate2, av, cryptography; print('libraries ok')"], check=True, env=env)
         open(os.path.join(built, ".done"), "w").write(key)
     if dst:

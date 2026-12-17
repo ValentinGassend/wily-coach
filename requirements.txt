@@ -1,4 +1,4 @@
-demoparser2
+demoparser2>=0.42.2
 pandas
 numpy
 pyarrow
@@ -8,3 +8,4 @@ sounddevice
 soundcard
 faster-whisper
 av<19
+polars<2
