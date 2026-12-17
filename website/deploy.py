@@ -57,7 +57,8 @@ def ensure_dir(ftp, path, made):
 
 def remote_size(ftp, path):
     try:
-        return ftp.size(path)
+        ftp.voidcmd("TYPE I")   # SIZE gives a file's bytes in binary mode only (17/12: the run's first zip, checked before
+        return ftp.size(path)      # any upload had switched the session to binary, was sent again: 1.27 GB)
     except ftplib.all_errors:
         return None
 

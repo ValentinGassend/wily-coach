@@ -6,6 +6,8 @@ matches players share) and the releases (tools/make_beta.py --release). Publishe
 
 Nothing on the site comes from elsewhere: no cookie, no analytics, no font or script from another server (the fonts
 are the app's, under the SIL Open Font License)."""
+import functools
+import hashlib
 import html
 import json
 import os
@@ -129,6 +131,17 @@ def lk(f):
     return "./" if f == "index.html" else f
 
 
+@functools.lru_cache(maxsize=None)
+def site_css():
+    return fonts_css().replace("url(fonts/", "url(../fonts/") + CSS + CSS_HOME
+
+
+def _ver(text):
+    """A file's version in its address (17/12: the 03/11 pages went online with assets/site.css at its 10/10 address,
+    and browsers kept the 10/10 stylesheet: no sprite rule, so a blank box on top and giant black icons)."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
+
+
 def page(lang, title, body, here, desc):
     t = UI[lang]
     kind = next((k for k, fs in FILES.items() if here in fs.values()), None)   # None: the licenses page (English only)
@@ -152,7 +165,7 @@ def page(lang, title, body, here, desc):
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">{alts}{og}{VERIFY if here == 'index.html' else ''}
 <link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="assets/site.css"><script src="assets/site.js" defer></script></head>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="assets/site.css?v={_ver(site_css())}"><script src="assets/site.js?v={_ver(SITE_JS)}" defer></script></head>
 <body>{ICONS}<header class="top"><div class="wrap"><a class="brand" href="{home}">Wily</a>
 <nav class="top" aria-label="Site"><a href="{home}#download">{t['dl']}</a><a href="{home}#how">{t['how']}</a>
 <a href="{pp}"{cur(pp)}>{t['priv']}</a><a href="{tt}"{cur(tt)}>{t['terms']}</a>
@@ -574,6 +587,11 @@ Header always set Content-Security-Policy "default-src 'self'; style-src 'self';
 <FilesMatch "^latest\\.json(\\.sig)?$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
+# pages, stylesheet and script checked with the server at each visit, a 304 when unchanged (17/12: with no header,
+# browsers kept the 10/10 stylesheet for days under the 03/11 pages)
+<FilesMatch "\\.(html|css|js|xml|txt)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
 </IfModule>
 AddType application/zip .zip
 AddType application/octet-stream .exe
@@ -652,7 +670,7 @@ def build():
         if f.endswith("-LICENSE.txt"):
             shutil.copy2(os.path.join(HERE, "ui", "fonts", f), os.path.join(OUT, "licenses", "font-" + f))
     open(os.path.join(OUT, "assets", "icon.svg"), "w", encoding="utf-8").write(ICON)
-    open(os.path.join(OUT, "assets", "site.css"), "w", encoding="utf-8").write(fonts_css().replace("url(fonts/", "url(../fonts/") + CSS + CSS_HOME)
+    open(os.path.join(OUT, "assets", "site.css"), "w", encoding="utf-8").write(site_css())
     for f in os.listdir(os.path.join(HERE, "legal", "licenses")):
         shutil.copy2(os.path.join(HERE, "legal", "licenses", f), os.path.join(OUT, "licenses"))
     shutil.copy2(os.path.join(HERE, "plugin", "CoachReplay", "LICENSE.txt"), os.path.join(OUT, "licenses", "CoachReplay-LICENSE.txt"))
