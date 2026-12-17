@@ -305,11 +305,63 @@ def _in_workers(fn, jobs, workers, done, batch=0, wait=None):
                     done(key, None, e)
 
 
+DEEP_FAILED = os.path.join(config.OUT, "ledgers", "deep_failed.json")
+DEEP_TRIES = 3   # 17/12: a failed extraction is tried again at the next syncs, this many times per demoparser2 version
+
+
+def _parser_version():
+    try:
+        from importlib.metadata import version
+        return version("demoparser2")
+    except Exception:
+        return "?"
+
+
+def _fail_key(mid):
+    """The demoparser2 version and the demo file (size, date): a new parser, or a new copy of the demo (deleted
+    and fetched again, as the re-analysis error says), gets its own tries."""
+    try:
+        st = os.stat(config.demo(mid))
+        return f"{_parser_version()} {st.st_size}:{int(st.st_mtime)}"
+    except OSError:
+        return _parser_version()
+
+
+def _deep_failed(mid=None, ok=None):
+    """{match: [demoparser2 version, failed extractions with it]}; with mid, one more failure (ok False) or none
+    (ok True: its extraction done, or a re-analysis asked by hand). 13/12, a player: every extraction failed with the
+    old demoparser2 and Wily never tried again. A demo that always fails stops after DEEP_TRIES syncs (each sync would
+    read it again and redo the whole analysis); a new demoparser2 gives it its own tries."""
+    try:
+        d = config.read_json(DEEP_FAILED, {}) or {}
+    except (OSError, ValueError):
+        d = {}
+    if mid is None:
+        return d
+    v = _fail_key(mid)
+    if ok:
+        if d.pop(mid, None) is None:
+            return d
+    else:
+        n = d[mid][1] if isinstance(d.get(mid), list) and d[mid][0] == v else 0
+        d[mid] = [v, n + 1]
+        if n + 1 >= DEEP_TRIES:
+            log(f"[{mid}] extraction failed {n + 1} times with demoparser2 {_parser_version()}: not tried again "
+                "until it is updated or the demo file changes")
+    try:
+        config.write_json(DEEP_FAILED, d, separators=(",", ":"))
+    except OSError:
+        pass
+    return d
+
+
 def _deep_todo():
-    """The cache's demos not extracted yet (the ones done before not checked again: ledger.py)."""
+    """The cache's demos not extracted yet (the ones done before not checked again: ledger.py), but the ones
+    whose extraction failed DEEP_TRIES times with this demoparser2."""
     from wily.core import ledger
     led = ledger.Ledger("deep")   # 15/10: the matches extracted before are not checked again (ledger.py)
     dirs = ledger.folders(config.DEEP)
+    failed = _deep_failed()
     todo = []
     for f in sorted(os.listdir(config.CACHE)):
         if not f.endswith(".dem"):
@@ -319,7 +371,7 @@ def _deep_todo():
             continue
         if mid in dirs and os.path.exists(os.path.join(config.DEEP, mid, "meta.json")):
             led.mark(mid, dirs[mid])
-        else:
+        elif not (isinstance(failed.get(mid), list) and failed[mid][1] >= DEEP_TRIES and failed[mid][0] == _fail_key(mid)):
             todo.append(mid)
     led.save()
     return todo
@@ -344,6 +396,7 @@ def _ensure_deep(deep):
         got[0] += 1
         stage("extract", got[0], len(todo))
         log(f"[{mid}] extraction ERROR: {err}" if err else f"[{mid}] detailed extraction")
+        _deep_failed(mid, ok=not err)   # a failure: tried again at the next sync (DEEP_TRIES)
 
     if multiprocessing.current_process().name != "MainProcess":   # already a worker: stay in it
         for mid in todo:
@@ -351,8 +404,10 @@ def _ensure_deep(deep):
             log(f"[{mid}] detailed extraction")
             try:
                 _extract(config.demo(mid), os.path.join(config.DEEP, mid))
+                _deep_failed(mid, ok=True)
             except Exception as e:
                 log(f"[{mid}] extraction ERROR: {e}")
+                _deep_failed(mid, ok=False)
         return
     from wily.demos import rounds
     jobs = []
@@ -692,6 +747,7 @@ def reanalyze_match(steamid, mid):
     pdir = config.player_dir(sid)
     shutil.rmtree(os.path.join(pdir, "matches", mid), ignore_errors=True)
     early = early_matches(sid, [mid], reg)
+    _deep_failed(mid, ok=True)   # asked by hand: tried again even after DEEP_TRIES failures
     ensure_deep()
     if not os.path.exists(os.path.join(config.DEEP, mid, "meta.json")):
         raise ValueError("The demo could not be read again: it may be damaged. Delete it from the cache folder and sync again.")
