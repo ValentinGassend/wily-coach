@@ -65,6 +65,8 @@ PINS = {"av": "18.1.0", "polars": "1.44.2"}
 # install's root keeps serve.py (the shortcuts start it), wily.sh and wily.png (the Linux menu entry names them there)
 FILES = {"serve.py": "serve.py", "wily.sh": "wily.sh", os.path.join("installer", "wily.png"): "wily.png"}
 DIRS = ["wily", "templates", "resources", "vendor"]
+# the coach's own fetch scripts, local modules of this PC: a build copies DIRS as they are, these never ship (17/12)
+LOCAL_ONLY = [os.path.join("wily", "base", "pro.py"), os.path.join("wily", "base", "fetch_lan.py")]
 SERVER_ZIPS = ["mmsource.zip", "css-runtime.zip"]   # Metamod:Source and CounterStrikeSharp for the training server
 KEY_F = os.path.join(config.OUT, "release_key.pem")   # Ed25519: signs latest.json; its public half ships in the code
 RELEASES_URL = "https://wily.valentingassend.com/releases/"   # where the installer downloads the parts from
@@ -187,6 +189,9 @@ def copy_code(dst, version, build=None):
         if os.path.isdir(os.path.join(config.HERE, d)):
             shutil.copytree(os.path.join(config.HERE, d), os.path.join(dst, d), dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.ts", "bw.zip", "*_next.html"))
+    for f in LOCAL_ONLY:
+        if os.path.exists(os.path.join(dst, f)):
+            os.remove(os.path.join(dst, f))
     pl = os.path.join(dst, "plugin")
     os.makedirs(os.path.join(pl, "CoachReplay", "bin", "out"), exist_ok=True)
     shutil.copy2(os.path.join(config.HERE, "plugin", "make_server.py"), pl)
@@ -196,7 +201,7 @@ def copy_code(dst, version, build=None):
     sys.path.insert(0, os.path.join(config.HERE, "plugin"))
     import make_server
     for z in SERVER_ZIPS:
-        shutil.copy2(make_server._zip(z), pl)
+        shutil.copy2(make_server._zip(z)[0], pl)   # (path, sha) since 17/12
     shutil.copytree(os.path.join(config.HERE, "legal", "licenses"), os.path.join(dst, "LICENSES"), dirs_exist_ok=True)
     shutil.copy2(os.path.join(config.HERE, "legal", "THIRD_PARTY_NOTICES.txt"), dst)
     open(os.path.join(dst, "requirements.txt"), "w", encoding="utf-8").write("".join(f"{k}=={v}\n" for k, v in {**REQS, **PINS}.items()))
@@ -273,6 +278,10 @@ def copy_base(dst, pseudo, mine, dailycsnades=False):
         shutil.copy2(f, os.path.join(out, "population"))
     for d in PUBLIC + BASE_DIRS + (DAILYCSNADES if dailycsnades else []):
         shutil.copytree(os.path.join(config.OUT, d), os.path.join(out, d), dirs_exist_ok=True)
+    # Momentum's jumps (14/10) name their jumper (sid): made up like the per-match tables, so that a jump still finds its
+    # player in them (momentum.py), and no SteamID ships (17/12: the check refused the base for them)
+    for f in glob.glob(os.path.join(config.OUT, "train_momentum", "*.parquet")):
+        anon.pseudonymize(f, os.path.join(out, "train_momentum", os.path.basename(f)), pseudo)
     if dailycsnades:
         os.makedirs(os.path.join(out, "lineups"), exist_ok=True)
         for f in glob.glob(os.path.join(config.OUT, "lineups", "*_dailycsnades.json")):
