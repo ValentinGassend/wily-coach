@@ -4021,5 +4021,6 @@
  "after the flash: the flash goes last": "после флешки: флешка летит последней",
  "wave {w} · {h} held": "волна {w} · удержано {h}",
  "{h} waves held of {n}": "удержано волн: {h} из {n}",
- "{k} kills ({p} a wave)": "киллов: {k} ({p} за волну)"
+ "{k} kills ({p} a wave)": "киллов: {k} ({p} за волну)",
+ "{w}: {p}% of duels won out of {n} (base: {b}%). Keep the AK: work on your first bullet and your spray in the warm-up.": "{w}: выиграно {p}% дуэлей из {n} (база: {b}%). Не меняй AK: отрабатывай первую пулю и спрей на разминке."
 }

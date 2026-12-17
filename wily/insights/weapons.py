@@ -145,7 +145,9 @@ def player(steamid, mids):
     for w, d in sorted(duels.items(), key=lambda x: -x[1]["n"]):
         r = ref_duel(w)
         if d["n"] >= 12 and r is not None and d["win"] <= r - 10:
-            suggestions.append({"kind": "weapon_weak", "weapon": w, "text": tr("{w}: {p}% of duels won out of {n} (base: {b}%). Try another weapon at the same price for 5 games (experiment '{w}').",
+            # the AK has no better gun at its price (03/11 report: never the Galil for the AK): it gets practice, not another weapon
+            suggestions.append({"kind": "weapon_weak", "weapon": w, "text": tr("{w}: {p}% of duels won out of {n} (base: {b}%). Keep the AK: work on your first bullet and your spray in the warm-up.",
+                                                                                w=w, p=d['win'], n=d['n'], b=r) if w == "AK-47" else tr("{w}: {p}% of duels won out of {n} (base: {b}%). Try another weapon at the same price for 5 games (experiment '{w}').",
                                                                                 w=w, p=d['win'], n=d['n'], b=r), "n": d["n"]})
         elif d["n"] >= 12 and r is not None and d["win"] >= r + 8:
             if w in DEFAULT_PISTOLS:

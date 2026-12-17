@@ -3562,5 +3562,6 @@
  "after the flash: the flash goes last": "在闪光之后：闪光要最后扔",
  "wave {w} · {h} held": "第{w}波 · 守住{h}波",
  "{h} waves held of {n}": "{n}波守住{h}波",
- "{k} kills ({p} a wave)": "{k}个击杀（每波{p}个）"
+ "{k} kills ({p} a wave)": "{k}个击杀（每波{p}个）",
+ "{w}: {p}% of duels won out of {n} (base: {b}%). Keep the AK: work on your first bullet and your spray in the warm-up.": "{w}：{n}次对枪胜率{p}%（数据库：{b}%）。继续用 AK：在热身中练习第一发和压枪。"
 }
