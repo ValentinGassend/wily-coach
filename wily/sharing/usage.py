@@ -94,7 +94,7 @@ def status():
 
 
 def _post(day, counts):
-    v = config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}
+    v = config.version()
     payload = {"day": day, "app": v.get("app") or "", "views": counts.get("views") or {}, "actions": counts.get("actions") or {},
                "errors": counts.get("errors") or 0, "live": counts.get("live") or 0, "screen": counts.get("screen") or "unknown"}
     req = urllib.request.Request(URL, data=json.dumps(payload).encode(), method="POST",
@@ -126,8 +126,10 @@ def send_pending():
             if _post(day, config.read_json(p, {}) or {}).get("ok"):
                 os.replace(p, p[:-5] + ".sent.json")
                 n += 1
-        except urllib.error.HTTPError:
-            os.replace(p, p[:-5] + ".sent.json")   # refused (shape, limit): never sent again
+        except urllib.error.HTTPError as e:
+            if e.code == 429 or e.code >= 500:   # the site's limit for today, a trouble of its own: the next round
+                break
+            os.replace(p, p[:-5] + ".sent.json")   # refused (its shape): never sent again
         except Exception:
             break   # offline: the next round
     return n

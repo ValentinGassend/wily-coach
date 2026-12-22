@@ -267,28 +267,41 @@ const fmtMB=b=>tl("{n} MB",{n:Math.max(1,Math.round((b||0)/1048576))}),UPW={code
 const when=x=>new Date(x*1000).toLocaleString(LOC,{dateStyle:"short",timeStyle:"short"});
 function updateCard(u){
   if(!u||!u.enabled)return "";
-  const c=u.current||{},av=u.available||[],pr=u.progress||{},busy=pr.busy||pr.restarting,pct=pr.total?Math.round(100*pr.done/pr.total):0;
+  const c=u.current||{},av=u.available||[],pr=u.progress||{},busy=pr.busy||pr.restarting,bad=!busy&&u.error,pct=pr.total?Math.round(100*pr.done/pr.total):0;
+  const say=pr.restarting?tl("Restarting the app…"):pr.part==="installing"?tl("Installing…"):pr.quiet&&!pr.busy?tl("Downloading {part} in the background…",{part:UPW[pr.part]||""}):tl("Downloading {part}…",{part:UPW[pr.part]||""});
+  const wait=!av.length||busy||pr.quiet?"":u.stuck?tl("Python could not be replaced: one of its files is in use. Restart your PC, then install the update."):u.ready?(u.auto!==false?tl("Downloaded. It installs by itself a few minutes after you close this page, or now with the button."):tl("Downloaded, ready to install.")):"";
   const list=av.map(a=>`<li>${UPW[a.part]||esc(a.part)} ${esc(a.version||"")}${a.matches?` · ${tl("{n} matches",{n:Number(a.matches).toLocaleString(LOC)})}`:""} · ${fmtMB(a.size)}</li>`).join("");
   return `<article class="card" id="up-card"><h3>${tl("App updates")} ${av.length?`<span class="pill strong">${tl("available")}</span>`:""}${itip(tl("Every update is signed by the developer and checked on your PC before it's installed. Your settings, matches, profile and recordings stay as they are."))}</h3>
    <p class="note">${tl("This version: {v}",{v:esc(c.app||"?")})}${c.build?` · ${tl("build {b}",{b:esc(c.build)})}`:""} · ${c.matches?tl("base {b} ({n} matches)",{b:esc(c.base||"?"),n:Number(c.matches).toLocaleString(LOC)}):tl("base {b}",{b:esc(c.base||"?")})}${u.checked?` · ${tl("checked {date}",{date:when(u.checked)})}`:""}</p>
-   ${av.length?`<ul class="note">${list}</ul>${u.latest&&u.latest.notes?`<p>${esc(u.latest.notes)}</p>`:""}`:`<p class="note">${u.error?tl("Check failed: {error}",{error:esc(u.error)}):tl("Up to date.")}</p>`}
-   ${busy?`<div class="sbar"><i style="width:${pct}%"></i></div><p class="note">${pr.restarting?tl("Restarting the app…"):pr.part==="installing"?tl("Installing…"):tl("Downloading {part}…",{part:UPW[pr.part]||""})}</p>`:""}
-   ${pr.error?`<p class="note">${tl("Failed: {error}",{error:esc(pr.error)})}</p>`:""}
+   ${av.length?`<ul class="note">${list}</ul>${u.latest&&u.latest.notes?`<p>${esc(u.latest.notes)}</p>`:""}`:""}
+   ${bad||!av.length?`<p class="note">${bad?tl("Check failed: {error}",{error:esc(u.error)}):tl("Up to date.")}</p>`:""}
+   ${busy||pr.quiet?`<div class="sbar"><i style="width:${pct}%"></i></div><p class="note" id="up-say">${say}</p>`:""}
+   ${wait?`<p class="note">${wait}</p>`:""}
+   ${pr.error&&!busy?`<p class="note">${tl("Failed: {error}",{error:esc(pr.error)})}</p>`:""}
+   ${u.libs?`<p class="note">${tl("The Python libraries of this version did not install. Check your connection, then run wily-linux.sh again.")}</p>`:""}
    ${setChk("up-auto",u.auto!==false,tl("Install updates automatically when you're not using the app (never while CS2 is open)"))}
-   <div class="btns">${av.length&&!busy?`<button type="button" class="primary" id="up-go">${tl("Install the update")}</button>`:""}<button type="button" id="up-check"${busy?" disabled":""}>${tl("Check now")}</button></div></article>`}
+   <div class="btns">${av.length&&!busy?`<button type="button" class="primary" id="up-go">${tl("Install the update")}</button>`:""}<button type="button" id="up-check"${busy?" disabled":""}>${tl("Check now")}</button><span class="note" id="up-msg" role="status"></span></div></article>`}
 function wireUpdate(v){
   const go=$("#up-go",v),ck=$("#up-check",v),au=$("#up-auto",v);
   if(au)au.onchange=async()=>{try{await api("/api/app/options",{auto_update:au.checked})}catch(e){}};
-  if(ck)ck.onclick=async()=>{ck.disabled=true;try{await api("/api/update/check",{})}catch(e){}pollUpdate(v)};
-  if(go)go.onclick=async()=>{go.disabled=true;try{await api("/api/update/apply",{})}catch(e){go.disabled=false;go.insertAdjacentHTML("afterend",`<span class="note">${esc(e.message)}</span>`);return}pollUpdate(v)}}
+  if(ck)ck.onclick=async()=>{ck.disabled=true;try{await api("/api/update/check",{})}catch(e){}S.upKey="";pollUpdate(v)};
+  if(go)go.onclick=async()=>{go.disabled=true;try{await api("/api/update/apply",{})}catch(e){go.disabled=false;$("#up-msg",v).textContent=e.message;return}S.upKey="";pollUpdate(v)}}
+// the card's sentence, said to a screen reader too: its own status line, out of the card, which is drawn again
+const upTell=v=>{const m=$("#up-say",v),l=$("#up-live");if(l&&m&&l.textContent!==m.textContent)l.textContent=m.textContent};
+// Settings open: the card follows the update, the quiet download included (bgq: nobody looks, so it may install)
 async function pollUpdate(v){clearTimeout(S.upTimer);
-  let u=null;try{u=await (await fetch("/api/update")).json()}catch(e){S.upTimer=setTimeout(()=>pollUpdate(v),2000);return}   // restarting: back when it answers
+  let u=null;try{u=await (await fetch("/api/update"+bgq("?"))).json();S.upLost=0}
+  catch(e){S.upLost=S.upLost||Date.now();const s=(Date.now()-S.upLost)/1000,m=$("#up-say",v);   // restarting: back when it answers
+    if(m&&s>90)m.textContent=s>300?tl("Wily is not back yet. If this lasts, start it with its shortcut."):tl("Still restarting: on a slow disk, a new Python takes a few minutes.");
+    upTell(v);S.upTimer=setTimeout(()=>pollUpdate(v),s>300?10000:2000);return}
   const pr=u.progress||{};
-  if(S.upRestart&&!pr.restarting){location.reload();return}
+  if(S.upRestart&&!pr.restarting&&!typing()){location.reload();return}
   if(pr.restarting)S.upRestart=true;
-  gearDot(u);const c=$("#up-card",v);if(!c||!c.isConnected)return;
-  c.outerHTML=updateCard(u);wireUpdate(v);
-  if(pr.busy||pr.restarting)S.upTimer=setTimeout(()=>{if(S.view==="settings")pollUpdate(v)},1500)}
+  const c=$("#up-card",v);if(!c||!c.isConnected){gearDot(u);return}
+  const k=JSON.stringify({...u,progress:{...pr,done:0}}),bar=$(".sbar i",c);   // drawn again when more than the bar moved, the focus given back: the keyboard lost its place every 1.5 s
+  if(k===S.upKey){if(bar)bar.style.width=(pr.total?Math.round(100*pr.done/pr.total):0)+"%"}
+  else{const id=c.contains(document.activeElement)?document.activeElement.id:"";S.upKey=k;gearDot(u);c.outerHTML=updateCard(u);wireUpdate(v);const f=id&&$("#"+id,v);if(f)f.focus({preventScroll:true})}
+  upTell(v);S.upTimer=setTimeout(()=>{if(S.view==="settings")pollUpdate(v)},pr.busy||pr.restarting||pr.quiet?1500:15000)}
 // the coach's messages to the players' apps (14/10, tools/notices.py): signed, under the top bar, until closed or expired
 function bcast(u){const box=$("#bcast");if(!box)return;const N=((u||{}).notices||[]);
   box.hidden=!N.length;box.innerHTML=N.map(n=>`<div class="bc ${n.level==="warn"?"warn":""}" data-bc="${esc(n.id)}"><span class="bc-k">${n.level==="warn"?IC("triangle-alert"):IC("megaphone")} ${tl("From Wily's author")}</span><span class="bc-t">${esc(n.text)}${n.link?` <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${tl("More")} ↗</a>`:""}</span><button type="button" class="bc-x" aria-label="${tl("Close")}" title="${tl("Close")}">✕</button></div>`).join("");
@@ -604,7 +617,7 @@ async function renderSettings(){
   const lxt=$("#o-lxt",v);if(lxt)lxt.onchange=async()=>{try{await api("/api/app/options",{linux_training:lxt.checked});D.linux_training=lxt.checked;if(gsiStatus)gsiStatus.linux_training=lxt.checked}catch(e){}};
   const ofb=$("#o-fb",v);if(ofb)ofb.onchange=async()=>{try{await api("/api/app/options",{feedback_prompts:ofb.checked})}catch(e){}};
   $$("[data-theme-set]",v).forEach(b=>b.onclick=()=>{store("theme",b.dataset.themeSet);applyTheme(b.dataset.themeSet);$$("[data-theme-set]",v).forEach(x=>x.setAttribute("aria-pressed",x===b))});
-  wireUpdate(v);wireShare(v);wireReports(v);wireUsage(v);  $("#st-forget",v).onclick=async()=>{if(!steamForget){steamForget=true;renderSettings();return}steamForget=false;
+  wireUpdate(v);if(up&&up.enabled){S.upKey="";pollUpdate(v)}wireShare(v);wireReports(v);wireUsage(v);  $("#st-forget",v).onclick=async()=>{if(!steamForget){steamForget=true;renderSettings();return}steamForget=false;
     try{await api("/api/steam/forget",{sid});renderSettings()}catch(e){const m=$("#sf-msg",v);if(m)m.textContent=e.message}};
 }
 

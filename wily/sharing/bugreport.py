@@ -57,8 +57,8 @@ def _log_tail():
 
 def diagnostics(page=None, errors=None):
     """What "include the technical details" sends: shown to the player first."""
-    v = config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}
-    base = config.read_json(os.path.join(config.OUT, "base_pack.json"), {}) or {}
+    v = config.version()
+    base = config.base_pack()
     rt = os.path.join(config.HERE, "python", ".runtime")
     out = {"app": v.get("app"), "runtime": open(rt).read().strip() if os.path.exists(rt) else v.get("runtime"),
            "base": base.get("version"), "base_matches": base.get("matches"), "role": config.role(),
@@ -74,6 +74,11 @@ def diagnostics(page=None, errors=None):
     except Exception as e:
         out["checks"] = f"{type(e).__name__}"
     out["log"] = _log_tail()
+    try:   # the updates, while Wily was closed: what kept the new Python from its place
+        with open(os.path.join(config.OUT, "updates", "restart.log"), encoding="utf-8", errors="replace") as fh:
+            out["update_log"] = scrub("".join(fh.readlines()[-60:]))[-8000:]
+    except OSError:
+        pass
     if config.LINUX:   # 10/10: the experimental training server's own output (what to fix on Linux)
         out["linux_training"] = bool(config.settings().get("linux_training"))
         try:
@@ -100,7 +105,7 @@ def send(text, expected="", email="", include=True, page=None, errors=None, kind
     email = (email or "").strip()
     if email and not EMAIL_RE.fullmatch(email):
         raise ValueError("That email address does not look right.")
-    v = config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}
+    v = config.version()
     payload = {"install": contrib.state()["install_id"], "app": v.get("app") or "", "kind": kind if kind in ("bug", "idea", "feedback") else "bug",
                "text": text[:15000], "expected": (expected or "").strip()[:6000], "email": email,
                "page": (page or "")[:120], "diag": diagnostics(page, errors) if include else None}

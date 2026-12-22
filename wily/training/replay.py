@@ -171,8 +171,8 @@ def _own_matches(sid, n=15):
                     st = json.load(open(os.path.join(md, mid, "stats.json"), encoding="utf-8"))
                 except (OSError, ValueError):
                     continue
-                out.append((mid, st.get("map")))
-        hit = _OWN[str(sid)] = (time.time(), names, sorted(out, key=lambda x: int(x[0]), reverse=True))
+                out.append(((st.get("match") or {}).get("time") or "", mid, st.get("map")))   # by date: an imported demo has no number (import_…, faceit_…)
+        hit = _OWN[str(sid)] = (time.time(), names, [x[1:] for x in sorted(out, reverse=True)])
     return list(hit[2][:n])
 
 
@@ -202,7 +202,8 @@ def scenarios(sid, n=15):
         lost = set(json.load(open(LOST_F, encoding="utf-8")))
     except (OSError, ValueError):
         lost = set()
-    for mid, mp in _own_matches(sid, n):
+    own = _own_matches(sid, n)
+    for mid, mp in own:
         deep = os.path.join(config.OUT, "deep", mid)
         D = pd.read_parquet(os.path.join(deep, "duels.parquet"))
         L = pd.read_parquet(os.path.join(deep, "loadout.parquet"), columns=["round", "steamid", "side", "won", "primary", "pistol"])
@@ -250,7 +251,8 @@ def scenarios(sid, n=15):
             pass
     # a match without its demo (the player's history): only the situations built on the coach's PC
     out = [s for s in out if (_has_demo(s["mid"]) or _prebuilt(s["mid"], s["round"], s["kind"])) and s["id"] not in lost]
-    return sorted(out, key=lambda s: (-s["score"], -int(s["mid"]), s["round"]))
+    last = {mid: i for i, (mid, _) in enumerate(own)}
+    return sorted(out, key=lambda s: (-s["score"], last[s["mid"]], s["round"]))   # then the newest match first
 
 
 # ---------------------------------------------------------------- one scenario from the demo

@@ -250,15 +250,15 @@ async function route(){
   const path=location.pathname.replace(/\/+$/,"")||"/",qs=new URLSearchParams(location.search),as=qs.get("as");
   const h=ALIAS[location.hash.slice(1)]||location.hash.slice(1),hv=RENDER[h]?h:null;   // an old link (/#review), or a #view link opened in a new tab
   let m,sid,rest=path;
-  if((m=path.match(/^\/match\/([A-Za-z0-9-]+)$/)))return openMatch(m[1],as);   // the older match addresses
+  if((m=path.match(/^\/match\/([\w-]+)$/)))return openMatch(m[1],as);   // the older match addresses
   if((m=path.match(/^\/player\/(\d{17})(\/.*)?$/))){sid=m[1];rest=m[2]||"";
     if(!IDX()[sid])return notYet(tl("This player (SteamID {id}) isn't analyzed yet.",{id:sid}),sid)}
   else sid=D.own&&IDX()[D.own]?D.own:defPlayer();   // an address without /player/<id> is yours, whoever you looked at last
-  const seg=rest.split("/").filter(Boolean).map(x=>x.toLowerCase());
+  const raw=rest.split("/").filter(Boolean),seg=raw.map(x=>x.toLowerCase());   // raw: a share code keeps its capitals
   if(seg[0]&&GLOBAL.includes(ALIAS[seg[0]]||seg[0])&&!m){S.view=ALIAS[seg[0]]||seg[0];return setPlayer(sid)}
   let v=null;
   if(seg[0]==="profile"){v=seg[1]?SLUGV["profile/"+seg[1]]||null:"profile";if(v==="maps"&&seg[2])S.cmapSlug=seg[2]}
-  else if(seg[0]==="matches"){if(seg[1])return openMatch(seg[1],sid);v="matches"}
+  else if(seg[0]==="matches"){if(raw[1])return openMatch(raw[1],sid);v="matches"}
   else if(seg[0]){const o=ALIAS[seg[0]]||seg[0];v=SLUGV[o]||(RENDER[o]&&!GLOBAL.includes(o)?o:null)}   // review, prepare, live; analysis, midround, ingame…
   if(v==="review"||(!v&&!seg.length&&homeView(sid)==="review")){const per=qs.get("period");store("revper",["7d","week","month","30d","all"].includes(per)?per:"session")}   // the address says the period (back and forward too)
   if(seg.length&&!v&&!hv)return notYet(tl("Nothing at this address: {path}.",{path:esc(path)}));

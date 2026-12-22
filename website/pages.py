@@ -412,7 +412,7 @@ HOME = {
  <li>At my first launch, three steps: your Steam account (I find it), CS2 connected (one launch option to paste), your match history code (no Steam key to create). Then your matches are analyzed on your PC, a few minutes each.</li>
  <li>Prepare → <b>Warm-up</b>: the training server installs itself only the first time you open it, and runs on your CS2's own files (links: no second download, no extra space).</li>
 </ol>
-<p class="note">Needs Windows 10 or 11 (64-bit) or Linux (Python 3.11+), CS2 on Steam, a PC with 8 GB of RAM (for the game and Wily together), and disk space for your demos (about 250 MB per match). The app speaks English, French, German, Russian, Portuguese, Spanish and Chinese.</p>
+<p class="note">Needs Windows 10 or 11 (64-bit) or Linux (Python 3.11+), CS2 on Steam, a PC with 8 GB of RAM (for the game and Wily together), 4 GB of free disk space to install, then about 250 MB per match for your demos. The app speaks English, French, German, Russian, Portuguese, Spanish and Chinese.</p>
 <h2>Fair play and privacy</h2>
 <div class="grid">
  <article class="card"><h3>Only what Valve provides</h3><p>Game State Integration (the game's official feature for HUDs and RGB keyboards), the console log CS2 writes, the Steam Web API, the demos of your matches. I never read the game's memory or network traffic and I never play for you. The training server is a local copy of the game that only you join. You can check all of it: <a href="{GITHUB}">the code is public</a>.</p></article>
@@ -442,7 +442,7 @@ HOME = {
  <li>À mon premier lancement, trois étapes : ton compte Steam (je le trouve), CS2 connecté (une option de lancement à coller), ton code d'historique des matchs (aucune clé Steam à créer). Ensuite tes matchs sont analysés sur ton PC, quelques minutes chacun.</li>
  <li>Préparer → <b>Échauffement</b> : le serveur d'entraînement s'installe seulement la première fois que tu l'ouvres, et tourne sur les fichiers de ton CS2 (des liens : pas de second téléchargement, pas d'espace en plus).</li>
 </ol>
-<p class="note">Il faut Windows 10 ou 11 (64 bits) ou Linux (Python 3.11+), CS2 sur Steam, un PC avec 8 Go de RAM (pour le jeu et Wily ensemble) et de la place pour tes démos (environ 250 Mo par match). L'app parle français, anglais, allemand, russe, portugais, espagnol et chinois.</p>
+<p class="note">Il faut Windows 10 ou 11 (64 bits) ou Linux (Python 3.11+), CS2 sur Steam, un PC avec 8 Go de RAM (pour le jeu et Wily ensemble), 4 Go libres sur le disque pour l'installation, puis environ 250 Mo par match pour tes démos. L'app parle français, anglais, allemand, russe, portugais, espagnol et chinois.</p>
 <h2>Fair-play et vie privée</h2>
 <div class="grid">
  <article class="card"><h3>Seulement ce que Valve fournit</h3><p>Le Game State Integration (la fonction officielle du jeu pour les HUD et les claviers RGB), le journal de console que CS2 écrit, l'API Steam, les démos de tes matchs. Je ne lis jamais la mémoire du jeu ni son trafic réseau, et je ne joue jamais à ta place. Le serveur d'entraînement est une copie locale du jeu que toi seul rejoins. Tu peux tout vérifier : <a href="{GITHUB}">le code est public</a>.</p></article>

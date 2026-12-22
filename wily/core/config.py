@@ -149,6 +149,37 @@ def read_json(path, default=None):
     return _retry(lambda: json.load(open(path, encoding="utf-8")), path)
 
 
+_SEEN = {}   # path: what _at_once last read there
+
+
+def _at_once(path):
+    """A small JSON object read now, {} when there is none. A PC switched off right after an update can leave the file
+    empty: Wily starts all the same, and the next update writes it again (read_json waits 5 s for it, in that one's way).
+    Held by another program: what was last read there (no version at all, and the whole base would be downloaded again)."""
+    for _ in range(5):
+        try:
+            with open(path, encoding="utf-8") as f:
+                v = json.load(f)
+        except (FileNotFoundError, ValueError):
+            v = {}
+        except OSError:
+            time.sleep(0.05)
+            continue
+        _SEEN[path] = v if isinstance(v, dict) else {}
+        break
+    return dict(_SEEN.get(path) or {})
+
+
+def version():
+    """VERSION.json: what is installed."""
+    return _at_once(os.path.join(HERE, "VERSION.json"))
+
+
+def base_pack():
+    """out/base_pack.json: the base here, its version and its number of matches."""
+    return _at_once(os.path.join(OUT, "base_pack.json"))
+
+
 def write_json(path, obj, **kw):
     """All or nothing: a reader sees the old file or the new one, never half of it (and a crash leaves the old one)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)

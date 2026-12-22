@@ -679,6 +679,7 @@ svg.vdcurve .vnm text{font:800 8px var(--f-mono);fill:#111}svg.vdcurve .vnm circ
 .keys{display:flex;flex-wrap:wrap;gap:6px 14px}
 .key{display:inline-flex;gap:7px;align-items:center;font-size:13.5px}
 .key kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;background:var(--bg);font:700 13px var(--f-mono);color:var(--ink)}
+#up-card .note{overflow-wrap:anywhere}
 .sbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}.sbar>i{display:block;height:100%;background:var(--ct)}
 .lbtn{display:inline-block;text-decoration:none;font:500 13px var(--f-body);padding:5px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:3px}
 .lbtn.primary{font:600 14px var(--f-body);padding:7px 14px;border-color:var(--ink);background:var(--ink);color:var(--bg)}

@@ -118,7 +118,7 @@ def _file_here(kind, text, page, rating=None, tags=None):
     from wily.sharing import contributions
     os.makedirs(contributions.REPORTS, exist_ok=True)
     rid = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(6)
-    v = config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}
+    v = config.version()
     config.write_json(os.path.join(contributions.REPORTS, rid + ".json"),
                       {"id": rid, "at": int(time.time()), "kind": kind, "install": "this PC", "app": v.get("app") or "", "text": text,
                        "expected": "", "email": "", "page": page[:120], "diag": None, "rating": rating, "tags": tags or []})

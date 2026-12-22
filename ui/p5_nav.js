@@ -67,11 +67,19 @@ const PTABS=[["profile",tl("Overview")],["maps",tl("Maps")],["analysis",tl("Read
 // the Live button as a camera's REC (07/10, the user: "met le bouton live beaucoup plus visible et met le en rouge avec
 // un point à côté quand il détecte une game live et qu'il est actif"): red with a blinking dot while Wily follows a match
 // (CS2 sends its state, a map is loaded, not the training server), a plain pill otherwise. A peek at the game state every
-// 4 s (15 s in a hidden tab) that doesn't count as an open Live page
-const LIVEDOT={t:null,on:null};
+// 4 s (15 s in a hidden tab) that doesn't count as an open Live page. The app was updated meanwhile: the page is loaded
+// again (its code is the version before), but never while something is being written (typing)
+const LIVEDOT={t:null,on:null,build:null};
+// this tab's own calls when nobody looks at it (hidden, or untouched for 10 minutes): bg=1, the app may update itself
+let TOUCHED=Date.now();["pointermove","pointerdown","keydown","wheel"].forEach(e=>addEventListener(e,()=>{TOUCHED=Date.now()},{passive:true,capture:true}));
+// a field with the focus, or a text begun in an open window (a bug report): a reload would lose it
+const typing=()=>{const a=document.activeElement||{};return /^(SELECT|TEXTAREA)$/.test(a.tagName)||(a.tagName==="INPUT"&&!/^(checkbox|radio|range|button)$/.test(a.type))||$$("dialog[open] textarea").some(t=>t.value)};
+const bgq=s=>document.hidden||Date.now()-TOUCHED>600e3?s+"bg=1":"";
 const liveIs=g=>!!(g&&g.map&&!g.practice&&(g.age==null||g.age<30)&&g.map_phase&&g.map_phase!=="gameover");
 function liveDot(){clearTimeout(LIVEDOT.t);if(!D.local)return;const next=()=>{LIVEDOT.t=setTimeout(liveDot,document.hidden?15000:4000)};
-  fetch("/api/gsi/state?peek=1").then(r=>r.ok?r.json():null).then(g=>{const on=liveIs(g),a=$(".livebtn");
+  fetch("/api/gsi/state?peek=1"+bgq("&")).then(r=>r.ok?r.json():null).then(g=>{const on=liveIs(g),a=$(".livebtn"),b=g&&g.build;
+    if(b&&LIVEDOT.build&&b!==LIVEDOT.build&&!typing()){location.reload();return}
+    LIVEDOT.build=LIVEDOT.build||b;
     if(a){if(on!==LIVEDOT.on){LIVEDOT.on=on;a.classList.toggle("rec",on);a.innerHTML=on?`<i class="recdot" aria-hidden="true"></i>${tl("LIVE")}`:tl("Live")}
       const where=[g.map?MAPN(g.map):"",g.round?tl("round {n}",{n:g.round}):""].filter(Boolean).join(" · ");
       a.title=on?(where?tl("Your match is live ({where}): open Live",{where}):tl("Your match is live: open Live")):tl("During your match, on a second screen")}
@@ -135,7 +143,7 @@ async function setupGuide(v,first){clearTimeout(SG.t);if(!D.local)return;
   if(!(s2a&&s2b))sgPoll(v)}
 // step 2 ticks itself once CS2 started with the option (the typed codes of step 3 stay: only step 2 is touched)
 function sgPoll(v){SG.t=setTimeout(async()=>{const box=$("[data-sg2]",v);if(!box||!v.isConnected)return;
-  const [gs,cc]=await Promise.all([fetch("/api/gsi/status").then(r=>r.json()).catch(()=>null),fetch("/api/coach/status").then(r=>r.json()).catch(()=>null)]);
+  const [gs,cc]=await Promise.all([fetch("/api/gsi/status"+bgq("?")).then(r=>r.json()).catch(()=>null),fetch("/api/coach/status"+bgq("?")).then(r=>r.json()).catch(()=>null)]);
   const a=!!(gs&&gs.installed),b=!!(cc&&(cc.console||cc.bound));
   $("[data-sg2a]",box).innerHTML=sgTick(a);$("[data-sg2b]",box).innerHTML=sgTick(b);$("[data-sg2t]",box).innerHTML=sgTick(a&&b);box.classList.toggle("done",a&&b);
   if(b)$("[data-sg2n]",box).textContent=tl("CS2 has started with it: Live's numpad keys work.");

@@ -184,7 +184,7 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
   if(T.running||wait)PREP.warm=setTimeout(()=>{if(box.isConnected&&S.view==="prepare")prepWarm(v,p,sel,st)},4000)}
 // CS2 loads a map (not the training server): Live takes over
 function prepWatch(){clearTimeout(PREP.watch);if(S.view!=="prepare"||!D.local)return;
-  fetch("/api/gsi/state").then(r=>r.json()).then(g=>{if(S.view!=="prepare")return;
+  fetch("/api/gsi/state"+bgq("?")).then(r=>r.json()).then(g=>{if(S.view!=="prepare")return;
     if(g&&g.map&&!g.practice&&(g.age==null||g.age<30)&&g.map_phase&&g.map_phase!=="gameover"){if(D.own&&S.player!==D.own){S.view="ingame";setPlayer(D.own)}else go("ingame");return}
     PREP.watch=setTimeout(prepWatch,3000)}).catch(()=>{PREP.watch=setTimeout(prepWatch,6000)})}
 

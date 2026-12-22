@@ -25,7 +25,7 @@ function usageFlush(beacon){if(!useOn())return;
   const body=JSON.stringify({views,actions:USE.actions,errors:USE.errors,live:USE.live,screen:usageScreen()});
   for(const v of Object.values(USE.views)){v.visits=0;v.seconds=0}USE.actions={};USE.errors=0;USE.live=0;
   try{if(beacon&&navigator.sendBeacon)navigator.sendBeacon("/api/usage",new Blob([body],{type:"application/json"}));
-    else fetch("/api/usage",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){}}
+    else fetch("/api/usage"+bgq("?"),{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){}}
 setInterval(()=>usageFlush(false),60000);
 addEventListener("pagehide",()=>usageFlush(true));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")usageFlush(true)});
