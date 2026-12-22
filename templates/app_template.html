@@ -1028,6 +1028,7 @@ svg.vdcurve .vnm text{font:800 8px var(--f-mono);fill:#111}svg.vdcurve .vnm circ
 .keys{display:flex;flex-wrap:wrap;gap:6px 14px}
 .key{display:inline-flex;gap:7px;align-items:center;font-size:13.5px}
 .key kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;background:var(--bg);font:700 13px var(--f-mono);color:var(--ink)}
+#up-card .note{overflow-wrap:anywhere}
 .sbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}.sbar>i{display:block;height:100%;background:var(--ct)}
 .lbtn{display:inline-block;text-decoration:none;font:500 13px var(--f-body);padding:5px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:3px}
 .lbtn.primary{font:600 14px var(--f-body);padding:7px 14px;border-color:var(--ink);background:var(--ink);color:var(--bg)}
@@ -1270,6 +1271,7 @@ body.dropping .dropzone{display:grid}
 </form></dialog>
 <div class="usage-note" id="usage-note" role="region" aria-label="What this alpha shares" data-t-aria-label hidden><p data-t><b>Help improve Wily, anonymously.</b> Two things are on by default:</p><ul><li data-t><b>Your matches, anonymized:</b> what the app extracts from each demo (positions, duels, grenades, buys, rounds). Every SteamID is replaced by a random ID used for that match only, and every name is removed. Never your demos, your voice, your settings or your profile.</li><li data-t><b>How you use the app:</b> which pages you open and for how long, the buttons you use and the errors, per day. No ID, no SteamID, no name, nothing you type.</li></ul><p data-t>Your matches grow the reference base, and the usage stats show what needs fixing. You can turn either one off now, or any time in Settings.</p>
   <div class="btns"><button type="button" class="primary" id="un-ok" data-t>OK</button><button type="button" id="un-off" data-t>Turn both off</button><button type="button" id="un-more" data-t>Choose in Settings</button></div></div>
+<div class="sr-only" id="up-live" role="status"></div>
 <div class="jobpanel" id="job" hidden><div class="in" role="status" aria-live="polite"></div></div>
 <div class="dropzone" aria-hidden="true"><div><b data-t>Drop your demos here</b><span data-t>FACEIT's .dem.zst, a .dem, or a .zip / .gz / .bz2: Wily unpacks them and adds them to your matches.</span></div></div>
 <div class="bcast" id="bcast" hidden></div>
@@ -1916,7 +1918,7 @@ function usageFlush(beacon){if(!useOn())return;
   const body=JSON.stringify({views,actions:USE.actions,errors:USE.errors,live:USE.live,screen:usageScreen()});
   for(const v of Object.values(USE.views)){v.visits=0;v.seconds=0}USE.actions={};USE.errors=0;USE.live=0;
   try{if(beacon&&navigator.sendBeacon)navigator.sendBeacon("/api/usage",new Blob([body],{type:"application/json"}));
-    else fetch("/api/usage",{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){}}
+    else fetch("/api/usage"+bgq("?"),{method:"POST",headers:{"Content-Type":"application/json"},body,keepalive:true}).catch(()=>{})}catch(e){}}
 setInterval(()=>usageFlush(false),60000);
 addEventListener("pagehide",()=>usageFlush(true));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")usageFlush(true)});
@@ -1964,7 +1966,7 @@ function wireFeedback(){const d=$("#fbdlg");if(!d||d.dataset.wired)return;d.data
 // asked every 20 s while the page is in front of you (the app decides when: a warm-up just over, a match just over)
 async function fbPoll(){clearTimeout(fbTimer);fbTimer=setTimeout(fbPoll,20000);
   if(!D.local||document.visibilityState!=="visible"||FB)return;
-  try{const p=await (await fetch("/api/feedback/pending")).json();if(p&&p.id)openFeedback(p)}catch(e){}}
+  try{const p=await (await fetch("/api/feedback/pending"+bgq("?"))).json();if(p&&p.id)openFeedback(p)}catch(e){}}
 
 // ---------- shared: sources, local API ----------
 const srcLinks=(l,sm,lab)=>l&&l.length?`<div class="srcs${sm?" sm":""}"><span class="note">${lab||tl("Sources:")}</span>${l.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("")}</div>`:"";
@@ -2234,28 +2236,41 @@ const fmtMB=b=>tl("{n} MB",{n:Math.max(1,Math.round((b||0)/1048576))}),UPW={code
 const when=x=>new Date(x*1000).toLocaleString(LOC,{dateStyle:"short",timeStyle:"short"});
 function updateCard(u){
   if(!u||!u.enabled)return "";
-  const c=u.current||{},av=u.available||[],pr=u.progress||{},busy=pr.busy||pr.restarting,pct=pr.total?Math.round(100*pr.done/pr.total):0;
+  const c=u.current||{},av=u.available||[],pr=u.progress||{},busy=pr.busy||pr.restarting,bad=!busy&&u.error,pct=pr.total?Math.round(100*pr.done/pr.total):0;
+  const say=pr.restarting?tl("Restarting the app…"):pr.part==="installing"?tl("Installing…"):pr.quiet&&!pr.busy?tl("Downloading {part} in the background…",{part:UPW[pr.part]||""}):tl("Downloading {part}…",{part:UPW[pr.part]||""});
+  const wait=!av.length||busy||pr.quiet?"":u.stuck?tl("Python could not be replaced: one of its files is in use. Restart your PC, then install the update."):u.ready?(u.auto!==false?tl("Downloaded. It installs by itself a few minutes after you close this page, or now with the button."):tl("Downloaded, ready to install.")):"";
   const list=av.map(a=>`<li>${UPW[a.part]||esc(a.part)} ${esc(a.version||"")}${a.matches?` · ${tl("{n} matches",{n:Number(a.matches).toLocaleString(LOC)})}`:""} · ${fmtMB(a.size)}</li>`).join("");
   return `<article class="card" id="up-card"><h3>${tl("App updates")} ${av.length?`<span class="pill strong">${tl("available")}</span>`:""}${itip(tl("Every update is signed by the developer and checked on your PC before it's installed. Your settings, matches, profile and recordings stay as they are."))}</h3>
    <p class="note">${tl("This version: {v}",{v:esc(c.app||"?")})}${c.build?` · ${tl("build {b}",{b:esc(c.build)})}`:""} · ${c.matches?tl("base {b} ({n} matches)",{b:esc(c.base||"?"),n:Number(c.matches).toLocaleString(LOC)}):tl("base {b}",{b:esc(c.base||"?")})}${u.checked?` · ${tl("checked {date}",{date:when(u.checked)})}`:""}</p>
-   ${av.length?`<ul class="note">${list}</ul>${u.latest&&u.latest.notes?`<p>${esc(u.latest.notes)}</p>`:""}`:`<p class="note">${u.error?tl("Check failed: {error}",{error:esc(u.error)}):tl("Up to date.")}</p>`}
-   ${busy?`<div class="sbar"><i style="width:${pct}%"></i></div><p class="note">${pr.restarting?tl("Restarting the app…"):pr.part==="installing"?tl("Installing…"):tl("Downloading {part}…",{part:UPW[pr.part]||""})}</p>`:""}
-   ${pr.error?`<p class="note">${tl("Failed: {error}",{error:esc(pr.error)})}</p>`:""}
+   ${av.length?`<ul class="note">${list}</ul>${u.latest&&u.latest.notes?`<p>${esc(u.latest.notes)}</p>`:""}`:""}
+   ${bad||!av.length?`<p class="note">${bad?tl("Check failed: {error}",{error:esc(u.error)}):tl("Up to date.")}</p>`:""}
+   ${busy||pr.quiet?`<div class="sbar"><i style="width:${pct}%"></i></div><p class="note" id="up-say">${say}</p>`:""}
+   ${wait?`<p class="note">${wait}</p>`:""}
+   ${pr.error&&!busy?`<p class="note">${tl("Failed: {error}",{error:esc(pr.error)})}</p>`:""}
+   ${u.libs?`<p class="note">${tl("The Python libraries of this version did not install. Check your connection, then run wily-linux.sh again.")}</p>`:""}
    ${setChk("up-auto",u.auto!==false,tl("Install updates automatically when you're not using the app (never while CS2 is open)"))}
-   <div class="btns">${av.length&&!busy?`<button type="button" class="primary" id="up-go">${tl("Install the update")}</button>`:""}<button type="button" id="up-check"${busy?" disabled":""}>${tl("Check now")}</button></div></article>`}
+   <div class="btns">${av.length&&!busy?`<button type="button" class="primary" id="up-go">${tl("Install the update")}</button>`:""}<button type="button" id="up-check"${busy?" disabled":""}>${tl("Check now")}</button><span class="note" id="up-msg" role="status"></span></div></article>`}
 function wireUpdate(v){
   const go=$("#up-go",v),ck=$("#up-check",v),au=$("#up-auto",v);
   if(au)au.onchange=async()=>{try{await api("/api/app/options",{auto_update:au.checked})}catch(e){}};
-  if(ck)ck.onclick=async()=>{ck.disabled=true;try{await api("/api/update/check",{})}catch(e){}pollUpdate(v)};
-  if(go)go.onclick=async()=>{go.disabled=true;try{await api("/api/update/apply",{})}catch(e){go.disabled=false;go.insertAdjacentHTML("afterend",`<span class="note">${esc(e.message)}</span>`);return}pollUpdate(v)}}
+  if(ck)ck.onclick=async()=>{ck.disabled=true;try{await api("/api/update/check",{})}catch(e){}S.upKey="";pollUpdate(v)};
+  if(go)go.onclick=async()=>{go.disabled=true;try{await api("/api/update/apply",{})}catch(e){go.disabled=false;$("#up-msg",v).textContent=e.message;return}S.upKey="";pollUpdate(v)}}
+// the card's sentence, said to a screen reader too: its own status line, out of the card, which is drawn again
+const upTell=v=>{const m=$("#up-say",v),l=$("#up-live");if(l&&m&&l.textContent!==m.textContent)l.textContent=m.textContent};
+// Settings open: the card follows the update, the quiet download included (bgq: nobody looks, so it may install)
 async function pollUpdate(v){clearTimeout(S.upTimer);
-  let u=null;try{u=await (await fetch("/api/update")).json()}catch(e){S.upTimer=setTimeout(()=>pollUpdate(v),2000);return}   // restarting: back when it answers
+  let u=null;try{u=await (await fetch("/api/update"+bgq("?"))).json();S.upLost=0}
+  catch(e){S.upLost=S.upLost||Date.now();const s=(Date.now()-S.upLost)/1000,m=$("#up-say",v);   // restarting: back when it answers
+    if(m&&s>90)m.textContent=s>300?tl("Wily is not back yet. If this lasts, start it with its shortcut."):tl("Still restarting: on a slow disk, a new Python takes a few minutes.");
+    upTell(v);S.upTimer=setTimeout(()=>pollUpdate(v),s>300?10000:2000);return}
   const pr=u.progress||{};
-  if(S.upRestart&&!pr.restarting){location.reload();return}
+  if(S.upRestart&&!pr.restarting&&!typing()){location.reload();return}
   if(pr.restarting)S.upRestart=true;
-  gearDot(u);const c=$("#up-card",v);if(!c||!c.isConnected)return;
-  c.outerHTML=updateCard(u);wireUpdate(v);
-  if(pr.busy||pr.restarting)S.upTimer=setTimeout(()=>{if(S.view==="settings")pollUpdate(v)},1500)}
+  const c=$("#up-card",v);if(!c||!c.isConnected){gearDot(u);return}
+  const k=JSON.stringify({...u,progress:{...pr,done:0}}),bar=$(".sbar i",c);   // drawn again when more than the bar moved, the focus given back: the keyboard lost its place every 1.5 s
+  if(k===S.upKey){if(bar)bar.style.width=(pr.total?Math.round(100*pr.done/pr.total):0)+"%"}
+  else{const id=c.contains(document.activeElement)?document.activeElement.id:"";S.upKey=k;gearDot(u);c.outerHTML=updateCard(u);wireUpdate(v);const f=id&&$("#"+id,v);if(f)f.focus({preventScroll:true})}
+  upTell(v);S.upTimer=setTimeout(()=>{if(S.view==="settings")pollUpdate(v)},pr.busy||pr.restarting||pr.quiet?1500:15000)}
 // the coach's messages to the players' apps (14/10, tools/notices.py): signed, under the top bar, until closed or expired
 function bcast(u){const box=$("#bcast");if(!box)return;const N=((u||{}).notices||[]);
   box.hidden=!N.length;box.innerHTML=N.map(n=>`<div class="bc ${n.level==="warn"?"warn":""}" data-bc="${esc(n.id)}"><span class="bc-k">${n.level==="warn"?IC("triangle-alert"):IC("megaphone")} ${tl("From Wily's author")}</span><span class="bc-t">${esc(n.text)}${n.link?` <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${tl("More")} ↗</a>`:""}</span><button type="button" class="bc-x" aria-label="${tl("Close")}" title="${tl("Close")}">✕</button></div>`).join("");
@@ -2571,7 +2586,7 @@ async function renderSettings(){
   const lxt=$("#o-lxt",v);if(lxt)lxt.onchange=async()=>{try{await api("/api/app/options",{linux_training:lxt.checked});D.linux_training=lxt.checked;if(gsiStatus)gsiStatus.linux_training=lxt.checked}catch(e){}};
   const ofb=$("#o-fb",v);if(ofb)ofb.onchange=async()=>{try{await api("/api/app/options",{feedback_prompts:ofb.checked})}catch(e){}};
   $$("[data-theme-set]",v).forEach(b=>b.onclick=()=>{store("theme",b.dataset.themeSet);applyTheme(b.dataset.themeSet);$$("[data-theme-set]",v).forEach(x=>x.setAttribute("aria-pressed",x===b))});
-  wireUpdate(v);wireShare(v);wireReports(v);wireUsage(v);  $("#st-forget",v).onclick=async()=>{if(!steamForget){steamForget=true;renderSettings();return}steamForget=false;
+  wireUpdate(v);if(up&&up.enabled){S.upKey="";pollUpdate(v)}wireShare(v);wireReports(v);wireUsage(v);  $("#st-forget",v).onclick=async()=>{if(!steamForget){steamForget=true;renderSettings();return}steamForget=false;
     try{await api("/api/steam/forget",{sid});renderSettings()}catch(e){const m=$("#sf-msg",v);if(m)m.textContent=e.message}};
 }
 
@@ -2935,7 +2950,7 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
   if(T.running||wait)PREP.warm=setTimeout(()=>{if(box.isConnected&&S.view==="prepare")prepWarm(v,p,sel,st)},4000)}
 // CS2 loads a map (not the training server): Live takes over
 function prepWatch(){clearTimeout(PREP.watch);if(S.view!=="prepare"||!D.local)return;
-  fetch("/api/gsi/state").then(r=>r.json()).then(g=>{if(S.view!=="prepare")return;
+  fetch("/api/gsi/state"+bgq("?")).then(r=>r.json()).then(g=>{if(S.view!=="prepare")return;
     if(g&&g.map&&!g.practice&&(g.age==null||g.age<30)&&g.map_phase&&g.map_phase!=="gameover"){if(D.own&&S.player!==D.own){S.view="ingame";setPlayer(D.own)}else go("ingame");return}
     PREP.watch=setTimeout(prepWatch,3000)}).catch(()=>{PREP.watch=setTimeout(prepWatch,6000)})}
 
@@ -3014,11 +3029,19 @@ const PTABS=[["profile",tl("Overview")],["maps",tl("Maps")],["analysis",tl("Read
 // the Live button as a camera's REC (07/10, the user: "met le bouton live beaucoup plus visible et met le en rouge avec
 // un point à côté quand il détecte une game live et qu'il est actif"): red with a blinking dot while Wily follows a match
 // (CS2 sends its state, a map is loaded, not the training server), a plain pill otherwise. A peek at the game state every
-// 4 s (15 s in a hidden tab) that doesn't count as an open Live page
-const LIVEDOT={t:null,on:null};
+// 4 s (15 s in a hidden tab) that doesn't count as an open Live page. The app was updated meanwhile: the page is loaded
+// again (its code is the version before), but never while something is being written (typing)
+const LIVEDOT={t:null,on:null,build:null};
+// this tab's own calls when nobody looks at it (hidden, or untouched for 10 minutes): bg=1, the app may update itself
+let TOUCHED=Date.now();["pointermove","pointerdown","keydown","wheel"].forEach(e=>addEventListener(e,()=>{TOUCHED=Date.now()},{passive:true,capture:true}));
+// a field with the focus, or a text begun in an open window (a bug report): a reload would lose it
+const typing=()=>{const a=document.activeElement||{};return /^(SELECT|TEXTAREA)$/.test(a.tagName)||(a.tagName==="INPUT"&&!/^(checkbox|radio|range|button)$/.test(a.type))||$$("dialog[open] textarea").some(t=>t.value)};
+const bgq=s=>document.hidden||Date.now()-TOUCHED>600e3?s+"bg=1":"";
 const liveIs=g=>!!(g&&g.map&&!g.practice&&(g.age==null||g.age<30)&&g.map_phase&&g.map_phase!=="gameover");
 function liveDot(){clearTimeout(LIVEDOT.t);if(!D.local)return;const next=()=>{LIVEDOT.t=setTimeout(liveDot,document.hidden?15000:4000)};
-  fetch("/api/gsi/state?peek=1").then(r=>r.ok?r.json():null).then(g=>{const on=liveIs(g),a=$(".livebtn");
+  fetch("/api/gsi/state?peek=1"+bgq("&")).then(r=>r.ok?r.json():null).then(g=>{const on=liveIs(g),a=$(".livebtn"),b=g&&g.build;
+    if(b&&LIVEDOT.build&&b!==LIVEDOT.build&&!typing()){location.reload();return}
+    LIVEDOT.build=LIVEDOT.build||b;
     if(a){if(on!==LIVEDOT.on){LIVEDOT.on=on;a.classList.toggle("rec",on);a.innerHTML=on?`<i class="recdot" aria-hidden="true"></i>${tl("LIVE")}`:tl("Live")}
       const where=[g.map?MAPN(g.map):"",g.round?tl("round {n}",{n:g.round}):""].filter(Boolean).join(" · ");
       a.title=on?(where?tl("Your match is live ({where}): open Live",{where}):tl("Your match is live: open Live")):tl("During your match, on a second screen")}
@@ -3082,7 +3105,7 @@ async function setupGuide(v,first){clearTimeout(SG.t);if(!D.local)return;
   if(!(s2a&&s2b))sgPoll(v)}
 // step 2 ticks itself once CS2 started with the option (the typed codes of step 3 stay: only step 2 is touched)
 function sgPoll(v){SG.t=setTimeout(async()=>{const box=$("[data-sg2]",v);if(!box||!v.isConnected)return;
-  const [gs,cc]=await Promise.all([fetch("/api/gsi/status").then(r=>r.json()).catch(()=>null),fetch("/api/coach/status").then(r=>r.json()).catch(()=>null)]);
+  const [gs,cc]=await Promise.all([fetch("/api/gsi/status"+bgq("?")).then(r=>r.json()).catch(()=>null),fetch("/api/coach/status"+bgq("?")).then(r=>r.json()).catch(()=>null)]);
   const a=!!(gs&&gs.installed),b=!!(cc&&(cc.console||cc.bound));
   $("[data-sg2a]",box).innerHTML=sgTick(a);$("[data-sg2b]",box).innerHTML=sgTick(b);$("[data-sg2t]",box).innerHTML=sgTick(a&&b);box.classList.toggle("done",a&&b);
   if(b)$("[data-sg2n]",box).textContent=tl("CS2 has started with it: Live's numpad keys work.");
@@ -3474,11 +3497,11 @@ function stepsCard(){const s=stepsLive;if(!s||!s.drill)return "";
   return `<div class="steps-live"><b>${tl("Step by step")}</b> <span class="mini">${tl("throw {i}/3",{i:s.try||1})}</span><div class="stps">${row}</div>
    <span class="mini">${tl("{d} u from the spot",{d:Math.round(s.dist||0)})} · ${Number(s.aim_off||0).toFixed(1)}°${s.move?` · ${esc(s.move)}`:""}</span></div>`}
 async function stepsPoll(){if(!D.local||S.view!=="ingame"||!(gsiLast&&gsiLast.practice)){stepsRun=false;stepsLive=null;return}
-  try{const j=await (await fetch("/api/train/steps")).json();stepsLive=j&&j.drill?j:null;const el=$("#steps-live");if(el)el.innerHTML=stepsCard()}catch(e){}
+  try{const j=await (await fetch("/api/train/steps"+bgq("?"))).json();stepsLive=j&&j.drill?j:null;const el=$("#steps-live");if(el)el.innerHTML=stepsCard()}catch(e){}
   setTimeout(stepsPoll,330)}
 function stepsKick(){if(stepsRun)return;stepsRun=true;stepsPoll()}
 async function gsiPoll(){clearTimeout(gsiTimer);if(!D.local||S.view!=="ingame")return;
-  try{const g=await (await fetch("/api/gsi/state")).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{})].join("|"):"";
+  try{const g=await (await fetch("/api/gsi/state"+bgq("?"))).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{})].join("|"):"";
     const before=sig(gsiLast)+(gsiLast&&gsiLast.mic);gsiLast=g&&Object.keys(g).length?g:null;
     if(gsiLast&&gsiLast.practice)stepsKick();
     if(gsiLast&&S.player&&D.players[S.player]&&typeof liveLog==="function")liveLog(D.players[S.player],gsiLast);   // checked after the match
@@ -5723,15 +5746,15 @@ async function route(){
   const path=location.pathname.replace(/\/+$/,"")||"/",qs=new URLSearchParams(location.search),as=qs.get("as");
   const h=ALIAS[location.hash.slice(1)]||location.hash.slice(1),hv=RENDER[h]?h:null;   // an old link (/#review), or a #view link opened in a new tab
   let m,sid,rest=path;
-  if((m=path.match(/^\/match\/([A-Za-z0-9-]+)$/)))return openMatch(m[1],as);   // the older match addresses
+  if((m=path.match(/^\/match\/([\w-]+)$/)))return openMatch(m[1],as);   // the older match addresses
   if((m=path.match(/^\/player\/(\d{17})(\/.*)?$/))){sid=m[1];rest=m[2]||"";
     if(!IDX()[sid])return notYet(tl("This player (SteamID {id}) isn't analyzed yet.",{id:sid}),sid)}
   else sid=D.own&&IDX()[D.own]?D.own:defPlayer();   // an address without /player/<id> is yours, whoever you looked at last
-  const seg=rest.split("/").filter(Boolean).map(x=>x.toLowerCase());
+  const raw=rest.split("/").filter(Boolean),seg=raw.map(x=>x.toLowerCase());   // raw: a share code keeps its capitals
   if(seg[0]&&GLOBAL.includes(ALIAS[seg[0]]||seg[0])&&!m){S.view=ALIAS[seg[0]]||seg[0];return setPlayer(sid)}
   let v=null;
   if(seg[0]==="profile"){v=seg[1]?SLUGV["profile/"+seg[1]]||null:"profile";if(v==="maps"&&seg[2])S.cmapSlug=seg[2]}
-  else if(seg[0]==="matches"){if(seg[1])return openMatch(seg[1],sid);v="matches"}
+  else if(seg[0]==="matches"){if(raw[1])return openMatch(raw[1],sid);v="matches"}
   else if(seg[0]){const o=ALIAS[seg[0]]||seg[0];v=SLUGV[o]||(RENDER[o]&&!GLOBAL.includes(o)?o:null)}   // review, prepare, live; analysis, midround, ingame…
   if(v==="review"||(!v&&!seg.length&&homeView(sid)==="review")){const per=qs.get("period");store("revper",["7d","week","month","30d","all"].includes(per)?per:"session")}   // the address says the period (back and forward too)
   if(seg.length&&!v&&!hv)return notYet(tl("Nothing at this address: {path}.",{path:esc(path)}));

@@ -32,7 +32,7 @@ def export(mp):
             for v in conn:
                 if v not in A:
                     continue
-                up = navmesh._plane_z(A[v]["pts"], mid[0], mid[1]) - mid[2]
+                up = navmesh._plane_z(A[v], mid[0], mid[1]) - mid[2]
                 links.append([int(aid), int(v), round(float(mid[0]), 1), round(float(mid[1]), 1), round(float(mid[2]), 1), round(float(up), 1)])
     # its ladders (30/10, the user: "fix le map mesh"): each one's foot and top, the areas off each end
     ladders = [[int(L["id"]), *[round(v, 1) for v in L["bottom"]], *[round(v, 1) for v in L["top"]], [int(a) for a in L["bottoms"]],

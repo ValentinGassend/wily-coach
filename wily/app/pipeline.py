@@ -723,7 +723,9 @@ def reanalyze_match(steamid, mid):
     mid-round, buys, T side, reference population, style), then the player's analysis of the match, profile,
     plan and page. For a match analyzed with an older version or interrupted (app closed during the analysis)."""
     import shutil
-    sid, mid = int(steamid), str(int(mid))
+    sid, mid = int(steamid), str(mid)   # an imported demo has no number: import_…, faceit_…
+    if not SAFE_ID.fullmatch(mid):
+        raise ValueError("invalid match")
     dem = config.demo(mid)
     reg = registry()
     if not os.path.exists(dem):

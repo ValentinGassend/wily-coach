@@ -3,6 +3,7 @@
 The search bar of the page sends any Steam link / SteamID here; the full pipeline runs on this PC
 (Steam open, CS2 closed for Valve match info) and the new player appears in the page when done.
 """
+import functools
 import json
 import re
 import sys
@@ -21,6 +22,7 @@ from wily.core import i18n
 from wily.app import pipeline
 
 PORT = int(os.environ.get("COACH_PORT", 8765))
+BUILD = config.version().get("build")   # the one running: a page of the build before reloads
 JOB = {"running": False, "log": [], "done": False, "error": None, "steamid": None, "query": None, "partial": None, "players": None}
 LOCK = threading.Lock()
 LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
@@ -146,7 +148,7 @@ def grow_status():
             "n": st.get("n"), "codes": len(st.get("codes") or []), "players": len(st.get("players") or []),
             "looked": len(st.get("looked") or {}), "counts": st.get("counts") or {}, "updated": st.get("updated"),
             "free_gb": round(shutil.disk_usage(config.CACHE).free / 2 ** 30), "log": tail,
-            "client": config.role() == "client", "pack": config.read_json(os.path.join(config.OUT, "base_pack.json"), None),
+            "client": config.role() == "client", "pack": config.base_pack() or None,
             "min_free_gb": c.get("min_free_gb") or 50}   # grow.MIN_FREE_GB: the disk floor the loop stops at
 
 
@@ -263,8 +265,8 @@ def publish_partial(sid):
 
 # the app's addresses (like csrep's): the page is served there, and reads them
 # 07/10: the menus' words (/review, /profile/reads, /profile/maps/nuke, /matches/<code>...), another player's under /player/<id>
-APP_PAGES = re.compile(r"/(?:player/\d{17}(?:/[A-Za-z0-9_-]{1,40}){0,3}|match/[A-Za-z0-9-]{1,40}|"
-                       r"(?:profile|matches|review|prepare|live|settings|team|players|pros)(?:/[A-Za-z0-9_-]{1,40}){0,2})/?")
+APP_PAGES = re.compile(r"/(?:player/\d{17}(?:/[A-Za-z0-9_-]{1,80}){0,3}|match/[A-Za-z0-9_-]{1,80}|"
+                       r"(?:profile|matches|review|prepare|live|settings|team|players|pros)(?:/[A-Za-z0-9_-]{1,80}){0,2})/?")
 
 
 def match_info(code):
@@ -276,8 +278,8 @@ def match_info(code):
             mid, sc = str(matchlist.decode_sharecode(code)[0]), code
         except (ValueError, OverflowError):   # the shape of a share code, not one
             return None
-    elif code.isdigit():
-        mid, sc = code, None
+    elif code.isdigit() or (pipeline.SAFE_ID.fullmatch(code) and (code in pipeline.registry() or os.path.isdir(os.path.join(config.DEEP, code)))):
+        mid, sc = code, None   # an imported demo's id is no number (import_..., faceit_...)
     else:
         return None
     e = pipeline.registry().get(mid) or {}
@@ -306,7 +308,35 @@ class _Server(ThreadingHTTPServer):
         super().handle_error(request, client_address)
 
 
+def _answers(route):
+    """A route's unforeseen error answers the page (500, its text), its trace in serve.log. Before 0.0.3 the connection just
+    closed: the page said "Failed to fetch", and nobody knew why the warm-up did not start."""
+    @functools.wraps(route)
+    def run(self):
+        self.answered = False
+        try:
+            return route(self)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            raise
+        except Exception as e:
+            if self.answered:   # half an answer is gone already
+                raise
+            traceback.print_exc()
+            return self.send(500, {"error": f"{type(e).__name__}: {str(e)[:200]}"})
+    return run
+
+
 class Handler(BaseHTTPRequestHandler):
+    def send_response(self, *a, **k):
+        self.answered = True
+        super().send_response(*a, **k)
+
+    def used(self):
+        """Somebody looks at Wily: the automatic update waits (watch). Not a hidden tab's own calls (bg=1: its Live dot,
+        its counters), which kept the update away for as long as the tab stayed open."""
+        if "bg=1" not in self.path:
+            PAGE["any"] = time.time()
+
     def foreign(self, write=False):
         """True for a request coming from another site. Without this, a page you visit could start the microphone,
         change or remove your Steam access, delete data or launch analyses (a form or a fetch sent to 127.0.0.1),
@@ -339,16 +369,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    @_answers
     def do_GET(self):
-        PAGE["any"] = time.time()
+        self.used()
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if self.foreign(write=u.path == "/api/analyze"):   # the only GET that starts something
             return self.send(403, {"error": i18n.tr("request from another site refused")})
         if u.path in ("/", "/index.html") or APP_PAGES.fullmatch(u.path):
             # standards mode (the claude.ai host adds this wrapper itself when publishing)
-            from wily.core import i18n   # 13/10: the page in the player's language (Settings, else the browser's)
-            lang = i18n.page_lang(self.headers.get("Accept-Language"))
+            lang = i18n.page_lang(self.headers.get("Accept-Language"))   # 13/10: the page in the player's language (Settings, else the browser's)
             relang_if_needed()
             head = f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">'
             return self.send(200, head + build_app.shell_html(load_index(), local=True, lang=lang, relang=bool(RELANG["t"])) + "</body></html>", "text/html; charset=utf-8")
@@ -392,6 +422,8 @@ class Handler(BaseHTTPRequestHandler):
             if not q.get("peek"):   # the bar's Live button only peeks (07/10): CS2's start still opens Live when no Live page is open
                 PAGE["seen"] = time.time()   # the In game page asks a few times a second: a Wily page is open
             s = gsi.state()
+            if q.get("peek"):
+                s["build"] = BUILD
             try:
                 from wily.live import voice
                 s["mic"] = voice.REC.recording()
@@ -491,7 +523,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, team.suggestions(sid) if sid.isdigit() else [])
         if u.path in ("/index.json", "/pros.json") or u.path.startswith(("/players/", "/radars/", "/replays/", "/teams/", "/nadecat/")):
             f = os.path.normpath(os.path.join(build_app.SITE, u.path.lstrip("/")))
-            rm = re.fullmatch(r"/replays/(\d{17})/(\d{6,20})\.json", u.path)
+            rm = re.fullmatch(r"/replays/(\d{17})/([A-Za-z0-9_-]{1,80})\.json", u.path)
+            radar = re.fullmatch(r"/radars/((?:de|cs|ar)_\w+)\.json", u.path)
+            if radar and not os.path.isfile(f):   # Live on a map without a match of the player's: its drawing is made now
+                try:
+                    build_app.radar_file(radar.group(1), build_app.SITE)
+                except Exception as e:
+                    print("radar:", e, flush=True)
             if rm and not os.path.isfile(f):   # a 2D replay not made yet: from the match's detailed extraction, now
                 try:
                     from wily.demos import deepdive
@@ -666,9 +704,10 @@ class Handler(BaseHTTPRequestHandler):
         prodemos_start()
         return self.send(200, prodemos_status())
 
+    @_answers
     def do_POST(self):
-        PAGE["any"] = time.time()
         """Journal check-ins and experiments: saved in out/, then the player's plan and page are rebuilt."""
+        self.used()
         u = urlparse(self.path)
         if self.foreign(write=True):
             return self.send(403, {"error": i18n.tr("request from another site refused")})
@@ -761,7 +800,7 @@ class Handler(BaseHTTPRequestHandler):
                     if config.in_match() and not replay.on_server():
                         return self.send(409, {"error": i18n.tr("A match is running: training after it.")})
                     mid, kind, mode = str(body.get("mid") or ""), body.get("kind") or "death", body.get("mode") or "actor"
-                    if not mid.isdigit() or kind not in ("death", "clutch") or mode not in ("actor", "spec"):
+                    if not pipeline.SAFE_ID.fullmatch(mid) or kind not in ("death", "clutch") or mode not in ("actor", "spec"):
                         return self.send(400, {"error": "invalid situation"})
                     sid = str(body.get("sid") or config.settings().get("own_steamid") or "")
                     if not replay.claim("a situation"):
@@ -854,7 +893,7 @@ class Handler(BaseHTTPRequestHandler):
                 if u.path.endswith("check"):
                     return self.send(200, updater.check(force=True))
                 parts = body.get("parts")
-                return self.send(200, updater.apply([p for p in parts if p in ("code", "base", "runtime")] if isinstance(parts, list) else None))
+                return self.send(200, updater.apply([p for p in parts if p in ("code", "base", "runtime")] if isinstance(parts, list) else None, app_busy))
             except ValueError as e:
                 return self.send(409, {"error": str(e)})
         if u.path in ("/api/usage", "/api/usage/set", "/api/usage/pull"):   # anonymous usage statistics (05/10)
@@ -976,7 +1015,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200 if ok else 409, gsi.state())
         if u.path == "/api/reanalyze":  # one match again, from its demo (button of the Matches view)
             sid, mid = str(body.get("sid") or ""), str(body.get("mid") or "")
-            if not sid.isdigit() or not mid.isdigit():
+            if not sid.isdigit() or not pipeline.SAFE_ID.fullmatch(mid):
                 return self.send(400, {"error": "invalid match"})
             if not LOCK.acquire(blocking=False):
                 return self.send(409, {"error": i18n.tr("An analysis is already running"), "query": JOB["query"]})
@@ -1240,6 +1279,9 @@ def app_busy():
         pass
     if LOCK.locked():
         return i18n.tr("an analysis is running")
+    training = sys.modules.get("wily.training.replay")
+    if training and training.INSTALL["running"]:
+        return i18n.tr("the training server is being installed")
     try:
         v = voice_status()
         if v.get("recording") or v.get("transcribing"):
@@ -1250,6 +1292,13 @@ def app_busy():
     if r.get("running") and time.time() - (r.get("updated") or 0) < 3600:
         return i18n.tr("the references are being updated")
     return None
+
+
+def reread_demos():
+    """After an update: the demos of this PC the version before could not read (a CS2 update, its parser too old), read
+    again with this one, then the profile and the page. Nothing to read: nothing done."""
+    if config.settings().get("own_steamid") and pipeline._deep_todo() and LOCK.acquire(blocking=False):
+        run_job("Demo import", pipeline.analyze_local)
 
 
 def server_copy_watch():
@@ -1427,7 +1476,7 @@ if __name__ == "__main__":
         if config.role() == "client":   # a player's copy: updates from the coach, and the matches they chose to share
             from wily.sharing import contrib
             from wily.app import updater
-            threading.Thread(target=updater.watch, kwargs={"busy": app_busy, "quiet": lambda: time.time() - PAGE["any"] > 300},
+            threading.Thread(target=updater.watch, kwargs={"busy": app_busy, "quiet": lambda: time.time() - PAGE["any"] > 300, "reread": reread_demos},
                              daemon=True).start()   # automatic updates: installed when nobody uses the app (08/10)
             threading.Thread(target=contrib.watch, daemon=True).start()
     if "--no-browser" not in sys.argv:

@@ -26,13 +26,13 @@ fi
 mkdir -p "$DEST/out"
 cd "$DEST"
 echo "Wily: Python environment ($("$PY" --version))..."
-[ -x venv/bin/python ] || "$PY" -m venv venv
+venv/bin/python -m pip --version >/dev/null 2>&1 || { rm -rf venv; "$PY" -m venv venv; }   # cut in the middle, it has no pip: made again
 venv/bin/python -m pip install -q --upgrade pip
 venv/bin/python -m pip install -q cryptography
 
-echo "Wily: downloading the release (about 500 MB the first time)..."
+echo "Wily: downloading the release (about 1.1 GB the first time, nothing moves on screen meanwhile)..."
 venv/bin/python - "$RELEASES" "$PUBKEY" <<'PYEOF'
-import base64, hashlib, io, json, os, sys, urllib.request, zipfile
+import base64, hashlib, io, json, os, shutil, sys, urllib.request, zipfile
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 url, pub = sys.argv[1], sys.argv[2]
 get = lambda name: urllib.request.urlopen(urllib.request.Request(url + name, headers={"User-Agent": "Wily-linux-installer"}), timeout=120).read()
@@ -63,10 +63,13 @@ def extract(z, dest, code=False):
         p = os.path.realpath(os.path.join(root, n))
         if (p != root and not p.startswith(root + os.sep)) or (code and n.replace("\\", "/").split("/")[0] in ("out", "python", "cache")):
             sys.exit(f"refused: {n}")
-    z.extractall(dest)
+    last = [n for n in z.namelist() if n in ("base_pack.json", "VERSION.json")]   # what says it is all there: written when it is
+    z.extractall(dest, [n for n in z.namelist() if n not in last])
+    z.extractall(dest, last)
 
 if have.get("build") != (man["code"].get("build") or man["app"]):
     print("  code", man["app"], man["code"].get("build", ""))
+    shutil.rmtree("_code_new", ignore_errors=True)   # an update of the app's own cut in the middle: never put back over this one
     extract(fetch("code"), ".", code=True)
 if not base_have:   # a first install only: later, the app updates its base itself and keeps the player's own files
     print("  base", man["base"].get("version"), f"({man['base'].get('matches')} matches)")
@@ -76,6 +79,7 @@ PYEOF
 
 echo "Wily: libraries..."
 venv/bin/python -m pip install -q -r requirements.txt
+rm -f out/updates/pip_failed out/update.json   # what the version before had read as published
 [ -f out/settings.json ] || printf '{"role": "client"}\n' > out/settings.json
 chmod +x wily.sh
 
@@ -91,7 +95,7 @@ Terminal=false
 Categories=Game;
 EOF
 
-MIC=$(venv/bin/python -c 'import voice; ok, why = voice.available(); print("" if ok else why)' 2>/dev/null || true)
+MIC=$(venv/bin/python -c 'from wily.live import voice; ok, why = voice.available(); print("" if ok else why)' 2>/dev/null || true)
 if [ -n "$MIC" ]; then   # the app itself says which sound library it found, so this note can never drift from the code
   echo "Note: $MIC"
   echo "      Everything else works without it: only your calls would be missing."

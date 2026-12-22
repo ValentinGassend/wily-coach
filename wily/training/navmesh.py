@@ -3,7 +3,9 @@ un coin, en tout cas je suis censé pouvoir me bloquer contre un mur", "c'est le
 where a player can stand, and where the walls are, so a stuff spot is one you lock yourself into, not "somewhere along a
 wall" found from where the base's players happened to stand.
 
-The .nav comes out of the map's .vpk (CS2's or the training server's copy), no download. CS2's nav (version 35 and 36:
+The .nav comes out of the map's .vpk (CS2's or the training server's copy), no download, no library: the package is read
+here (_vpk_file). Without it (no game found, a package that doesn't read) there is no mesh and every answer is None: the
+drills are built without it. CS2's nav (version 35 and 36:
 36 has a longer header) is polygons of corners shared by the areas; each area's edge lists the areas it opens onto. An
 edge opening onto nothing is the mesh's border: a wall, a crate, a drop. The mesh is laid out for a player's centre, so a
 player pressed into a corner stands on a border vertex where two border edges meet.
@@ -14,6 +16,8 @@ import io
 import math
 import os
 import struct
+import time
+import zlib
 
 import numpy as np
 
@@ -21,46 +25,104 @@ from wily.core import config
 
 NAV_D = os.path.join(config.OUT, "nav")
 _NAV = {}
+_MISS = {}   # map -> when its package wasn't found: looked for again a minute later (the server's first copy, CS2 installed since)
 
 
 def _vpks(mp):
-    """Where the map's package is: CS2's own maps, the training server's, a community map's first part."""
+    """Where the map's package is: CS2's own maps (config.cs2_dir: any Steam library), the training server's, a community
+    map's parts."""
     from wily.training import replay
+    server = os.path.join(replay.SERVER, "game")
     out = []
-    try:
-        from wily.core import steamlink   # noqa: F401  (CS2's install folder when known)
-    except Exception:
-        pass
-    roots = [os.path.join(config.settings().get("cs2_dir") or "", "game", "csgo", "maps"),
-             r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\maps",
-             os.path.join(getattr(replay, "SERVER", r"E:\CS2Server"), "game", "csgo", "maps"),
-             r"E:\CS2Server\game\csgo\maps"]
-    for r in roots:
+    for r in (os.path.join(config.cs2_dir() or "", "game", "csgo", "maps"), os.path.join(server, "csgo", "maps")):
         f = os.path.join(r, mp + ".vpk")
-        if r and os.path.isfile(f):
+        if os.path.isfile(f):
             out.append(f)
-    addons = os.path.join(r"E:\CS2Server\game\csgo_community_addons", mp)
+    addons = os.path.join(server, "csgo_community_addons", mp)
     if os.path.isdir(addons):
         out += sorted(os.path.join(addons, f) for f in os.listdir(addons) if f.endswith(".vpk"))
     return out
 
 
-def _nav_bytes(mp):
-    f = os.path.join(NAV_D, mp + ".nav")
-    if os.path.isfile(f):
-        with open(f, "rb") as fh:
-            return fh.read()
-    import vpk
-    for p in _vpks(mp):
-        try:
-            data = vpk.open(p).get_file(f"maps/{mp}.nav").read()
-        except Exception:
-            continue
-        os.makedirs(NAV_D, exist_ok=True)
-        with open(f, "wb") as fh:
-            fh.write(data)
-        return data
+def _vpk_file(path, name):
+    """One file's bytes out of a game package (.vpk), None when it isn't in it: the package's list is read, then that file
+    alone (a map's package weighs up to 500 MB). Read here since 0.0.3: the `vpk` library it came from was on the author's
+    PC and never in the players' package, where every warm-up on a bomb map failed."""
+    folder, _, base = name.rpartition("/")
+    base, _, ext = base.rpartition(".")
+    want = tuple(s.encode() for s in (ext, folder, base))
+    with open(path, "rb") as f:
+        sig, ver, size = struct.unpack("<III", f.read(12))
+        if sig != 0x55AA1234 or ver not in (1, 2):
+            return None
+        start = 12 if ver == 1 else 28
+        f.seek(start)
+        tree = f.read(size)
+        i = 0
+
+        def word():
+            nonlocal i
+            j = tree.index(b"\0", i)
+            w, i = tree[i:j], j + 1
+            return w
+        while e := word():   # by extension, then folder, then name
+            while d := word():
+                while n := word():
+                    crc, pre, part, off, length, _end = struct.unpack_from("<IHHIIH", tree, i)
+                    i += 18 + pre
+                    if (e, d, n) != want:
+                        continue
+                    data = tree[i - pre:i]
+                    if part == 0x7FFF:   # in this very file, after the list
+                        f.seek(start + size + off)
+                        data += f.read(length)
+                    elif length:
+                        with open(f"{path[:-8]}_{part:03d}.vpk", "rb") as g:   # ..._dir.vpk lists what ..._000.vpk holds
+                            g.seek(off)
+                            data += g.read(length)
+                    return data if zlib.crc32(data) == crc else None
     return None
+
+
+def _kept(f, stamp, now=None):
+    """The .nav kept in out/nav when it is whole (its crc in the stamp) and, with now, from this very package; else None."""
+    try:
+        st = config.read_json(stamp, {}) or {}
+        with open(f, "rb") as fh:
+            data = fh.read()
+    except (OSError, ValueError):
+        return None
+    return data if st.get("crc") == zlib.crc32(data) and now in (None, st.get("packs")) else None
+
+
+def _nav_bytes(mp):
+    """The map's .nav, kept in out/nav with its package's size and date: taken out again when the game updates the map, or
+    when the one kept is damaged (a PC switched off in the seconds after it was written)."""
+    f, stamp = os.path.join(NAV_D, mp + ".nav"), os.path.join(NAV_D, mp + ".json")
+    packs = _vpks(mp)
+    now = [[os.path.getsize(p), int(os.path.getmtime(p))] for p in packs]
+    data = _kept(f, stamp, now or None)
+    if data:
+        return data
+    for p in packs:
+        try:
+            data = _vpk_file(p, f"maps/{mp}.nav")
+        except (OSError, ValueError, IndexError, struct.error):
+            data = None
+        if not data:
+            continue
+        try:
+            os.makedirs(NAV_D, exist_ok=True)
+            with open(f + ".tmp", "wb") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(f + ".tmp", f)
+            config.write_json(stamp, {"packs": now, "crc": zlib.crc32(data)})
+        except OSError as e:
+            print("navmesh", mp, e, flush=True)   # not kept: read from the package again next time
+        return data
+    return _kept(f, stamp)   # the package doesn't read (being updated): the last one kept
 
 
 def _corner_block(d):
@@ -165,15 +227,21 @@ def _areas(d, off, na, polys, corners):
 def load(mp):
     """{area id: {pts: N x 3 corners, edges: [area ids each edge opens onto]}}, or None (no nav for that map)."""
     if mp not in _NAV:
-        d = _nav_bytes(mp)
-        A = None
-        L = []
-        if d:
-            try:
-                A, L = _parse(d)
-            except Exception as e:
-                print("navmesh", mp, e, flush=True)
-        _NAV[mp] = dict(_index(A), ladders=L) if A else None
+        if time.time() - _MISS.get(mp, 0) < 60:
+            return None
+        A, L = None, []
+        try:
+            d = _nav_bytes(mp)
+            if not d:
+                _MISS[mp] = time.time()
+                return None
+            A, L = _parse(d)
+        except Exception as e:
+            print("navmesh", mp, type(e).__name__, e, flush=True)
+        if not A:   # tried again in a minute, not given up until the next start
+            _MISS[mp] = time.time()
+            return None
+        _NAV[mp] = dict(_index(A), ladders=L)
     return _NAV[mp]
 
 
@@ -241,10 +309,13 @@ def on_mesh(mp, p, dz=48.0):
     return _area_at(N, p, dz) is not None
 
 
-def _plane_z(P, x, y):
-    """The area's floor height at (x, y): the plane through its corners."""
-    A = np.c_[P[:, 0], P[:, 1], np.ones(len(P))]
-    c, *_ = np.linalg.lstsq(A, P[:, 2], rcond=None)
+def _plane_z(a, x, y):
+    """The area's floor height at (x, y): the plane through its corners, worked out once (22/12: a session asked for it
+    900,000 times, 40 s of the wait on Dust2)."""
+    c = a.get("plane")
+    if c is None:
+        P = a["pts"]
+        c = a["plane"] = np.linalg.lstsq(np.c_[P[:, 0], P[:, 1], np.ones(len(P))], P[:, 2], rcond=None)[0]
     return float(c[0] * x + c[1] * y + c[2])
 
 
@@ -260,7 +331,8 @@ def nearest(mp, p, r=48.0, dz=48.0, inset=4.0):
     near = np.nonzero((B[:, 0] - r <= p[0]) & (p[0] <= B[:, 1] + r) & (B[:, 2] - r <= p[1]) & (p[1] <= B[:, 3] + r))[0]
     best = None
     for j in near:
-        P = N["areas"][N["ids"][j]]["pts"]
+        a_ = N["areas"][N["ids"][j]]
+        P = a_["pts"]
         if _inside(P[:, :2], p[:2], eps=0.0):
             q = (float(p[0]), float(p[1]))
         else:   # the nearest point of its border, a little inside it (toward its middle)
@@ -279,7 +351,7 @@ def nearest(mp, p, r=48.0, dz=48.0, inset=4.0):
             n = math.hypot(v[0], v[1])
             q = (float(q[0] + v[0] / n * min(inset, n)), float(q[1] + v[1] / n * min(inset, n))) if n > 0 else (float(q[0]), float(q[1]))
         d = math.hypot(q[0] - p[0], q[1] - p[1])
-        z = _plane_z(P, q[0], q[1])
+        z = _plane_z(a_, q[0], q[1])
         if d <= r and abs(z - p[2]) <= dz and (best is None or (d, abs(z - p[2])) < best[0]):
             best = ((d, abs(z - p[2])), [round(q[0], 1), round(q[1], 1), round(z + 1.0, 1)])
     return best[1] if best else None
@@ -309,12 +381,22 @@ def route(mp, a, b, max_up=18.0):
     sa, sb = area(a), area(b)
     if sa is None or sb is None:
         return []
-    cen = {}
 
     def c(u):
-        if u not in cen:
-            cen[u] = A[u]["pts"].mean(axis=0)
-        return cen[u]
+        m = A[u].get("mid")
+        if m is None:
+            m = A[u]["mid"] = [float(x) for x in A[u]["pts"].mean(axis=0)]
+        return m
+
+    def ways(u):   # where u leads: (area, edge, how far, how much higher), worked out once (22/12: half of a session's wait)
+        w = A[u].get("ways")
+        if w is None:
+            P, w = A[u]["pts"], []
+            for i, conn in enumerate(A[u]["edges"]):
+                mid = (P[i] + P[(i + 1) % len(P)]) / 2
+                w += [(v, i, math.dist(c(u)[:3], c(v)[:3]), _plane_z(A[v], mid[0], mid[1]) - mid[2]) for v in conn if v in A]
+            A[u]["ways"] = w
+        return w
     s, t = sa["id"], sb["id"]
     best, prev, q = {s: 0.0}, {}, [(0.0, s)]
     while q:
@@ -323,18 +405,13 @@ def route(mp, a, b, max_up=18.0):
             break
         if f - math.dist(c(u)[:3], c(t)[:3]) > best.get(u, 1e18) + 1e-6:
             continue
-        P = A[u]["pts"]
-        for i, conn in enumerate(A[u]["edges"]):
-            mid = (P[i] + P[(i + 1) % len(P)]) / 2
-            for v in conn:
-                if v not in A:
-                    continue
-                if _plane_z(A[v]["pts"], mid[0], mid[1]) - mid[2] > max_up:
-                    continue
-                g = best[u] + math.dist(c(u)[:3], c(v)[:3])
-                if g < best.get(v, 1e18):
-                    best[v], prev[v] = g, (u, i)
-                    heapq.heappush(q, (g + math.dist(c(v)[:3], c(t)[:3]), v))
+        for v, i, far, climb in ways(u):
+            if climb > max_up:
+                continue
+            g = best[u] + far
+            if g < best.get(v, 1e18):
+                best[v], prev[v] = g, (u, i)
+                heapq.heappush(q, (g + math.dist(c(v)[:3], c(t)[:3]), v))
     if t != s and t not in prev:
         return []
     chain = [t]

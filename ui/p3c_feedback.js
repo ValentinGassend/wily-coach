@@ -35,4 +35,4 @@ function wireFeedback(){const d=$("#fbdlg");if(!d||d.dataset.wired)return;d.data
 // asked every 20 s while the page is in front of you (the app decides when: a warm-up just over, a match just over)
 async function fbPoll(){clearTimeout(fbTimer);fbTimer=setTimeout(fbPoll,20000);
   if(!D.local||document.visibilityState!=="visible"||FB)return;
-  try{const p=await (await fetch("/api/feedback/pending")).json();if(p&&p.id)openFeedback(p)}catch(e){}}
+  try{const p=await (await fetch("/api/feedback/pending"+bgq("?"))).json();if(p&&p.id)openFeedback(p)}catch(e){}}

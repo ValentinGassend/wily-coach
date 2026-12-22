@@ -57,12 +57,12 @@
  },
  "(The base plays {zone} instead.)": {
   "where": [
-   "p4_plan.js:756"
+   "p4_plan.js:769"
   ]
  },
  "(Windows default)": {
   "where": [
-   "p4_plan.js:581"
+   "p4_plan.js:594"
   ]
  },
  "(best moment: {w})": {
@@ -97,7 +97,7 @@
  },
  "(limited data)": {
   "where": [
-   "p4_plan.js:681"
+   "p4_plan.js:694"
   ]
  },
  "(main)": {
@@ -107,7 +107,7 @@
  },
  "(map average {p}%)": {
   "where": [
-   "p4_plan.js:761"
+   "p4_plan.js:774"
   ]
  },
  "(mid)": {
@@ -117,12 +117,12 @@
  },
  "(not a call)": {
   "where": [
-   "p4_plan.js:532"
+   "p4_plan.js:545"
   ]
  },
  "(not found on this PC)": {
   "where": [
-   "p4_plan.js:582"
+   "p4_plan.js:595"
   ]
  },
  "(optional)": {
@@ -149,12 +149,12 @@
  },
  "(used by CS2)": {
   "where": [
-   "p4_plan.js:581"
+   "p4_plan.js:594"
   ]
  },
  "(you)": {
   "where": [
-   "p4_plan.js:645"
+   "p4_plan.js:658"
   ]
  },
  "({n} rounds)": {
@@ -170,7 +170,7 @@
  },
  "+ team sound": {
   "where": [
-   "p4_plan.js:545"
+   "p4_plan.js:558"
   ]
  },
  "+{n} earlier": {
@@ -338,7 +338,7 @@
  "1v{n} clutch": {
   "where": [
    "p4_plan.js:217",
-   "wily/training/train.py:3040"
+   "wily/training/train.py:3064"
   ]
  },
  "2 to 3 sessions of 40 min per week. Expect energy and mood from it, not extra headshots.": {
@@ -406,7 +406,7 @@
  },
  "32 characters": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "3rd game": {
@@ -486,7 +486,7 @@
  },
  "<b>AWPer</b>: \"pick mid\" or \"AWP repositioned\", never the same angle twice.": {
   "where": [
-   "p4_plan.js:780"
+   "p4_plan.js:793"
   ]
  },
  "<b>After your hit</b>: CTs from the other site reach you {list} (1 in 4 much faster): plant and set up your crossfires right away.": {
@@ -521,12 +521,12 @@
  },
  "<b>Dead</b>: one useful piece of info, then silence.": {
   "where": [
-   "p4_plan.js:782"
+   "p4_plan.js:795"
   ]
  },
  "<b>Entry, anchor</b>: \"how many, where, which grenades\": \"3 B, flash, molotov on box\".": {
   "where": [
-   "p4_plan.js:778"
+   "p4_plan.js:791"
   ]
  },
  "<b>Fake</b>: showing on one site first, then hitting the other, wins <b>{a}%</b> <span class=\"note\">({n})</span> vs {b}% going straight in.": {
@@ -551,7 +551,7 @@
  },
  "<b>IGL</b>: the plan during buy time, the adjustment at 1:00, the call to save.": {
   "where": [
-   "p4_plan.js:781"
+   "p4_plan.js:794"
   ]
  },
  "<b>Leaning {site}</b> ({a}% vs {b}%): keep your default position, with utility for {site} ready.": {
@@ -566,12 +566,12 @@
  },
  "<b>Live</b>: a page for your second screen that follows your match: what to buy, where the Ts are likely to go, your paths, your rotations.": {
   "where": [
-   "p5_nav.js:147"
+   "p5_nav.js:155"
   ]
  },
  "<b>Lurker</b>: the rotations heard: \"one CT through connector, B is light\".": {
   "where": [
-   "p4_plan.js:779"
+   "p4_plan.js:792"
   ]
  },
  "<b>Most attacked site: {site}</b> ({p}% of plants in the base): the extra player goes there.": {
@@ -611,7 +611,7 @@
  },
  "<b>Only record other people with their consent</b>: recording someone's words without it is illegal in France (article 226-1 of the Code pénal) and in many other countries.": {
   "where": [
-   "p4_plan.js:536"
+   "p4_plan.js:549"
   ]
  },
  "<b>Play {zone} more</b>: {k}-{d} for you, other players win {p}% there.": {
@@ -631,7 +631,7 @@
  },
  "<b>Prepare</b>: before you play, a timed warm-up built on your weak spots.": {
   "where": [
-   "p5_nav.js:148"
+   "p5_nav.js:156"
   ]
  },
  "<b>Regular teammates</b> (on your team in at least 2 matches):": {
@@ -641,7 +641,7 @@
  },
  "<b>Review</b>: after your session or the next day: what changed and why, your focus for the week, what to try next.": {
   "where": [
-   "p5_nav.js:149"
+   "p5_nav.js:157"
   ]
  },
  "<b>Rush likely ({p}%)</b>, more than usual here ({u}%): no dry peek in the first 30 s, keep a grenade for the entrance, listen.": {
@@ -711,12 +711,12 @@
  },
  "<b>What it unlocks</b><br>No lost match: each one is found, analyzed while its demo exists and counted in your habits afterwards.<br>Habits over your whole history: the hours when you play best, games per session, loss streaks.<br>Your group: your Steam friends on your team are recognized, even after a single match together.<br>Your experience: your playtime sets the priorities in Weapons & buys.<br><br>Your codes stay in <code>out/settings.json</code> on this PC. They go to Steam's official API; without a key of your own, through Wily's website, which passes the request to Steam and stores nothing.": {
   "where": [
-   "p4_plan.js:520"
+   "p4_plan.js:533"
   ]
  },
  "<b>Where the Ts attack</b> ({n} rounds of the base):": {
   "where": [
-   "p4_plan.js:751"
+   "p4_plan.js:764"
   ]
  },
  "<b>Wily's local server isn't responding.</b> Restart Wily.bat and it will be back.": {
@@ -751,7 +751,7 @@
  },
  "<b>{name}</b> to {site}: {route}": {
   "where": [
-   "p4_plan.js:757"
+   "p4_plan.js:770"
   ]
  },
  "<b>{n}</b> deaths at {place}": {
@@ -792,7 +792,7 @@
  "@{handle}'s clip": {
   "where": [
    "p3_core.js:163",
-   "wily/training/train.py:2815"
+   "wily/training/train.py:2839"
   ]
  },
  "A 10-15 min break after a loss, stop after 2 losses in a row.": {
@@ -901,14 +901,14 @@
  },
  "A match is running: install after it.": {
   "where": [
-   "wily/app/serve.py:812"
+   "wily/app/serve.py:851"
   ]
  },
  "A match is running: training after it.": {
   "where": [
-   "wily/app/serve.py:762",
-   "wily/app/serve.py:775",
-   "wily/app/serve.py:802"
+   "wily/app/serve.py:801",
+   "wily/app/serve.py:814",
+   "wily/app/serve.py:841"
   ]
  },
  "A precise role for the round": {
@@ -942,7 +942,7 @@
  },
  "A site": {
   "where": [
-   "p4_plan.js:551",
+   "p4_plan.js:564",
    "wily/coaching/team.py:24"
   ],
   "static": true
@@ -955,7 +955,7 @@
  },
  "A transcription is already running.": {
   "where": [
-   "wily/app/serve.py:743"
+   "wily/app/serve.py:782"
   ]
  },
  "A-D, full stop, one shot: never while moving.": {
@@ -987,7 +987,7 @@
  "ANTI-RUSH {nade} → {zone}": {
   "where": [
    "wily/training/execs.py:68",
-   "wily/training/train.py:2670"
+   "wily/training/train.py:2694"
   ]
  },
  "AS ITS DEFENDER": {
@@ -1002,12 +1002,12 @@
  },
  "AWP line": {
   "where": [
-   "wily/training/train.py:2950"
+   "wily/training/train.py:2974"
   ]
  },
  "AWP: <b>{name}</b>.": {
   "where": [
-   "p4_plan.js:702"
+   "p4_plan.js:715"
   ]
  },
  "AWPer": {
@@ -1025,7 +1025,7 @@
  },
  "About two minutes. Your demos, profile and codes stay on this PC.": {
   "where": [
-   "p5_nav.js:107"
+   "p5_nav.js:115"
   ]
  },
  "Accept giving up the site to prepare the retake.": {
@@ -1042,7 +1042,7 @@
  },
  "Action (page:element)": {
   "where": [
-   "p4_plan.js:456"
+   "p4_plan.js:469"
   ]
  },
  "Active Duty and Premier pool: Ancient, Anubis, Cache, Dust2, Inferno, Mirage, Nuke.": {
@@ -1053,22 +1053,22 @@
  },
  "Add demos": {
   "where": [
-   "p4_plan.js:358"
+   "p4_plan.js:371"
   ]
  },
  "Add the {n} held to the base": {
   "where": [
-   "p4_plan.js:306"
+   "p4_plan.js:319"
   ]
  },
  "Add to your favorites (your menu, top right)": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "Adding…": {
   "where": [
-   "p4_plan.js:320"
+   "p4_plan.js:333"
   ]
  },
  "Advantage": {
@@ -1118,7 +1118,7 @@
  },
  "After a warm-up and after a match: a face, a few tags, a few words if you want. Sent only when you press Send.": {
   "where": [
-   "p4_plan.js:564"
+   "p4_plan.js:577"
   ]
  },
  "After each kind of attack": {
@@ -1275,7 +1275,7 @@
  },
  "Almost nothing: not the microphone you speak into, or its volume is very low (Windows: Settings › Sound › Input).": {
   "where": [
-   "p4_plan.js:476"
+   "p4_plan.js:489"
   ]
  },
  "Alone against 3 or more with little time: save your weapon.": {
@@ -1293,7 +1293,7 @@
  },
  "Alpha": {
   "where": [
-   "p4_plan.js:399"
+   "p4_plan.js:412"
   ]
  },
  "Alpha version: report a bug or suggest an idea": {
@@ -1337,15 +1337,15 @@
  },
  "An analysis is already running": {
   "where": [
-   "wily/app/serve.py:546",
-   "wily/app/serve.py:700",
-   "wily/app/serve.py:982",
-   "wily/app/serve.py:1086"
+   "wily/app/serve.py:584",
+   "wily/app/serve.py:739",
+   "wily/app/serve.py:1021",
+   "wily/app/serve.py:1125"
   ]
  },
  "An element nobody clicked doesn't appear at all: compare with the page to find what nobody uses.": {
   "where": [
-   "p4_plan.js:453"
+   "p4_plan.js:466"
   ]
  },
  "An idea": {
@@ -1367,7 +1367,7 @@
  },
  "Analyze": {
   "where": [
-   "p5_nav.js:151"
+   "p5_nav.js:159"
   ]
  },
  "Analyze any player": {
@@ -1382,7 +1382,7 @@
  },
  "Analyze my matches": {
   "where": [
-   "p5_nav.js:122"
+   "p5_nav.js:130"
   ]
  },
  "Analyze on my PC": {
@@ -1392,12 +1392,12 @@
  },
  "Analyze them": {
   "where": [
-   "p4_plan.js:358"
+   "p4_plan.js:371"
   ]
  },
  "Analyze this PC's Steam account": {
   "where": [
-   "p5_nav.js:150"
+   "p5_nav.js:158"
   ]
  },
  "Analyzing the match again…": {
@@ -1417,7 +1417,7 @@
  },
  "Analyzing {name}…": {
   "where": [
-   "p4_plan.js:351"
+   "p4_plan.js:364"
   ]
  },
  "Analyzing {what}…": {
@@ -1427,7 +1427,7 @@
  },
  "Analyzing…": {
   "where": [
-   "p4_plan.js:351"
+   "p4_plan.js:364"
   ]
  },
  "Anchor": {
@@ -1440,7 +1440,7 @@
  },
  "Anonymous counters, per day: the pages you open and for how long, the buttons you use, the errors on the page, whether Live runs during a match, the app's version and your screen size class. No ID, no SteamID, no name, nothing you type. A finished day is sent, added to that day's totals and thrown away.": {
   "where": [
-   "p4_plan.js:440"
+   "p4_plan.js:453"
   ]
  },
  "Anti-eco": {
@@ -1462,7 +1462,7 @@
  },
  "App updates": {
   "where": [
-   "p4_plan.js:272"
+   "p4_plan.js:274"
   ]
  },
  "Archetype over {r} rounds · compared with {n} players in the base": {
@@ -1551,12 +1551,12 @@
  },
  "Ask me how it went": {
   "where": [
-   "p4_plan.js:564"
+   "p4_plan.js:577"
   ]
  },
  "Asked after a warm-up and after a match with Live: a face, a few tags, a few words. To read: nothing to mark.": {
   "where": [
-   "p4_plan.js:412"
+   "p4_plan.js:425"
   ]
  },
  "At 5v4, move up with your team to take space. Don't hold alone.": {
@@ -1598,8 +1598,8 @@
  },
  "Authentication code": {
   "where": [
-   "p4_plan.js:521",
-   "p5_nav.js:119"
+   "p4_plan.js:534",
+   "p5_nav.js:127"
   ]
  },
  "Auto": {
@@ -1681,7 +1681,7 @@
  },
  "B site": {
   "where": [
-   "p4_plan.js:551",
+   "p4_plan.js:564",
    "wily/coaching/team.py:24"
   ],
   "static": true
@@ -1709,7 +1709,7 @@
  "BOOST {place}": {
   "where": [
    "p6e_dirs.js:224",
-   "wily/training/train.py:2987"
+   "wily/training/train.py:3011"
   ]
  },
  "BRIEF": {
@@ -1724,7 +1724,7 @@
  },
  "Back to my profile": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "Backup for the execute or a second lurker depending on the info. Play the end of the round: clutch, post-plant.": {
@@ -1756,7 +1756,7 @@
  },
  "Base CTs on this spot: {rec} in duels.": {
   "where": [
-   "p4_plan.js:756"
+   "p4_plan.js:769"
   ]
  },
  "Base: {p} players, {r} player-match records from {m} demos (your matches, players you looked up and randomly collected players).": {
@@ -1916,17 +1916,17 @@
  },
  "Bug": {
   "where": [
-   "p4_plan.js:421"
+   "p4_plan.js:434"
   ]
  },
  "Bug reports": {
   "where": [
-   "p4_plan.js:424"
+   "p4_plan.js:437"
   ]
  },
  "Build the team": {
   "where": [
-   "p4_plan.js:648"
+   "p4_plan.js:661"
   ]
  },
  "Bursts of 3 to 5 bullets": {
@@ -2017,18 +2017,18 @@
  },
  "CS2 did not reach the training server": {
   "where": [
-   "wily/training/train.py:3631"
+   "wily/training/train.py:3657"
   ]
  },
  "CS2 folder not found on this PC.": {
   "where": [
-   "p4_plan.js:509"
+   "p4_plan.js:522"
   ]
  },
  "CS2 has started with it: Live's numpad keys work.": {
   "where": [
-   "p5_nav.js:115",
-   "p5_nav.js:141"
+   "p5_nav.js:123",
+   "p5_nav.js:149"
   ]
  },
  "CS2 is joining the server (it starts first if it's closed)…": {
@@ -2043,12 +2043,12 @@
  },
  "CS2 is open": {
   "where": [
-   "wily/app/serve.py:1238"
+   "wily/app/serve.py:1277"
   ]
  },
  "CS2 is sending its data": {
   "where": [
-   "p4_plan.js:507"
+   "p4_plan.js:520"
   ]
  },
  "CS2 joins the server (started first if it is closed)…": {
@@ -2064,17 +2064,17 @@
  },
  "CS2 left the server while loading the map ({what} at {when})": {
   "where": [
-   "wily/training/train.py:3559"
+   "wily/training/train.py:3585"
   ]
  },
  "CS2 reached the server but did not get into the game": {
   "where": [
-   "wily/training/train.py:3629"
+   "wily/training/train.py:3655"
   ]
  },
  "CS2 refused the map file {file} (not signed by Valve) and went back to its menu": {
   "where": [
-   "wily/training/train.py:3558"
+   "wily/training/train.py:3584"
   ]
  },
  "CT PUSHES · {buy} · OF ROUNDS": {
@@ -2109,7 +2109,7 @@
  },
  "CT positions": {
   "where": [
-   "p4_plan.js:679"
+   "p4_plan.js:692"
   ]
  },
  "CT pushes: {zones}": {
@@ -2243,7 +2243,7 @@
  },
  "Change it in the bar": {
   "where": [
-   "p4_plan.js:566"
+   "p4_plan.js:579"
   ]
  },
  "Change position from one round to the next so you don't get pre-aimed.": {
@@ -2260,17 +2260,17 @@
  },
  "Cheap weapons only (SMGs, shotguns, pistols, Galil, FAMAS): an AWP or a full rifle isn't a force-buy.": {
   "where": [
-   "p4_plan.js:704"
+   "p4_plan.js:717"
   ]
  },
  "Check failed: {error}": {
   "where": [
-   "p4_plan.js:274"
+   "p4_plan.js:277"
   ]
  },
  "Check now": {
   "where": [
-   "p4_plan.js:278"
+   "p4_plan.js:283"
   ]
  },
  "Checked automatically when the app starts, then every 30 minutes. Last check: {date}": {
@@ -2281,8 +2281,8 @@
  "Checking with Steam…": {
   "where": [
    "p3_core.js:284",
-   "p4_plan.js:597",
-   "p5_nav.js:131"
+   "p4_plan.js:610",
+   "p5_nav.js:139"
   ]
  },
  "Choose in Settings": {
@@ -2307,7 +2307,7 @@
  },
  "Clicks": {
   "where": [
-   "p4_plan.js:456"
+   "p4_plan.js:469"
   ]
  },
  "Clock": {
@@ -2317,8 +2317,8 @@
  },
  "Close": {
   "where": [
-   "p4_plan.js:294",
-   "p5_nav.js:123",
+   "p4_plan.js:307",
+   "p5_nav.js:131",
    "p8_tail.js:112",
    "p2_shell.html:39"
   ]
@@ -2359,14 +2359,14 @@
  },
  "Code of your last match": {
   "where": [
-   "p4_plan.js:522",
-   "p5_nav.js:120"
+   "p4_plan.js:535",
+   "p5_nav.js:128"
   ]
  },
  "Code of your last match CSGO-… (optional)": {
   "where": [
-   "p4_plan.js:522",
-   "p5_nav.js:120"
+   "p4_plan.js:535",
+   "p5_nav.js:128"
   ]
  },
  "Competitive rank": {
@@ -2376,7 +2376,7 @@
  },
  "Competitive ranks per map: {list}.": {
   "where": [
-   "wily/app/pipeline.py:920"
+   "wily/app/pipeline.py:922"
   ]
  },
  "Competitive: {rank} (best {best}) · {wins} wins · last match {date}": {
@@ -2392,17 +2392,17 @@
  },
  "Confirm": {
   "where": [
-   "p4_plan.js:591"
+   "p4_plan.js:604"
   ]
  },
  "Confirm deletion": {
   "where": [
-   "p4_plan.js:718"
+   "p4_plan.js:731"
   ]
  },
  "Confirm: remove the sign-in and the codes": {
   "where": [
-   "p4_plan.js:503"
+   "p4_plan.js:516"
   ]
  },
  "Confirm: remove their codes": {
@@ -2412,13 +2412,13 @@
  },
  "Connect": {
   "where": [
-   "p5_nav.js:112"
+   "p5_nav.js:120"
   ]
  },
  "Connect CS2": {
   "where": [
-   "p4_plan.js:506",
-   "p5_nav.js:111"
+   "p4_plan.js:519",
+   "p5_nav.js:119"
   ]
  },
  "Connection": {
@@ -2439,8 +2439,8 @@
  },
  "Copied ✓": {
   "where": [
-   "p4_plan.js:595",
-   "p5_nav.js:127"
+   "p4_plan.js:608",
+   "p5_nav.js:135"
   ]
  },
  "Copy": {
@@ -2450,15 +2450,15 @@
    "p3_core.js:177",
    "p3_core.js:555",
    "p3_core.js:573",
-   "p4_plan.js:511",
-   "p4_plan.js:765",
-   "p5_nav.js:114",
+   "p4_plan.js:524",
+   "p4_plan.js:778",
+   "p5_nav.js:122",
    "p6_ingame.js:341"
   ]
  },
  "Copy setpos": {
   "where": [
-   "p4_plan.js:747"
+   "p4_plan.js:760"
   ]
  },
  "Costs you here": {
@@ -2491,12 +2491,12 @@
  },
  "Create the team plan": {
   "where": [
-   "p4_plan.js:654"
+   "p4_plan.js:667"
   ]
  },
  "Cross-data of every member, the base and pros": {
   "where": [
-   "p4_plan.js:658"
+   "p4_plan.js:671"
   ]
  },
  "Cross-match analysis": {
@@ -2558,7 +2558,7 @@
  },
  "Crossing the data…": {
   "where": [
-   "p4_plan.js:663"
+   "p4_plan.js:676"
   ]
  },
  "Current": {
@@ -2589,7 +2589,7 @@
  },
  "DEFEND {site} · {kit}": {
   "where": [
-   "wily/training/train.py:1366"
+   "wily/training/train.py:1379"
   ]
  },
  "DEFENSE": {
@@ -2626,14 +2626,14 @@
  },
  "Dark": {
   "where": [
-   "p4_plan.js:562"
+   "p4_plan.js:575"
   ]
  },
  "Date": {
   "where": [
    "p3_core.js:107",
    "p3_core.js:216",
-   "p4_plan.js:544"
+   "p4_plan.js:557"
   ]
  },
  "Day": {
@@ -2718,23 +2718,23 @@
  },
  "Delete": {
   "where": [
-   "p4_plan.js:357",
-   "p4_plan.js:546"
+   "p4_plan.js:370",
+   "p4_plan.js:559"
   ]
  },
  "Delete the held": {
   "where": [
-   "p4_plan.js:306"
+   "p4_plan.js:319"
   ]
  },
  "Delete them for good?": {
   "where": [
-   "p4_plan.js:324"
+   "p4_plan.js:337"
   ]
  },
  "Delete this plan": {
   "where": [
-   "p4_plan.js:714"
+   "p4_plan.js:727"
   ]
  },
  "Demo sources: the ones already downloaded, their recent matchmaking matches via Leetify (about a month), their share codes (<code>--sharecode</code>) or their whole history with their authentication code (<code>--authcode</code>). Without demos, a light profile is built from their Leetify stats.": {
@@ -2744,7 +2744,7 @@
  },
  "Demos you downloaded yourself (a match's GOTV Demo on HLTV, a LAN's archive: .dem, .rar, .zip or .7z): each map is analyzed into the pro base with its teams, then used to find the stuffs (a pro's throw counts three times) and for the pros' references. The analysis waits while a match is going on; the copies sent here are deleted once analyzed, your own files stay where they are.": {
   "where": [
-   "p4_plan.js:355"
+   "p4_plan.js:368"
   ]
  },
  "Depending on your group": {
@@ -2755,7 +2755,7 @@
  },
  "Describe what happened first.": {
   "where": [
-   "p4_plan.js:391"
+   "p4_plan.js:404"
   ]
  },
  "Details": {
@@ -2765,12 +2765,12 @@
  },
  "Disconnect everything": {
   "where": [
-   "p4_plan.js:503"
+   "p4_plan.js:516"
   ]
  },
  "Display": {
   "where": [
-   "p4_plan.js:560"
+   "p4_plan.js:573"
   ]
  },
  "Don't ask after every warm-up and match (you can turn it back on in Settings)": {
@@ -2813,14 +2813,29 @@
    "wily/matches/leetify.py:208"
   ]
  },
+ "Downloaded, ready to install.": {
+  "where": [
+   "p4_plan.js:272"
+  ]
+ },
+ "Downloaded. It installs by itself a few minutes after you close this page, or now with the button.": {
+  "where": [
+   "p4_plan.js:272"
+  ]
+ },
  "Downloading the demos": {
   "where": [
    "p8_tail.js:83"
   ]
  },
+ "Downloading {part} in the background…": {
+  "where": [
+   "p4_plan.js:271"
+  ]
+ },
  "Downloading {part}…": {
   "where": [
-   "p4_plan.js:275"
+   "p4_plan.js:271"
   ]
  },
  "Draw": {
@@ -2859,7 +2874,7 @@
  },
  "Drop your demos here": {
   "where": [
-   "p2_shell.html:56"
+   "p2_shell.html:57"
   ]
  },
  "Duels": {
@@ -2886,7 +2901,7 @@
  },
  "Duo": {
   "where": [
-   "p4_plan.js:705"
+   "p4_plan.js:718"
   ]
  },
  "Duration": {
@@ -2914,7 +2929,7 @@
  },
  "During your match, on a second screen": {
   "where": [
-   "p5_nav.js:77",
+   "p5_nav.js:85",
    "p2_shell.html:8"
   ]
  },
@@ -3015,7 +3030,7 @@
  },
  "Economy and weapons": {
   "where": [
-   "p4_plan.js:700"
+   "p4_plan.js:713"
   ]
  },
  "Economy: buy with the team.": {
@@ -3135,7 +3150,7 @@
  },
  "Every update is signed by the developer and checked on your PC before it's installed. Your settings, matches, profile and recordings stay as they are.": {
   "where": [
-   "p4_plan.js:272"
+   "p4_plan.js:274"
   ]
  },
  "Every weapon you played: kills, damage, survival and duels ({n})": {
@@ -3145,17 +3160,17 @@
  },
  "Everyone's calls": {
   "where": [
-   "p4_plan.js:777"
+   "p4_plan.js:790"
   ]
  },
  "Everyone's force-buy": {
   "where": [
-   "p4_plan.js:703"
+   "p4_plan.js:716"
   ]
  },
  "Everything runs on your PC. Keep Steam open and CS2 closed so I can fetch your latest matches: a first look in seconds, your full profile in a few minutes.": {
   "where": [
-   "p5_nav.js:152"
+   "p5_nav.js:160"
   ]
  },
  "Exec A + B": {
@@ -3204,7 +3219,7 @@
  },
  "Expected: {text}": {
   "where": [
-   "p4_plan.js:422"
+   "p4_plan.js:435"
   ]
  },
  "Expert": {
@@ -3219,13 +3234,13 @@
  },
  "Extra players ({n})": {
   "where": [
-   "p4_plan.js:683"
+   "p4_plan.js:696"
   ],
   "one": "Extra player ({n})"
  },
  "Extra {n}": {
   "where": [
-   "p4_plan.js:731"
+   "p4_plan.js:744"
   ]
  },
  "Extract this match again from its demo, then update your profile and plan (a minute or two)": {
@@ -3241,7 +3256,7 @@
  },
  "F5 is new: it throws your last grenade again in the training server's sandbox. Run <code>exec wily_bind</code> once more in CS2's console.": {
   "where": [
-   "p4_plan.js:513"
+   "p4_plan.js:526"
   ]
  },
  "F5 rethrows your last grenade in the sandbox only": {
@@ -3251,7 +3266,7 @@
  },
  "FACEIT's .dem.zst, a .dem, or a .zip / .gz / .bz2: Wily unpacks them and adds them to your matches.": {
   "where": [
-   "p2_shell.html:56"
+   "p2_shell.html:57"
   ]
  },
  "FACEIT's .dem.zst, a .dem, or a .zip / .gz / .bz2: unpacked and added to your matches. You can also drop the files anywhere on the page.": {
@@ -3321,7 +3336,7 @@
  },
  "Faces <b>{lane}</b>: {p}% of the attacks": {
   "where": [
-   "p4_plan.js:754"
+   "p4_plan.js:767"
   ]
  },
  "Failed: {error}": {
@@ -3333,7 +3348,7 @@
    "p4_plan.js:255",
    "p4_plan.js:259",
    "p4_plan.js:261",
-   "p4_plan.js:276"
+   "p4_plan.js:280"
   ]
  },
  "Failed: {why}": {
@@ -3397,7 +3412,7 @@
  },
  "File: {path}": {
   "where": [
-   "p4_plan.js:508"
+   "p4_plan.js:521"
   ]
  },
  "Fill in the form at the top of this tab before your first game.": {
@@ -3439,12 +3454,12 @@
  },
  "Find a player": {
   "where": [
-   "p4_plan.js:652"
+   "p4_plan.js:665"
   ]
  },
  "Find an analyzed player (name, SteamID)": {
   "where": [
-   "p4_plan.js:652"
+   "p4_plan.js:665"
   ]
  },
  "Find their new matches": {
@@ -3496,7 +3511,7 @@
  },
  "First duel around {t}.": {
   "where": [
-   "p4_plan.js:756"
+   "p4_plan.js:769"
   ]
  },
  "First duel at": {
@@ -3578,8 +3593,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2636",
-   "wily/training/train.py:2811",
+   "wily/training/train.py:2660",
+   "wily/training/train.py:2835",
    "cs/Entry.cs:345",
    "cs/Recorder.cs:168"
   ]
@@ -3712,7 +3727,7 @@
  },
  "From Wily's author": {
   "where": [
-   "p4_plan.js:294"
+   "p4_plan.js:307"
   ]
  },
  "From first seeing the enemy to your first damage (Leetify): crosshair placement counts as much as reflexes.": {
@@ -3833,12 +3848,12 @@
  },
  "Game detection": {
   "where": [
-   "p4_plan.js:508"
+   "p4_plan.js:521"
   ]
  },
  "Game detection: CS2 sends Wily the map, the round, your money and your grenades (Valve's official feature, the one HUDs use).": {
   "where": [
-   "p5_nav.js:112"
+   "p5_nav.js:120"
   ]
  },
  "Game in the session": {
@@ -3854,7 +3869,7 @@
  },
  "Game plan per map": {
   "where": [
-   "p4_plan.js:693"
+   "p4_plan.js:706"
   ]
  },
  "Game sense: {u} grenade(s) and {b} enemy(ies) flashed per round, {t} trade(s) per round, {d} of your deaths traded.": {
@@ -4099,7 +4114,7 @@
  },
  "Handled": {
   "where": [
-   "p4_plan.js:426"
+   "p4_plan.js:439"
   ]
  },
  "Hard": {
@@ -4121,7 +4136,7 @@
  },
  "Hi, I'm Wily": {
   "where": [
-   "p5_nav.js:145"
+   "p5_nav.js:153"
   ]
  },
  "Hide panel": {
@@ -4136,12 +4151,12 @@
  },
  "History code": {
   "where": [
-   "p4_plan.js:521"
+   "p4_plan.js:534"
   ]
  },
  "History code saved: I'll find each new match on my own.": {
   "where": [
-   "p5_nav.js:117"
+   "p5_nav.js:125"
   ]
  },
  "Hit before 0:45: late hits lose.": {
@@ -4253,8 +4268,8 @@
  },
  "How players use the app": {
   "where": [
-   "p4_plan.js:447",
-   "p4_plan.js:453"
+   "p4_plan.js:460",
+   "p4_plan.js:466"
   ]
  },
  "How the Ts played round {n}": {
@@ -4300,12 +4315,12 @@
  },
  "I run in the desktop app: double-click Wily.bat.": {
   "where": [
-   "p5_nav.js:152"
+   "p5_nav.js:160"
   ]
  },
  "I watch your CS2 matches and show you what wins rounds. I'm there at three moments:": {
   "where": [
-   "p5_nav.js:146"
+   "p5_nav.js:154"
   ]
  },
  "I'm ready. Start your match: I'll follow it from here.": {
@@ -4330,7 +4345,7 @@
  },
  "Idea": {
   "where": [
-   "p4_plan.js:421"
+   "p4_plan.js:434"
   ]
  },
  "If a teammate dies near you, back off a meter: the enemy pre-aims the standard angle.": {
@@ -4400,7 +4415,7 @@
  },
  "If {what}": {
   "where": [
-   "p4_plan.js:783"
+   "p4_plan.js:796"
   ]
  },
  "If… then…: mid-round reflexes": {
@@ -4503,7 +4518,7 @@
  },
  "In the base: <b>{p}%</b> of rounds won by the Ts over {n} rounds": {
   "where": [
-   "p4_plan.js:761"
+   "p4_plan.js:774"
   ]
  },
  "In the local version (double-click <code>Wily.bat</code>), paste their Steam profile link or SteamID64 in the search bar at the top. This published page can only show players already analyzed.": {
@@ -4524,12 +4539,12 @@
  },
  "In this browser; \"Your system's\" follows Windows.": {
   "where": [
-   "p4_plan.js:563"
+   "p4_plan.js:576"
   ]
  },
  "In your favorites: click to remove": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "In your last matches, you die with {n} grenade in hand on average: throw it before taking a risky duel.": {
@@ -4549,7 +4564,7 @@
  },
  "In-game report": {
   "where": [
-   "p4_plan.js:421"
+   "p4_plan.js:434"
   ]
  },
  "Incendiary!": {
@@ -4564,12 +4579,12 @@
  },
  "Individual work": {
   "where": [
-   "p4_plan.js:679"
+   "p4_plan.js:692"
   ]
  },
  "Individual work for the team": {
   "where": [
-   "p4_plan.js:710"
+   "p4_plan.js:723"
   ]
  },
  "Install the training server": {
@@ -4579,18 +4594,18 @@
  },
  "Install the update": {
   "where": [
-   "p4_plan.js:278"
+   "p4_plan.js:283"
   ]
  },
  "Install updates automatically when you're not using the app (never while CS2 is open)": {
   "where": [
-   "p4_plan.js:277"
+   "p4_plan.js:282"
   ]
  },
  "Installing…": {
   "where": [
    "p4_plan.js:195",
-   "p4_plan.js:275"
+   "p4_plan.js:271"
   ]
  },
  "Isolated deaths (per 24 rounds)": {
@@ -4602,8 +4617,8 @@
  },
  "It makes CS2 write its console log (Live's numpad keys go through it) and loads Wily's key binds. Checked once CS2 has started with it.": {
   "where": [
-   "p4_plan.js:510",
-   "p5_nav.js:115"
+   "p4_plan.js:523",
+   "p5_nav.js:123"
   ]
  },
  "It's on the radar.": {
@@ -4613,7 +4628,7 @@
  },
  "Its first runs on Linux: if it fails, send a report with the \"alpha · report\" tag, its log goes with it.": {
   "where": [
-   "p4_plan.js:565"
+   "p4_plan.js:578"
   ]
  },
  "JUMP FROM THE GREEN RING, LAND IN THE BLUE ONE": {
@@ -4743,7 +4758,7 @@
  },
  "LIVE": {
   "where": [
-   "p5_nav.js:75"
+   "p5_nav.js:83"
   ]
  },
  "LOST": {
@@ -4760,7 +4775,7 @@
  },
  "Language": {
   "where": [
-   "p4_plan.js:566"
+   "p4_plan.js:579"
   ]
  },
  "Language: {name}": {
@@ -4780,12 +4795,12 @@
  },
  "Last heard: \"{text}\"": {
   "where": [
-   "p4_plan.js:532"
+   "p4_plan.js:545"
   ]
  },
  "Last import: {list}": {
   "where": [
-   "p4_plan.js:356"
+   "p4_plan.js:369"
   ]
  },
  "Last of the rush: watch the flank behind the pack, then hold the bomb's way in.": {
@@ -4810,17 +4825,17 @@
  },
  "Later": {
   "where": [
-   "p5_nav.js:123"
+   "p5_nav.js:131"
   ]
  },
  "Latest: {list}.": {
   "where": [
-   "p4_plan.js:707"
+   "p4_plan.js:720"
   ]
  },
  "Launch option": {
   "where": [
-   "p4_plan.js:510"
+   "p4_plan.js:523"
   ]
  },
  "Layer": {
@@ -4884,7 +4899,7 @@
  },
  "Length": {
   "where": [
-   "p4_plan.js:544"
+   "p4_plan.js:557"
   ]
  },
  "Let the enemy come to you.": {
@@ -4895,13 +4910,13 @@
  "Level": {
   "where": [
    "p3_core.js:178",
-   "p4_plan.js:696",
+   "p4_plan.js:709",
    "p6_ingame.js:552"
   ]
  },
  "Light": {
   "where": [
-   "p4_plan.js:562"
+   "p4_plan.js:575"
   ]
  },
  "Light profile (Leetify stats, no demo available).": {
@@ -4942,17 +4957,17 @@
  },
  "Live": {
   "where": [
-   "p4_plan.js:444",
-   "p4_plan.js:570",
-   "p4_plan.js:572",
-   "p5_nav.js:75",
+   "p4_plan.js:457",
+   "p4_plan.js:583",
+   "p4_plan.js:585",
+   "p5_nav.js:83",
    "p8_tail.js:221",
    "p2_shell.html:8"
   ]
  },
  "Live calls: my short calls (\"3 B\", \"rush A\", \"bomb B\", \"one Banana\") count like a tap on the T read": {
   "where": [
-   "p4_plan.js:538"
+   "p4_plan.js:551"
   ]
  },
  "Loading the profile…": {
@@ -5126,9 +5141,9 @@
    "p3_core.js:522",
    "p4_plan.js:126",
    "p4_plan.js:228",
-   "p4_plan.js:544",
-   "p4_plan.js:688",
-   "p4_plan.js:694",
+   "p4_plan.js:557",
+   "p4_plan.js:701",
+   "p4_plan.js:707",
    "p6_ingame.js:542",
    "p6_ingame.js:566"
   ]
@@ -5170,7 +5185,7 @@
  },
  "Mark as handled": {
   "where": [
-   "p4_plan.js:423"
+   "p4_plan.js:436"
   ]
  },
  "Master 2-3 maps: callouts, timings and lineups.": {
@@ -5193,7 +5208,7 @@
  },
  "Match with Live": {
   "where": [
-   "p4_plan.js:410"
+   "p4_plan.js:423"
   ]
  },
  "Matches": {
@@ -5205,12 +5220,12 @@
  },
  "Matches shared by players": {
   "where": [
-   "p4_plan.js:304"
+   "p4_plan.js:317"
   ]
  },
  "Matches together": {
   "where": [
-   "p4_plan.js:705"
+   "p4_plan.js:718"
   ]
  },
  "Matchmaking": {
@@ -5252,7 +5267,7 @@
  },
  "Members": {
   "where": [
-   "p4_plan.js:650"
+   "p4_plan.js:663"
   ]
  },
  "Menu": {
@@ -5273,17 +5288,17 @@
  },
  "Microphone": {
   "where": [
-   "p4_plan.js:539"
+   "p4_plan.js:552"
   ]
  },
  "Microphone unavailable on this PC ({error}).": {
   "where": [
-   "p4_plan.js:548"
+   "p4_plan.js:561"
   ]
  },
  "Microphone unavailable on this PC.": {
   "where": [
-   "p4_plan.js:548"
+   "p4_plan.js:561"
   ]
  },
  "Mid": {
@@ -5345,7 +5360,7 @@
  },
  "Min / player-day": {
   "where": [
-   "p4_plan.js:455"
+   "p4_plan.js:468"
   ]
  },
  "Minimal profile (public rankings, no demo)": {
@@ -5355,7 +5370,7 @@
  },
  "Minutes": {
   "where": [
-   "p4_plan.js:455"
+   "p4_plan.js:468"
   ]
  },
  "Missed something": {
@@ -5384,8 +5399,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2636",
-   "wily/training/train.py:2811",
+   "wily/training/train.py:2660",
+   "wily/training/train.py:2835",
    "cs/Recorder.cs:168"
   ]
  },
@@ -5401,7 +5416,7 @@
  },
  "More": {
   "where": [
-   "p4_plan.js:294"
+   "p4_plan.js:307"
   ]
  },
  "More money or a longer round than a real match allows: the live advice (buys, T read) and the automatic recording are off here. The radar, your positions and grenades still work: pick them below.": {
@@ -5431,7 +5446,7 @@
  },
  "Most used actions": {
   "where": [
-   "p4_plan.js:456"
+   "p4_plan.js:469"
   ]
  },
  "Most used: {list}.": {
@@ -5456,7 +5471,7 @@
  },
  "My base grows on the developer's PC: it comes to you with my updates.": {
   "where": [
-   "wily/app/serve.py:956"
+   "wily/app/serve.py:995"
   ]
  },
  "My team agreed: record what I hear. Only once every teammate has said yes: their voices are recorded too (in France, art. 226-1), for this match only, to see afterwards what you did after their calls. Numpad / in game does the same (exec wily_bind once).": {
@@ -5555,7 +5570,7 @@
  },
  "No .dem file in this archive.": {
   "where": [
-   "wily/app/pipeline.py:1215"
+   "wily/app/pipeline.py:1217"
   ]
  },
  "No 2D replay for this match: its demo wasn't extracted in detail.": {
@@ -5570,7 +5585,7 @@
  },
  "No Steam API key needed: Wily's website asks Steam for you and stores nothing.": {
   "where": [
-   "p5_nav.js:121"
+   "p5_nav.js:129"
   ]
  },
  "No analyzed demo for this player. Here are their recent matches according to Leetify.": {
@@ -5633,12 +5648,12 @@
  },
  "No dedicated AWPer: the AWP is only bought when the team is rich.": {
   "where": [
-   "p4_plan.js:702"
+   "p4_plan.js:715"
   ]
  },
  "No demo and no Leetify profile: analysis limited to public rankings": {
   "where": [
-   "wily/app/pipeline.py:931"
+   "wily/app/pipeline.py:933"
   ]
  },
  "No demo imported.": {
@@ -5665,7 +5680,7 @@
  },
  "No map in common with detailed data: play a few matches together, then create the plan again.": {
   "where": [
-   "p4_plan.js:699"
+   "p4_plan.js:712"
   ]
  },
  "No match at this address: a share code (CSGO-…) or a match id goes after /match/.": {
@@ -5675,7 +5690,7 @@
  },
  "No match loaded.": {
   "where": [
-   "wily/app/serve.py:737"
+   "wily/app/serve.py:776"
   ]
  },
  "No match of yours here yet: the most useful throws for this side in the base.": {
@@ -5719,7 +5734,7 @@
  },
  "No play with enough rounds in the base on this map.": {
   "where": [
-   "p4_plan.js:759"
+   "p4_plan.js:772"
   ]
  },
  "No player matches.": {
@@ -5749,7 +5764,7 @@
  },
  "No recording yet.": {
   "where": [
-   "p4_plan.js:547"
+   "p4_plan.js:560"
   ]
  },
  "No recording yet: turn on \"Your calls\" in <a href=\"#settings\" style=\"color:var(--ct)\">Settings</a>, play, and I analyze your communication after the match.": {
@@ -5765,6 +5780,11 @@
  "No rotation of yours found on {map}.": {
   "where": [
    "p4_plan.js:129"
+  ]
+ },
+ "No signed update to install: check again.": {
+  "where": [
+   "wily/app/updater.py:513"
   ]
  },
  "No single cause in your data: keep doing what you did in these games.": {
@@ -5804,7 +5824,7 @@
  },
  "No technical details: only what you wrote.": {
   "where": [
-   "p4_plan.js:388"
+   "p4_plan.js:401"
   ]
  },
  "No test running.": {
@@ -5814,7 +5834,7 @@
  },
  "No usage statistics yet: they come from players' apps one day after use, once the player has seen the first-launch notice, and are pulled every hour by the base loop while it runs.": {
   "where": [
-   "p4_plan.js:447"
+   "p4_plan.js:460"
   ]
  },
  "Nobody dies alone: everyone must be tradable within 2 s.": {
@@ -5825,7 +5845,7 @@
  },
  "None yet.": {
   "where": [
-   "p4_plan.js:425"
+   "p4_plan.js:438"
   ]
  },
  "Normal": {
@@ -5840,12 +5860,12 @@
  },
  "Not a demo or an archive of demos (.dem, .rar, .zip, .7z).": {
   "where": [
-   "wily/app/serve.py:631"
+   "wily/app/serve.py:669"
   ]
  },
  "Not analyzed yet": {
   "where": [
-   "p4_plan.js:651"
+   "p4_plan.js:664"
   ]
  },
  "Not clear": {
@@ -5870,7 +5890,7 @@
  },
  "Not enough grenades observed toward this site in the base.": {
   "where": [
-   "p4_plan.js:765"
+   "p4_plan.js:778"
   ]
  },
  "Not enough grenades observed.": {
@@ -5890,12 +5910,12 @@
  },
  "Not enough room on the disk: the base keeps {gb} GB free.": {
   "where": [
-   "wily/app/serve.py:641"
+   "wily/app/serve.py:679"
   ]
  },
  "Not enough rounds of the base on this map to suggest plays.": {
   "where": [
-   "p4_plan.js:766"
+   "p4_plan.js:779"
   ]
  },
  "Not enough rounds on this map for this side.": {
@@ -5915,7 +5935,7 @@
  },
  "Not set up yet: python -m wily.sharing.contributions init, then publish the site (website/deploy.py).": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "Note it in the pre-session journal.": {
@@ -5926,7 +5946,7 @@
  },
  "Nothing at all usually means the microphone is muted (its button: a red light on many USB microphones), Windows blocks it (Settings › Privacy › Microphone), or another app holds it alone.": {
   "where": [
-   "p4_plan.js:476"
+   "p4_plan.js:489"
   ]
  },
  "Nothing at this address: {path}.": {
@@ -5946,7 +5966,7 @@
  },
  "Nothing can write in CS2's lobby chat, so Wily opens itself instead: the page first, then CS2's window comes back on top. Wily must be running: it starts with Windows if a shortcut to it is in your Startup folder (Win+R, shell:startup).": {
   "where": [
-   "p4_plan.js:514"
+   "p4_plan.js:527"
   ]
  },
  "Nothing flagged yet.": {
@@ -5957,12 +5977,12 @@
  "Nothing new to save.": {
   "where": [
    "p3_core.js:286",
-   "p4_plan.js:599"
+   "p4_plan.js:612"
   ]
  },
  "Nothing open.": {
   "where": [
-   "p4_plan.js:425"
+   "p4_plan.js:438"
   ]
  },
  "Nothing slips below the base.": {
@@ -5997,13 +6017,13 @@
  },
  "Numpad 4-5-6 are new: run <code>exec wily_bind</code> once more in CS2's console (your numpad 5 ran <code>bot_crouch 1</code>: it now sets a slow tempo).": {
   "where": [
-   "p4_plan.js:512"
+   "p4_plan.js:525"
   ]
  },
  "Numpad keys": {
   "where": [
    "p3c_feedback.js:10",
-   "p4_plan.js:553"
+   "p4_plan.js:566"
   ]
  },
  "OFF THE WAY": {
@@ -6050,17 +6070,17 @@
  },
  "Off: \"Update my matches\" in your menu (top right) does it when you want.": {
   "where": [
-   "p4_plan.js:527"
+   "p4_plan.js:540"
   ]
  },
  "Off: nothing is counted or sent.": {
   "where": [
-   "p4_plan.js:441"
+   "p4_plan.js:454"
   ]
  },
  "Off: nothing leaves this PC.": {
   "where": [
-   "p4_plan.js:309"
+   "p4_plan.js:322"
   ]
  },
  "Official demos of recent pro matches (HLTV). Similarity = average closeness over 15 style indicators, in base percentiles.": {
@@ -6070,7 +6090,7 @@
  },
  "Older": {
   "where": [
-   "p4_plan.js:417"
+   "p4_plan.js:430"
   ]
  },
  "On": {
@@ -6085,7 +6105,7 @@
  },
  "On T, a key types what you pressed in the team chat: your direction and your tempo (\"A\", \"Rush B\", \"Map control, then mid\"; on A and B with CS2's own \"Go A\" / \"Go B\" from the chat wheel, the order bots follow). It tells Wily too: Live then shows the way in that wins most, its odds this round, when to be on the site and its utility, with a ping on the map. On CT, the keys only tell Wily: 1-2-3 where you play, 4-5-6 what the Ts do.<br><br>Live must be open during the match (it writes the lines). A key's file only contains its line and the chat wheel's order, never another command.": {
   "where": [
-   "p4_plan.js:553"
+   "p4_plan.js:566"
   ]
  },
  "On a force buy, 3+ grenades: {a}% of rounds won, {b}% without.": {
@@ -6162,12 +6182,12 @@
  },
  "On {link} (signed in to your account), click <b>Create authentication code</b> and paste it here. The same page shows the code of your last match.": {
   "where": [
-   "p5_nav.js:118"
+   "p5_nav.js:126"
   ]
  },
  "On {link} (signed in to your account): \"Create authentication code\". The same page shows the code of your last match; if you leave it empty, I find it from your last 8 matches (Steam open, CS2 closed).": {
   "where": [
-   "p4_plan.js:523"
+   "p4_plan.js:536"
   ]
  },
  "On {map} as {side}, players in the base win {p}% of their duels in {zone} and you almost never go there.": {
@@ -6304,7 +6324,7 @@
  },
  "Only your voice: with a headset, your teammates' voices don't reach your microphone. Nothing leaves the PC (folder <code>out/voice</code>, not versioned).": {
   "where": [
-   "p4_plan.js:535"
+   "p4_plan.js:548"
   ]
  },
  "Only {a} duels out of {b} against a flashed enemy": {
@@ -6345,17 +6365,17 @@
  },
  "Open Live when CS2 starts (if no Wily page is open yet)": {
   "where": [
-   "p4_plan.js:514"
+   "p4_plan.js:527"
   ]
  },
  "Open Steam and sign in to your account, then reload this page. Or sign in on Steam's website: it confirms your account to Wily, which never sees your password.": {
   "where": [
-   "p4_plan.js:501"
+   "p4_plan.js:514"
   ]
  },
  "Open Steam and sign in to your account, then reload this page. Or {link}.": {
   "where": [
-   "p5_nav.js:110"
+   "p5_nav.js:118"
   ]
  },
  "Open a player below, then click ☆ in the bar to keep them here.": {
@@ -6436,7 +6456,7 @@
  },
  "Or create a free account on leetify.com with this Steam account: its next matches will become analyzable automatically.": {
   "where": [
-   "wily/app/pipeline.py:934"
+   "wily/app/pipeline.py:936"
   ]
  },
  "Other drills:": {
@@ -6585,7 +6605,7 @@
  },
  "PREFIRE {site} via {way}": {
   "where": [
-   "wily/training/train.py:1304"
+   "wily/training/train.py:1317"
   ]
  },
  "PUSH": {
@@ -6595,12 +6615,12 @@
  },
  "Page": {
   "where": [
-   "p4_plan.js:455"
+   "p4_plan.js:468"
   ]
  },
  "Pages": {
   "where": [
-   "p4_plan.js:455"
+   "p4_plan.js:468"
   ]
  },
  "Pages and analyses; yours written again in it in a few minutes.": {
@@ -6616,7 +6636,7 @@
  },
  "Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search bar, with or without the profile link.": {
   "where": [
-   "wily/app/pipeline.py:933"
+   "wily/app/pipeline.py:935"
   ]
  },
  "Paste their Steam profile link, SteamID64 or custom URL name in the search bar at the top: the analysis runs on your PC.": {
@@ -6626,7 +6646,7 @@
  },
  "Paste this once in Steam: right-click <b>Counter-Strike 2</b> › <b>Properties</b> › <b>Launch options</b>:": {
   "where": [
-   "p5_nav.js:113"
+   "p5_nav.js:121"
   ]
  },
  "Patient": {
@@ -6691,7 +6711,7 @@
  },
  "Pick in Premier:": {
   "where": [
-   "p4_plan.js:687"
+   "p4_plan.js:700"
   ]
  },
  "Pick the maps where your record is best (In game tab).": {
@@ -6712,7 +6732,7 @@
  },
  "Pick your best map when you want to win, work on the weakest in Deathmatch and practice mode.": {
   "where": [
-   "wily/app/pipeline.py:921"
+   "wily/app/pipeline.py:923"
   ]
  },
  "Pick your map and side, or {link} and I'll follow your match on my own.": {
@@ -6746,7 +6766,7 @@
  },
  "Pistol rounds: {names} take the opening duels.": {
   "where": [
-   "p4_plan.js:702"
+   "p4_plan.js:715"
   ],
   "one": "Pistol rounds: {names} takes the opening duels."
  },
@@ -6769,7 +6789,7 @@
  },
  "Plan created {date} · {n} players": {
   "where": [
-   "p4_plan.js:677"
+   "p4_plan.js:690"
   ]
  },
  "Plant here on {site}: the Ts win {w}% after it ({p}% of plants), vs {b}% on the site": {
@@ -6802,8 +6822,8 @@
    "p3_core.js:469",
    "p3_core.js:493",
    "p4_plan.js:231",
-   "p4_plan.js:760",
-   "p4_plan.js:771",
+   "p4_plan.js:773",
+   "p4_plan.js:784",
    "p6_ingame.js:231"
   ]
  },
@@ -6877,7 +6897,7 @@
  },
  "Play {map} first": {
   "where": [
-   "wily/app/pipeline.py:918"
+   "wily/app/pipeline.py:920"
   ]
  },
  "Play {weapon} first": {
@@ -6893,18 +6913,18 @@
  },
  "Player": {
   "where": [
-   "p4_plan.js:679"
+   "p4_plan.js:692"
   ]
  },
  "Player-days": {
   "where": [
-   "p4_plan.js:455",
-   "p4_plan.js:456"
+   "p4_plan.js:468",
+   "p4_plan.js:469"
   ]
  },
  "Players": {
   "where": [
-   "p4_plan.js:444",
+   "p4_plan.js:457",
    "p8_tail.js:19",
    "p8_tail.js:222"
   ]
@@ -6921,7 +6941,7 @@
  },
  "Players' feedback": {
   "where": [
-   "p4_plan.js:412"
+   "p4_plan.js:425"
   ]
  },
  "Players' time": {
@@ -6942,12 +6962,12 @@
  },
  "Plays learned from the paths of the Ts (lanes: the ways in each site). \"You\" counts the rounds where at least two of you were in the same team.": {
   "where": [
-   "p4_plan.js:773"
+   "p4_plan.js:786"
   ]
  },
  "Plays of the base on {map}, and how you did": {
   "where": [
-   "p4_plan.js:771"
+   "p4_plan.js:784"
   ]
  },
  "Popflash before peeking a known angle.": {
@@ -7028,7 +7048,7 @@
  },
  "Premier {season}: {cur} (best {best}), vs {prev} in {pseason}": {
   "where": [
-   "wily/app/pipeline.py:927"
+   "wily/app/pipeline.py:929"
   ]
  },
  "Premier {season}: {rating}": {
@@ -7038,12 +7058,12 @@
  },
  "Premier: dropping": {
   "where": [
-   "wily/app/pipeline.py:926"
+   "wily/app/pipeline.py:928"
   ]
  },
  "Premier: improving": {
   "where": [
-   "wily/app/pipeline.py:926"
+   "wily/app/pipeline.py:928"
   ]
  },
  "Premier: new map selection": {
@@ -7054,7 +7074,7 @@
  },
  "Prepare": {
   "where": [
-   "p4_plan.js:444",
+   "p4_plan.js:457",
    "p4b_prepare.js:55",
    "p8_tail.js:221",
    "p2_shell.html:5"
@@ -7095,7 +7115,7 @@
  },
  "Press the button and speak for 3 seconds: nothing is recorded.": {
   "where": [
-   "p4_plan.js:540"
+   "p4_plan.js:553"
   ]
  },
  "Previous round": {
@@ -7122,7 +7142,7 @@
  },
  "Privacy policy": {
   "where": [
-   "p4_plan.js:311"
+   "p4_plan.js:324"
   ]
  },
  "Pro AWP · {zone}": {
@@ -7157,7 +7177,7 @@
  },
  "Pro demos": {
   "where": [
-   "p4_plan.js:355"
+   "p4_plan.js:368"
   ]
  },
  "Pro grenades to add to your {side} game": {
@@ -7172,8 +7192,8 @@
  },
  "Profile": {
   "where": [
-   "p4_plan.js:444",
-   "p4_plan.js:679",
+   "p4_plan.js:457",
+   "p4_plan.js:692",
    "p5_nav.js:5",
    "p8_tail.js:221"
   ]
@@ -7185,7 +7205,7 @@
  },
  "Profile: {name}": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "Progress": {
@@ -7197,7 +7217,7 @@
   "where": [
    "p3_core.js:261",
    "p4_plan.js:89",
-   "p4_plan.js:444",
+   "p4_plan.js:457",
    "p8_tail.js:60",
    "p8_tail.js:222"
   ]
@@ -7251,12 +7271,12 @@
  },
  "Pull now": {
   "where": [
-   "p4_plan.js:306",
-   "p4_plan.js:331",
-   "p4_plan.js:427",
-   "p4_plan.js:432",
-   "p4_plan.js:447",
-   "p4_plan.js:458"
+   "p4_plan.js:319",
+   "p4_plan.js:344",
+   "p4_plan.js:440",
+   "p4_plan.js:445",
+   "p4_plan.js:460",
+   "p4_plan.js:471"
   ]
  },
  "Pulled by a fake": {
@@ -7267,13 +7287,13 @@
  },
  "Pulling…": {
   "where": [
-   "p4_plan.js:329",
-   "p4_plan.js:431"
+   "p4_plan.js:342",
+   "p4_plan.js:444"
   ]
  },
  "Pulling… {n} s": {
   "where": [
-   "p4_plan.js:334"
+   "p4_plan.js:347"
   ]
  },
  "Punish right away whoever just killed your teammate.": {
@@ -7290,6 +7310,11 @@
  "Python and its libraries": {
   "where": [
    "p4_plan.js:266"
+  ]
+ },
+ "Python could not be replaced: one of its files is in use. Restart your PC, then install the update.": {
+  "where": [
+   "p4_plan.js:272"
   ]
  },
  "R2 ECO": {
@@ -7367,12 +7392,12 @@
  },
  "Ranking: {list}. Measured on converting advantages, isolated deaths, trades, profile and experience. It's your call: the IGL mostly needs to talk clearly and stay calm.": {
   "where": [
-   "p4_plan.js:686"
+   "p4_plan.js:699"
   ]
  },
  "Rarely used": {
   "where": [
-   "p4_plan.js:457"
+   "p4_plan.js:470"
   ]
  },
  "Rating": {
@@ -7447,12 +7472,12 @@
  },
  "Reading your Steam connection…": {
   "where": [
-   "p4_plan.js:486"
+   "p4_plan.js:499"
   ]
  },
  "Reading…": {
   "where": [
-   "p4_plan.js:387"
+   "p4_plan.js:400"
   ]
  },
  "Reads": {
@@ -7484,7 +7509,7 @@
  },
  "Record automatically during my matches (with game detection)": {
   "where": [
-   "p4_plan.js:537"
+   "p4_plan.js:550"
   ]
  },
  "Record my calls": {
@@ -7494,18 +7519,18 @@
  },
  "Recording": {
   "where": [
-   "p4_plan.js:534",
-   "p4_plan.js:542"
+   "p4_plan.js:547",
+   "p4_plan.js:555"
   ]
  },
  "Recording: the bar is what it hears now.": {
   "where": [
-   "p4_plan.js:540"
+   "p4_plan.js:553"
   ]
  },
  "Recordings": {
   "where": [
-   "p4_plan.js:544"
+   "p4_plan.js:557"
   ]
  },
  "Records your microphone to analyze your calls after the match": {
@@ -7515,7 +7540,7 @@
  },
  "Red arrows: where the Ts of the base attack from (share of the attacks). Discs: the setup, a ring when it's the player's own strong spot; grey numbers are extra players. Squares: their grenades.": {
   "where": [
-   "p4_plan.js:749"
+   "p4_plan.js:762"
   ]
  },
  "Reflexes": {
@@ -7583,12 +7608,12 @@
  },
  "Remove {name}": {
   "where": [
-   "p4_plan.js:645"
+   "p4_plan.js:658"
   ]
  },
  "Reopen": {
   "where": [
-   "p4_plan.js:423"
+   "p4_plan.js:436"
   ]
  },
  "Replace {weapon} with {alt}": {
@@ -7599,7 +7624,7 @@
  },
  "Report a bug": {
   "where": [
-   "p4_plan.js:400"
+   "p4_plan.js:413"
   ]
  },
  "Reread the T and CT sheets of your 4 Premier maps (map picks since September 22, 2026).": {
@@ -7632,7 +7657,7 @@
  },
  "Restarting the app…": {
   "where": [
-   "p4_plan.js:275"
+   "p4_plan.js:271"
   ]
  },
  "Resume": {
@@ -7653,7 +7678,7 @@
  },
  "Review": {
   "where": [
-   "p4_plan.js:444",
+   "p4_plan.js:457",
    "p7_review.js:125",
    "p8_tail.js:221",
    "p2_shell.html:4"
@@ -7720,7 +7745,7 @@
  },
  "Rotations once the bomb is down on the other site": {
   "where": [
-   "p4_plan.js:757"
+   "p4_plan.js:770"
   ]
  },
  "Rotations through the safe route, on the right signal": {
@@ -7814,30 +7839,30 @@
   "where": [
    "p3_core.js:419",
    "p4_plan.js:163",
-   "p4_plan.js:688"
+   "p4_plan.js:701"
   ]
  },
  "Rounds found": {
   "where": [
-   "p4_plan.js:544"
+   "p4_plan.js:557"
   ]
  },
  "Rounds of the base": {
   "where": [
-   "p4_plan.js:771"
+   "p4_plan.js:784"
   ]
  },
  "Rounds won": {
   "where": [
    "p4_plan.js:100",
    "p4_plan.js:163",
-   "p4_plan.js:688",
-   "p4_plan.js:705"
+   "p4_plan.js:701",
+   "p4_plan.js:718"
   ]
  },
  "Rounds won by each member on the map (their demos, number of rounds in brackets). Bomb maps only. Since September 22, 2026, each team picks its maps and one of the four is drawn at random.": {
   "where": [
-   "p4_plan.js:691"
+   "p4_plan.js:704"
   ]
  },
  "Rounds won by the moment the play is on the site": {
@@ -8029,13 +8054,13 @@
  },
  "Save and analyze my matches": {
   "where": [
-   "p5_nav.js:122"
+   "p5_nav.js:130"
   ]
  },
  "Save and check": {
   "where": [
    "p3_core.js:278",
-   "p4_plan.js:526"
+   "p4_plan.js:539"
   ]
  },
  "Save when the round is lost: your weapon is worth more than an exit kill.": {
@@ -8053,13 +8078,13 @@
  },
  "Saved plans": {
   "where": [
-   "p4_plan.js:655"
+   "p4_plan.js:668"
   ]
  },
  "Saved: {what}.": {
   "where": [
    "p3_core.js:286",
-   "p4_plan.js:599"
+   "p4_plan.js:612"
   ]
  },
  "Saving": {
@@ -8153,8 +8178,8 @@
  },
  "Select the text and copy it (Ctrl+C).": {
   "where": [
-   "p4_plan.js:595",
-   "p5_nav.js:127"
+   "p4_plan.js:608",
+   "p5_nav.js:135"
   ]
  },
  "Send": {
@@ -8165,33 +8190,33 @@
  },
  "Send now": {
   "where": [
-   "p4_plan.js:312"
+   "p4_plan.js:325"
   ]
  },
  "Sending {name}… {p}%": {
   "where": [
-   "p4_plan.js:348"
+   "p4_plan.js:361"
   ]
  },
  "Sending…": {
   "where": [
    "p3c_feedback.js:29",
-   "p4_plan.js:392"
+   "p4_plan.js:405"
   ]
  },
  "Sent by a build whose first-launch notice didn't mention the matches (10/10): kept out of the base. <code>python -m wily.sharing.contributions release</code> adds them, deleting <code>out/contrib_in/held</code> drops them.": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "Sent by players from their app (the \"alpha · report\" tag, !report on the training server), pulled every hour by the base loop while it runs.": {
   "where": [
-   "p4_plan.js:424"
+   "p4_plan.js:437"
   ]
  },
  "Sent, thank you (report {id}).": {
   "where": [
-   "p4_plan.js:395"
+   "p4_plan.js:408"
   ]
  },
  "Session": {
@@ -8215,8 +8240,8 @@
  "Settings": {
   "where": [
    "p4_plan.js:28",
-   "p4_plan.js:444",
-   "p4_plan.js:484",
+   "p4_plan.js:457",
+   "p4_plan.js:497",
    "p6_ingame.js:527",
    "p8_tail.js:222",
    "p2_shell.html:23"
@@ -8224,29 +8249,29 @@
  },
  "Settings live in the desktop app: double-click <code>Wily.bat</code>, then open Settings.": {
   "where": [
-   "p4_plan.js:485"
+   "p4_plan.js:498"
   ]
  },
  "Settings: Steam, game detection, microphone": {
   "where": [
-   "p4_plan.js:299"
+   "p4_plan.js:312"
   ]
  },
  "Settings: an app update is available": {
   "where": [
-   "p4_plan.js:299"
+   "p4_plan.js:312"
   ]
  },
  "Setup": {
   "where": [
-   "p4_plan.js:570",
-   "p4_plan.js:571"
+   "p4_plan.js:583",
+   "p4_plan.js:584"
   ]
  },
  "Setup guide": {
   "where": [
-   "p4_plan.js:484",
-   "p5_nav.js:107"
+   "p4_plan.js:497",
+   "p5_nav.js:115"
   ]
  },
  "Several enemies at once in clutches": {
@@ -8262,12 +8287,12 @@
  },
  "Share my matches": {
   "where": [
-   "p4_plan.js:312"
+   "p4_plan.js:325"
   ]
  },
  "Share my matches with the base": {
   "where": [
-   "p4_plan.js:308"
+   "p4_plan.js:321"
   ]
  },
  "Share of attacks still to come at each moment: a quiet round tilts toward the site that gets hit late.": {
@@ -8294,7 +8319,7 @@
  },
  "Shared vocabulary": {
   "where": [
-   "p4_plan.js:775"
+   "p4_plan.js:788"
   ]
  },
  "Shift + W and let go": {
@@ -8315,7 +8340,7 @@
  },
  "Short calls only (sentences are ignored), transcribed on this PC by a small model at low priority on the processor: the graphics card stays free for the game. About 2 to 3 s after you speak.": {
   "where": [
-   "p4_plan.js:538"
+   "p4_plan.js:551"
   ]
  },
  "Short, factual calls, never emotional. After you die, only the useful info.": {
@@ -8376,23 +8401,23 @@
    "p3_core.js:261",
    "p3_core.js:531",
    "p4_plan.js:130",
-   "p4_plan.js:695",
+   "p4_plan.js:708",
    "p6_ingame.js:567"
   ]
  },
  "Sign in with Steam": {
   "where": [
-   "p4_plan.js:503"
+   "p4_plan.js:516"
   ]
  },
  "Sign in with Steam again": {
   "where": [
-   "p4_plan.js:503"
+   "p4_plan.js:516"
   ]
  },
  "Signed in to Steam on this PC: {name}": {
   "where": [
-   "p4_plan.js:502"
+   "p4_plan.js:515"
   ]
  },
  "Silent reload (hold R) if an enemy is close.": {
@@ -8431,7 +8456,7 @@
  },
  "Site taken": {
   "where": [
-   "p4_plan.js:771",
+   "p4_plan.js:784",
    "p6_ingame.js:225"
   ]
  },
@@ -8484,8 +8509,8 @@
    "p3_core.js:41",
    "wily/training/execs.py:444",
    "wily/training/setups.py:158",
-   "wily/training/train.py:2636",
-   "wily/training/train.py:2811",
+   "wily/training/train.py:2660",
+   "wily/training/train.py:2835",
    "cs/Recorder.cs:168"
   ]
  },
@@ -8556,7 +8581,7 @@
  },
  "Speak now… {n}": {
   "where": [
-   "p4_plan.js:585"
+   "p4_plan.js:598"
   ]
  },
  "Speed": {
@@ -8660,7 +8685,7 @@
  },
  "Steam API key": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "Steam account since {date}": {
@@ -8675,12 +8700,12 @@
  },
  "Steam confirmed the sign-in.": {
   "where": [
-   "p4_plan.js:569"
+   "p4_plan.js:582"
   ]
  },
  "Steam didn't confirm the sign-in. Try again.": {
   "where": [
-   "p4_plan.js:569"
+   "p4_plan.js:582"
   ]
  },
  "Steam history": {
@@ -8700,19 +8725,19 @@
  },
  "Steam › right-click <b>Counter-Strike 2</b> › <b>Properties</b> › <b>Launch options</b>:": {
   "where": [
-   "p4_plan.js:510"
+   "p4_plan.js:523"
   ]
  },
  "Steam's CS2 help page": {
   "where": [
    "p3_core.js:275",
-   "p4_plan.js:523",
-   "p5_nav.js:118"
+   "p4_plan.js:536",
+   "p5_nav.js:126"
   ]
  },
  "SteamID {id} · signed in through Steam on {date} · your default profile in the app": {
   "where": [
-   "p4_plan.js:499"
+   "p4_plan.js:512"
   ]
  },
  "Step by step": {
@@ -8743,9 +8768,14 @@
   ],
   "static": true
  },
+ "Still restarting: on a slow disk, a new Python takes a few minutes.": {
+  "where": [
+   "p4_plan.js:295"
+  ]
+ },
  "Stop": {
   "where": [
-   "p4_plan.js:542",
+   "p4_plan.js:555",
    "p4b_prepare.js:122"
   ]
  },
@@ -8773,7 +8803,7 @@
  },
  "Stop sharing": {
   "where": [
-   "p4_plan.js:312"
+   "p4_plan.js:325"
   ]
  },
  "Stop the server": {
@@ -8783,7 +8813,7 @@
  },
  "Stopped: not enough room on the disk": {
   "where": [
-   "p4_plan.js:355"
+   "p4_plan.js:368"
   ]
  },
  "Stopping the training server…": {
@@ -8804,12 +8834,12 @@
  },
  "Suggest an idea": {
   "where": [
-   "p4_plan.js:400"
+   "p4_plan.js:413"
   ]
  },
  "Suggestion: <b>{name}</b>": {
   "where": [
-   "p4_plan.js:685"
+   "p4_plan.js:698"
   ]
  },
  "Support": {
@@ -8833,12 +8863,12 @@
  },
  "Sync automatically when the app starts, then every 30 minutes": {
   "where": [
-   "p4_plan.js:527"
+   "p4_plan.js:540"
   ]
  },
  "Sync now": {
   "where": [
-   "p4_plan.js:526"
+   "p4_plan.js:539"
   ]
  },
  "Synced utility: your flash for their entry, their smoke for your rotation.": {
@@ -8881,7 +8911,7 @@
  },
  "T on {site}: {a} of {b} {kind} lost": {
   "where": [
-   "wily/training/train.py:2911"
+   "wily/training/train.py:2935"
   ]
  },
  "T opening": {
@@ -8901,7 +8931,7 @@
  },
  "T role": {
   "where": [
-   "p4_plan.js:679"
+   "p4_plan.js:692"
   ]
  },
  "T spawn": {
@@ -8922,7 +8952,7 @@
  },
  "T win": {
   "where": [
-   "p4_plan.js:771"
+   "p4_plan.js:784"
   ]
  },
  "T win rate by the Ts' tempo: {list}.": {
@@ -9098,8 +9128,8 @@
  },
  "Team": {
   "where": [
-   "p4_plan.js:444",
-   "p4_plan.js:658",
+   "p4_plan.js:457",
+   "p4_plan.js:671",
    "p6_ingame.js:347",
    "p6_ingame.js:349",
    "p8_tail.js:222"
@@ -9119,17 +9149,17 @@
  },
  "Team average percentile: {p}": {
   "where": [
-   "p4_plan.js:709"
+   "p4_plan.js:722"
   ]
  },
  "Team goals": {
   "where": [
-   "p4_plan.js:708"
+   "p4_plan.js:721"
   ]
  },
  "Team plans are created in the local app.": {
   "where": [
-   "p4_plan.js:654"
+   "p4_plan.js:667"
   ]
  },
  "Team player": {
@@ -9157,7 +9187,7 @@
  },
  "Technical details": {
   "where": [
-   "p4_plan.js:423"
+   "p4_plan.js:436"
   ]
  },
  "Techniques to use during the round": {
@@ -9167,7 +9197,7 @@
  },
  "Tell them their spot in the lobby.": {
   "where": [
-   "p4_plan.js:683"
+   "p4_plan.js:696"
   ]
  },
  "Tempo": {
@@ -9177,12 +9207,12 @@
  },
  "Test again": {
   "where": [
-   "p4_plan.js:587"
+   "p4_plan.js:600"
   ]
  },
  "Test the microphone": {
   "where": [
-   "p4_plan.js:539"
+   "p4_plan.js:552"
   ]
  },
  "Thanks! It goes straight to the developer.": {
@@ -9223,6 +9253,11 @@
   ],
   "static": true
  },
+ "The Python libraries of this version did not install. Check your connection, then run wily-linux.sh again.": {
+  "where": [
+   "p4_plan.js:281"
+  ]
+ },
  "The Ts": {
   "where": [
    "p3_core.js:407"
@@ -9235,7 +9270,7 @@
  },
  "The account signed in to Steam on this PC: {id}. To use another one, sign in on Steam's website.": {
   "where": [
-   "p4_plan.js:500"
+   "p4_plan.js:513"
   ]
  },
  "The analysis runs on your PC. Click below: the local app opens in a new tab and starts the analysis right away (a first preview in seconds, the full profile in a few minutes).": {
@@ -9266,17 +9301,17 @@
  },
  "The base and the players' apps": {
   "where": [
-   "p4_plan.js:567"
+   "p4_plan.js:580"
   ]
  },
  "The base loop pulls them every hour while it runs; each match is checked again here (the app's own tables, no real SteamID, no name) and kept once.": {
   "where": [
-   "p4_plan.js:304"
+   "p4_plan.js:317"
   ]
  },
  "The base you're compared with grows with the players who use the app. When this is on, your new matches are sent anonymized: what the app extracted from each demo (positions, duels, grenades, buys, rounds), with every SteamID replaced by a random ID used for that match only, every name removed and a random match ID. Never your demos, your voice, your settings or your profile.": {
   "where": [
-   "p4_plan.js:310"
+   "p4_plan.js:323"
   ]
  },
  "The best of them": {
@@ -9286,7 +9321,7 @@
  },
  "The callouts used on FACEIT and by pros, grouped by area.": {
   "where": [
-   "p4_plan.js:775"
+   "p4_plan.js:788"
   ]
  },
  "The coach compares your duels and your damage with each of the two weapons.": {
@@ -9318,14 +9353,14 @@
  },
  "The file did not arrive whole.": {
   "where": [
-   "wily/app/serve.py:612",
-   "wily/app/serve.py:657"
+   "wily/app/serve.py:650",
+   "wily/app/serve.py:695"
   ]
  },
  "The file is empty or too big.": {
   "where": [
-   "wily/app/serve.py:599",
-   "wily/app/serve.py:638"
+   "wily/app/serve.py:637",
+   "wily/app/serve.py:676"
   ]
  },
  "The first 10 bullets of the AK and the M4, then bursts of 3-5.": {
@@ -9342,7 +9377,7 @@
  },
  "The first analysis needs Steam open and CS2 closed. It takes a few minutes, then your profile appears here.": {
   "where": [
-   "p5_nav.js:124"
+   "p5_nav.js:132"
   ]
  },
  "The first contact {where} comes around {t}.": {
@@ -9435,7 +9470,7 @@
  },
  "The pros' references computed again…": {
   "where": [
-   "p4_plan.js:350"
+   "p4_plan.js:363"
   ]
  },
  "The review compares your latest matches with the previous ones: it takes at least 3 matches analyzed with their demo.": {
@@ -9455,7 +9490,7 @@
  },
  "The same as CS2 ({name})": {
   "where": [
-   "p4_plan.js:581"
+   "p4_plan.js:594"
   ]
  },
  "The session": {
@@ -9466,7 +9501,7 @@
  },
  "The setup guide's steps: a step closes once it's done; open it to change something.": {
   "where": [
-   "p4_plan.js:571"
+   "p4_plan.js:584"
   ]
  },
  "The smoke": {
@@ -9487,8 +9522,8 @@
  },
  "The training server is not running.": {
   "where": [
-   "wily/app/serve.py:818",
-   "wily/app/serve.py:823"
+   "wily/app/serve.py:857",
+   "wily/app/serve.py:862"
   ]
  },
  "The training server stopped answering: ▶ WARM-UP starts it again.": {
@@ -9545,8 +9580,8 @@
  },
  "Theme": {
   "where": [
-   "p4_plan.js:561",
-   "p4_plan.js:562"
+   "p4_plan.js:574",
+   "p4_plan.js:575"
   ]
  },
  "Then A": {
@@ -9597,19 +9632,19 @@
  },
  "This FACEIT demo is packed with zstd and the decompressor could not be installed (no internet?). Unpack it with 7-Zip or WinRAR and import the .dem.": {
   "where": [
-   "wily/app/pipeline.py:1183"
+   "wily/app/pipeline.py:1185"
   ]
  },
  "This app": {
   "where": [
-   "p4_plan.js:570",
-   "p4_plan.js:573"
+   "p4_plan.js:583",
+   "p4_plan.js:586"
   ]
  },
  "This file is not a CS2 demo.": {
   "where": [
-   "wily/app/pipeline.py:1222",
-   "wily/app/pipeline.py:1219"
+   "wily/app/pipeline.py:1224",
+   "wily/app/pipeline.py:1221"
   ]
  },
  "This half (click to fix):": {
@@ -9665,7 +9700,7 @@
  },
  "This version: {v}": {
   "where": [
-   "p4_plan.js:273"
+   "p4_plan.js:275"
   ]
  },
  "This week": {
@@ -9745,12 +9780,12 @@
  },
  "Today so far: {v} page(s), {a} click(s) counted · {d} day(s) sent": {
   "where": [
-   "p4_plan.js:441"
+   "p4_plan.js:454"
   ]
  },
  "Today's counters, exactly": {
   "where": [
-   "p4_plan.js:442"
+   "p4_plan.js:455"
   ]
  },
  "Too long": {
@@ -9809,7 +9844,7 @@
  },
  "Trades (one avenges the other within 5 s)": {
   "where": [
-   "p4_plan.js:705"
+   "p4_plan.js:718"
   ]
  },
  "Training": {
@@ -9824,7 +9859,7 @@
  },
  "Training server on Linux (experimental)": {
   "where": [
-   "p4_plan.js:565"
+   "p4_plan.js:578"
   ]
  },
  "Training {n} min": {
@@ -9834,17 +9869,17 @@
  },
  "Transcribe": {
   "where": [
-   "p4_plan.js:546"
+   "p4_plan.js:559"
   ]
  },
  "Transcribing ({what}): it runs at low priority and pauses when a match starts.": {
   "where": [
-   "p4_plan.js:543"
+   "p4_plan.js:556"
   ]
  },
  "Transcription": {
   "where": [
-   "p4_plan.js:544"
+   "p4_plan.js:557"
   ]
  },
  "Travel": {
@@ -9859,7 +9894,7 @@
  },
  "Triggers as {side}": {
   "where": [
-   "p4_plan.js:783"
+   "p4_plan.js:796"
   ]
  },
  "Ts": {
@@ -9896,12 +9931,12 @@
  },
  "Turn detection off": {
   "where": [
-   "p4_plan.js:509"
+   "p4_plan.js:522"
   ]
  },
  "Turn detection on": {
   "where": [
-   "p4_plan.js:509"
+   "p4_plan.js:522"
   ]
  },
  "Turn every recurring mistake into an experiment in the Progress tab.": {
@@ -9912,12 +9947,12 @@
  },
  "Turn it off": {
   "where": [
-   "p4_plan.js:443"
+   "p4_plan.js:456"
   ]
  },
  "Turn it on": {
   "where": [
-   "p4_plan.js:443"
+   "p4_plan.js:456"
   ]
  },
  "Turn on the training server": {
@@ -9986,7 +10021,7 @@
  },
  "Unlock the full analysis": {
   "where": [
-   "wily/app/pipeline.py:930"
+   "wily/app/pipeline.py:932"
   ]
  },
  "Unranked": {
@@ -9996,7 +10031,7 @@
  },
  "Up to date.": {
   "where": [
-   "p4_plan.js:274"
+   "p4_plan.js:277"
   ]
  },
  "Update impossible": {
@@ -10011,7 +10046,7 @@
  },
  "Usage statistics": {
   "where": [
-   "p4_plan.js:440"
+   "p4_plan.js:453"
   ]
  },
  "Use the 2D replay in the Matches tab for your isolated deaths.": {
@@ -10034,7 +10069,7 @@
   "where": [
    "p3c_feedback.js:8",
    "p4_plan.js:190",
-   "p4_plan.js:763",
+   "p4_plan.js:776",
    "p4b_prepare.js:19",
    "p6_ingame.js:548",
    "p6b_live.js:151"
@@ -10091,17 +10126,17 @@
  },
  "Valve doesn't give a player's history from their SteamID alone.": {
   "where": [
-   "wily/app/pipeline.py:932"
+   "wily/app/pipeline.py:934"
   ]
  },
  "Valve only gives your <b>last 8 matches</b> and deletes demos after about <b>a month</b>. With your history code, I find <b>every new match</b>, analyze the demos still available and keep the date, score, kills and teammates of the others.": {
   "where": [
-   "p4_plan.js:520"
+   "p4_plan.js:533"
   ]
  },
  "Valve's Game State Integration, the official feature HUDs and RGB keyboards use: CS2 sends Wily the map, your side, the round, the score, your money and your grenades, so Live follows your match on its own. During a match CS2 only sends your own info, never the enemies'.": {
   "where": [
-   "p4_plan.js:508"
+   "p4_plan.js:521"
   ]
  },
  "Versatile profile": {
@@ -10117,12 +10152,12 @@
  "Videos on {map}:": {
   "where": [
    "p4_plan.js:132",
-   "p4_plan.js:783"
+   "p4_plan.js:796"
   ]
  },
  "Viewing: {name}": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "Views": {
@@ -10132,7 +10167,7 @@
  },
  "Visits": {
   "where": [
-   "p4_plan.js:455"
+   "p4_plan.js:468"
   ]
  },
  "W": {
@@ -10168,7 +10203,7 @@
  },
  "WALLBANG {from} → {to}": {
   "where": [
-   "wily/training/train.py:2950"
+   "wily/training/train.py:2974"
   ]
  },
  "WARM-UP": {
@@ -10231,7 +10266,7 @@
  },
  "Waiting: {why}": {
   "where": [
-   "p4_plan.js:349"
+   "p4_plan.js:362"
   ]
  },
  "Walk (Shift) when you are alone": {
@@ -10259,7 +10294,7 @@
  },
  "Warm-up": {
   "where": [
-   "p4_plan.js:410"
+   "p4_plan.js:423"
   ]
  },
  "Warm-up (journal)": {
@@ -10280,7 +10315,7 @@
  },
  "Warm-up: {drill}": {
   "where": [
-   "p4_plan.js:712"
+   "p4_plan.js:725"
   ]
  },
  "Watch": {
@@ -10350,7 +10385,7 @@
  },
  "Welcome! Three steps and you're ready": {
   "where": [
-   "p5_nav.js:107"
+   "p5_nav.js:115"
   ]
  },
  "What a team's analyst would point at in this demo. A round opens it in the 2D replay below; \"base\" is the base's median player.": {
@@ -10386,12 +10421,12 @@
  },
  "What is shared, and how to have it deleted": {
   "where": [
-   "p4_plan.js:310"
+   "p4_plan.js:323"
   ]
  },
  "What leaves this PC": {
   "where": [
-   "p4_plan.js:567"
+   "p4_plan.js:580"
   ]
  },
  "What pros do": {
@@ -10592,7 +10627,7 @@
  },
  "Who calls?": {
   "where": [
-   "p4_plan.js:685"
+   "p4_plan.js:698"
   ]
  },
  "Who died where": {
@@ -10624,7 +10659,7 @@
  },
  "Wily is in alpha and open to everyone for the first time, so things will break. Tell me what broke, or share an idea: the \"alpha · report\" tag at the top works from any page.": {
   "where": [
-   "p4_plan.js:399"
+   "p4_plan.js:412"
   ]
  },
  "Wily is in alpha, so thanks for reporting. It goes to the developer with exactly what you see below, nothing more.": {
@@ -10632,16 +10667,21 @@
    "p2_shell.html:31"
   ]
  },
+ "Wily is not back yet. If this lasts, start it with its shortcut.": {
+  "where": [
+   "p4_plan.js:295"
+  ]
+ },
  "Wily isn't responding: restart Wily.bat and it will be back.": {
   "where": [
-   "p4_plan.js:487"
+   "p4_plan.js:500"
   ]
  },
  "Wily's local server isn't responding.": {
   "where": [
    "p3_core.js:272",
    "p4_plan.js:201",
-   "p4_plan.js:379",
+   "p4_plan.js:392",
    "p8_tail.js:133",
    "p8_tail.js:139"
   ]
@@ -10658,7 +10698,12 @@
  },
  "Wily's website can't be reached right now: your report is saved on this PC and will be sent as soon as possible.": {
   "where": [
-   "p4_plan.js:396"
+   "p4_plan.js:409"
+  ]
+ },
+ "Wily's website can't be reached: check your internet connection, then try again.": {
+  "where": [
+   "wily/app/updater.py:561"
   ]
  },
  "Win": {
@@ -10675,9 +10720,9 @@
  },
  "Windows default microphone": {
   "where": [
-   "p4_plan.js:534",
-   "p4_plan.js:539",
-   "p4_plan.js:581"
+   "p4_plan.js:547",
+   "p4_plan.js:552",
+   "p4_plan.js:594"
   ]
  },
  "Wins": {
@@ -10722,7 +10767,7 @@
  },
  "Without one, Wily's website asks Steam for you. To use your own, create it on {link} (signed in to your Steam account). Domain name: write <code>localhost</code>.": {
   "where": [
-   "p4_plan.js:525"
+   "p4_plan.js:538"
   ]
  },
  "Won by": {
@@ -10804,7 +10849,7 @@
  },
  "You and 1 to 4 teammates already analyzed. To add someone new: paste their Steam link in the search bar at the top, then come back here.": {
   "where": [
-   "p4_plan.js:649"
+   "p4_plan.js:662"
   ]
  },
  "You are hurt (under 50 HP)": {
@@ -10839,12 +10884,12 @@
  },
  "You as CT, against it (won)": {
   "where": [
-   "p4_plan.js:771"
+   "p4_plan.js:784"
   ]
  },
  "You as T (won)": {
   "where": [
-   "p4_plan.js:771"
+   "p4_plan.js:784"
   ]
  },
  "You avenge a teammate in {v} (median).": {
@@ -10854,7 +10899,7 @@
  },
  "You can turn it off at any time. To have what this PC sent deleted before it joins the base, write to the developer with this installation's ID: {id}.": {
   "where": [
-   "p4_plan.js:311"
+   "p4_plan.js:324"
   ]
  },
  "You do better than {p}% of the players in the base.": {
@@ -10921,7 +10966,7 @@
  },
  "You haven't run it together yet.": {
   "where": [
-   "p4_plan.js:761"
+   "p4_plan.js:774"
   ]
  },
  "You hold {site}": {
@@ -11036,7 +11081,7 @@
  },
  "You ran it {n} times together: {w} won.": {
   "where": [
-   "p4_plan.js:761"
+   "p4_plan.js:774"
   ],
   "one": "You ran it {n} time together: {w} won."
  },
@@ -11096,7 +11141,7 @@
  },
  "You together": {
   "where": [
-   "p4_plan.js:705"
+   "p4_plan.js:718"
   ]
  },
  "You wait for the enemy: {v} of your duels start with you standing still.": {
@@ -11142,18 +11187,18 @@
  },
  "Your Steam account": {
   "where": [
-   "p4_plan.js:498",
-   "p5_nav.js:108"
+   "p4_plan.js:511",
+   "p5_nav.js:116"
   ]
  },
  "Your Steam profile link": {
   "where": [
-   "p5_nav.js:151"
+   "p5_nav.js:159"
   ]
  },
  "Your Steam profile link or SteamID64": {
   "where": [
-   "p5_nav.js:151"
+   "p5_nav.js:159"
   ]
  },
  "Your T plan": {
@@ -11178,7 +11223,7 @@
  },
  "Your best Competitive map: {a} ({ra}), your weakest: {b} ({rb})": {
   "where": [
-   "wily/app/pipeline.py:919"
+   "wily/app/pipeline.py:921"
   ]
  },
  "Your best calls: {list}": {
@@ -11204,7 +11249,7 @@
  },
  "Your calls (microphone)": {
   "where": [
-   "p4_plan.js:533"
+   "p4_plan.js:546"
   ]
  },
  "Your calls are clean: keep saying where, how many and what you are going to do.": {
@@ -11220,7 +11265,7 @@
  },
  "Your calls, transcribed on this PC and lined up with the rounds: the Review then shows the info you gave before dying, \"where + how many\", the grenades you called, talking during a teammate's clutch, frustration.": {
   "where": [
-   "p4_plan.js:535"
+   "p4_plan.js:548"
   ]
  },
  "Your comms": {
@@ -11256,7 +11301,7 @@
  },
  "Your demos, profile and codes stay on this PC": {
   "where": [
-   "p4_plan.js:484"
+   "p4_plan.js:497"
   ]
  },
  "Your duels": {
@@ -11318,7 +11363,7 @@
  },
  "Your frequent teammates": {
   "where": [
-   "p4_plan.js:651"
+   "p4_plan.js:664"
   ]
  },
  "Your games from the 4th of a session on are clearly worse (rating {a} vs {b} on average, over {n} games): set yourself a limit of {lim} games per session.": {
@@ -11345,7 +11390,7 @@
  },
  "Your history code is saved: I find each new match on my own.": {
   "where": [
-   "p4_plan.js:520"
+   "p4_plan.js:533"
   ]
  },
  "Your job: hold the space the team left, cut the rotation, be the last one alive with the info.": {
@@ -11367,23 +11412,23 @@
  },
  "Your maps": {
   "where": [
-   "p4_plan.js:687"
+   "p4_plan.js:700"
   ]
  },
  "Your match is live ({where}): open Live": {
   "where": [
-   "p5_nav.js:77"
+   "p5_nav.js:85"
   ]
  },
  "Your match is live: open Live": {
   "where": [
-   "p5_nav.js:77"
+   "p5_nav.js:85"
   ]
  },
  "Your matches": {
   "where": [
-   "p4_plan.js:518",
-   "p5_nav.js:116"
+   "p4_plan.js:531",
+   "p5_nav.js:124"
   ]
  },
  "Your matches grow the reference base, and the usage stats show what needs fixing. You can turn either one off now, or any time in Settings.": {
@@ -11418,7 +11463,7 @@
  },
  "Your own Steam API key": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "Your own numbers (Routine tab, context) tell you from which game you start dropping.": {
@@ -11456,7 +11501,7 @@
  },
  "Your profile": {
   "where": [
-   "p5_nav.js:86",
+   "p5_nav.js:94",
    "p7b_profile.js:30"
   ]
  },
@@ -11513,7 +11558,7 @@
  },
  "Your system's": {
   "where": [
-   "p4_plan.js:562"
+   "p4_plan.js:575"
   ]
  },
  "Your team agreed: what you hear is recorded with your microphone from the start of the match. Click to cancel.": {
@@ -11758,12 +11803,12 @@
  },
  "a kill, or get traded (no kill: no point)": {
   "where": [
-   "wily/training/replay.py:415"
+   "wily/training/replay.py:417"
   ]
  },
  "a match is going on": {
   "where": [
-   "p4_plan.js:346"
+   "p4_plan.js:359"
   ]
  },
  "a plant on site {site} that wins more than the usual ones": {
@@ -11773,12 +11818,12 @@
  },
  "a player's copy only": {
   "where": [
-   "wily/app/serve.py:943"
+   "wily/app/serve.py:982"
   ]
  },
  "a real rush gets there at {t}: up before it": {
   "where": [
-   "wily/training/train.py:2671"
+   "wily/training/train.py:2695"
   ]
  },
  "a real rush gets to the blue ring at {t}: your grenade must be up before · it comes at GO": {
@@ -11788,8 +11833,8 @@
  },
  "a recording or a transcription": {
   "where": [
-   "p4_plan.js:347",
-   "wily/app/serve.py:1246"
+   "p4_plan.js:360",
+   "wily/app/serve.py:1288"
   ]
  },
  "a session is running: !stop first": {
@@ -11846,7 +11891,7 @@
  },
  "add your history code": {
   "where": [
-   "p4_plan.js:519"
+   "p4_plan.js:532"
   ]
  },
  "after 0:45": {
@@ -12015,7 +12060,7 @@
  },
  "all set": {
   "where": [
-   "p4_plan.js:571"
+   "p4_plan.js:584"
   ]
  },
  "all your matches": {
@@ -12046,12 +12091,12 @@
  },
  "almost silent": {
   "where": [
-   "p4_plan.js:546"
+   "p4_plan.js:559"
   ]
  },
  "almost silent.": {
   "where": [
-   "p4_plan.js:480"
+   "p4_plan.js:493"
   ]
  },
  "alone": {
@@ -12087,12 +12132,12 @@
  },
  "already thrown": {
   "where": [
-   "p4_plan.js:763"
+   "p4_plan.js:776"
   ]
  },
  "an analysis is running": {
   "where": [
-   "wily/app/serve.py:1242"
+   "wily/app/serve.py:1281"
   ]
  },
  "anchor": {
@@ -12123,7 +12168,7 @@
  },
  "anti-rush": {
   "where": [
-   "p4_plan.js:747",
+   "p4_plan.js:760",
    "p6b_live.js:324",
    "p6e_dirs.js:219"
   ]
@@ -12135,8 +12180,8 @@
  },
  "around {t}": {
   "where": [
-   "p4_plan.js:747",
-   "p4_plan.js:764",
+   "p4_plan.js:760",
+   "p4_plan.js:777",
    "p6_ingame.js:227",
    "p6_ingame.js:266",
    "p6_ingame.js:340",
@@ -12196,7 +12241,7 @@
  },
  "available": {
   "where": [
-   "p4_plan.js:272"
+   "p4_plan.js:274"
   ]
  },
  "avoid": {
@@ -12222,7 +12267,7 @@
  },
  "back to mine": {
   "where": [
-   "p5_nav.js:90"
+   "p5_nav.js:98"
   ]
  },
  "barely plays the AWP": {
@@ -12249,12 +12294,12 @@
   "where": [
    "p3_core.js:348",
    "p4_plan.js:50",
-   "p4_plan.js:273"
+   "p4_plan.js:275"
   ]
  },
  "base {b} ({n} matches)": {
   "where": [
-   "p4_plan.js:273"
+   "p4_plan.js:275"
   ]
  },
  "base {b}, pros {p}": {
@@ -12367,7 +12412,7 @@
  },
  "blocks the lane": {
   "where": [
-   "p4_plan.js:747"
+   "p4_plan.js:760"
   ]
  },
  "blocks {zone} (thrown in {n} rounds out of 100)": {
@@ -12377,7 +12422,7 @@
  },
  "bomb": {
   "where": [
-   "p4_plan.js:532"
+   "p4_plan.js:545"
   ]
  },
  "bomb down at {t}": {
@@ -12402,7 +12447,7 @@
  },
  "build {b}": {
   "where": [
-   "p4_plan.js:273"
+   "p4_plan.js:275"
   ]
  },
  "bullets 9+ hitting (rifle)": {
@@ -12488,6 +12533,11 @@
    "p6_ingame.js:350"
   ]
  },
+ "check your PC's date and time: the secure connection to Wily's website was refused": {
+  "where": [
+   "wily/app/updater.py:556"
+  ]
+ },
  "check {zones}": {
   "where": [
    "p6d_econ.js:244"
@@ -12505,22 +12555,22 @@
  },
  "checked just now: nothing new": {
   "where": [
-   "p4_plan.js:339"
+   "p4_plan.js:352"
   ]
  },
  "checked just now: {n} report(s) here": {
   "where": [
-   "p4_plan.js:432"
+   "p4_plan.js:445"
   ]
  },
  "checked just now: {n} report(s) over {d} day(s)": {
   "where": [
-   "p4_plan.js:462"
+   "p4_plan.js:475"
   ]
  },
  "checked {date}": {
   "where": [
-   "p4_plan.js:273"
+   "p4_plan.js:275"
   ]
  },
  "checkpoint {i}/{n}": {
@@ -12535,7 +12585,7 @@
  },
  "clear them": {
   "where": [
-   "p4_plan.js:551"
+   "p4_plan.js:564"
   ]
  },
  "clear {n}": {
@@ -12746,7 +12796,7 @@
  },
  "damage": {
   "where": [
-   "p4_plan.js:747"
+   "p4_plan.js:760"
   ]
  },
  "damage per round": {
@@ -12767,7 +12817,7 @@
   "where": [
    "p3_core.js:389",
    "p4_plan.js:217",
-   "wily/training/train.py:3040"
+   "wily/training/train.py:3064"
   ]
  },
  "deaths alone in a retake": {
@@ -12858,7 +12908,7 @@
  },
  "defuse it": {
   "where": [
-   "wily/training/replay.py:531",
+   "wily/training/replay.py:533",
    "cs/Session.cs:1898"
   ]
  },
@@ -12896,7 +12946,7 @@
  },
  "done": {
   "where": [
-   "p4_plan.js:546"
+   "p4_plan.js:559"
   ]
  },
  "down blinded: +{p}": {
@@ -12995,7 +13045,7 @@
  },
  "duels: they shoot back once they've seen you a player's reaction time · you respawn": {
   "where": [
-   "wily/training/train.py:378"
+   "wily/training/train.py:379"
   ]
  },
  "duo": {
@@ -13124,7 +13174,7 @@
  },
  "executes": {
   "where": [
-   "wily/training/train.py:2855"
+   "wily/training/train.py:2879"
   ],
   "static": true
  },
@@ -13141,16 +13191,16 @@
  },
  "extra player {n}": {
   "where": [
-   "p4_plan.js:753"
+   "p4_plan.js:766"
   ]
  },
  "failed: {error}": {
   "where": [
-   "p4_plan.js:321",
-   "p4_plan.js:331",
-   "p4_plan.js:337",
-   "p4_plan.js:369",
-   "p4_plan.js:432"
+   "p4_plan.js:334",
+   "p4_plan.js:344",
+   "p4_plan.js:350",
+   "p4_plan.js:382",
+   "p4_plan.js:445"
   ]
  },
  "fake": {
@@ -13240,7 +13290,7 @@
  },
  "first death": {
   "where": [
-   "wily/training/train.py:3042"
+   "wily/training/train.py:3066"
   ]
  },
  "first duel of the round": {
@@ -13258,7 +13308,7 @@
   "where": [
    "p3_core.js:50",
    "p3_core.js:141",
-   "p4_plan.js:747",
+   "p4_plan.js:760",
    "p6_ingame.js:258",
    "p6c_visual.js:6"
   ]
@@ -13297,7 +13347,7 @@
  },
  "follow the gold line: {route} · the angles CTs hold there, at their real timings": {
   "where": [
-   "wily/training/train.py:1305"
+   "wily/training/train.py:1318"
   ]
  },
  "force buy": {
@@ -13381,12 +13431,12 @@
  },
  "from {zone}, a spot the base throws it from": {
   "where": [
-   "wily/training/train.py:2642"
+   "wily/training/train.py:2666"
   ]
  },
  "from {zone}, your spot": {
   "where": [
-   "wily/training/train.py:2644"
+   "wily/training/train.py:2668"
   ]
  },
  "full buy": {
@@ -13399,7 +13449,7 @@
  },
  "game detection off": {
   "where": [
-   "p4_plan.js:507"
+   "p4_plan.js:520"
   ]
  },
  "games": {
@@ -13589,7 +13639,7 @@
  },
  "hits": {
   "where": [
-   "wily/training/train.py:2855"
+   "wily/training/train.py:2879"
   ],
   "static": true
  },
@@ -13732,7 +13782,7 @@
  "in progress": {
   "where": [
    "p4_plan.js:144",
-   "p4_plan.js:545"
+   "p4_plan.js:558"
   ]
  },
  "in the air…": {
@@ -13830,7 +13880,7 @@
  },
  "it hears you.": {
   "where": [
-   "p4_plan.js:480"
+   "p4_plan.js:493"
   ]
  },
  "it hurts": {
@@ -13935,7 +13985,7 @@
  },
  "keep it ticking": {
   "where": [
-   "wily/training/replay.py:531",
+   "wily/training/replay.py:533",
    "cs/Session.cs:1898"
   ]
  },
@@ -14062,27 +14112,27 @@
  },
  "last pull {date}": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "last sync {date}": {
   "where": [
-   "p4_plan.js:519"
+   "p4_plan.js:532"
   ]
  },
  "last try failed: {error}": {
   "where": [
-   "p4_plan.js:309"
+   "p4_plan.js:322"
   ]
  },
  "last {date}": {
   "where": [
-   "p4_plan.js:309"
+   "p4_plan.js:322"
   ]
  },
  "last {n} days": {
   "where": [
-   "p4_plan.js:453"
+   "p4_plan.js:466"
   ]
  },
  "late": {
@@ -14108,7 +14158,7 @@
  },
  "launch option missing": {
   "where": [
-   "p4_plan.js:507"
+   "p4_plan.js:520"
   ]
  },
  "leaves the opening to others": {
@@ -14163,7 +14213,7 @@
  },
  "level now": {
   "where": [
-   "p4_plan.js:479"
+   "p4_plan.js:492"
   ]
  },
  "level {name}": {
@@ -14218,7 +14268,7 @@
  },
  "lurk": {
   "where": [
-   "p4_plan.js:737"
+   "p4_plan.js:750"
   ]
  },
  "lurk rounds where you die": {
@@ -14253,13 +14303,13 @@
  },
  "map control": {
   "where": [
-   "p4_plan.js:552",
+   "p4_plan.js:565",
    "wily/live/commands.py:233"
   ]
  },
  "map {i}/{n}": {
   "where": [
-   "p4_plan.js:351"
+   "p4_plan.js:364"
   ]
  },
  "marked as unclear": {
@@ -14329,7 +14379,7 @@
  },
  "mid": {
   "where": [
-   "p4_plan.js:552",
+   "p4_plan.js:565",
    "p6_ingame.js:140",
    "p6_ingame.js:149",
    "p6c_visual.js:134",
@@ -14396,7 +14446,7 @@
  },
  "needs your own matches on this map": {
   "where": [
-   "wily/training/train.py:3289"
+   "wily/training/train.py:3313"
   ]
  },
  "neutral": {
@@ -14407,7 +14457,7 @@
  "never": {
   "where": [
    "p3_core.js:281",
-   "p4_plan.js:519"
+   "p4_plan.js:532"
   ]
  },
  "new": {
@@ -14440,7 +14490,7 @@
  },
  "no bombsite on this map": {
   "where": [
-   "wily/training/train.py:3287"
+   "wily/training/train.py:3311"
   ]
  },
  "no clear difference for you. Repositioning still keeps you unpredictable; only re-peek with a teammate ready to trade.": {
@@ -14471,7 +14521,7 @@
  },
  "no demo inside, or 7-Zip could not open it": {
   "where": [
-   "p4_plan.js:354"
+   "p4_plan.js:367"
   ]
  },
  "no dry peek before {t}": {
@@ -14517,7 +14567,7 @@
  },
  "no kit (10 s to defuse), {s} s left, {n} to kill first: lost in advance": {
   "where": [
-   "wily/training/replay.py:463"
+   "wily/training/replay.py:465"
   ]
  },
  "no mark: as in a match": {
@@ -14527,7 +14577,7 @@
  },
  "no pool map with data yet": {
   "where": [
-   "p4_plan.js:687"
+   "p4_plan.js:700"
   ]
  },
  "no round here": {
@@ -14583,12 +14633,12 @@
  },
  "no sound at all": {
   "where": [
-   "p4_plan.js:546"
+   "p4_plan.js:559"
   ]
  },
  "no sound at all.": {
   "where": [
-   "p4_plan.js:480"
+   "p4_plan.js:493"
   ]
  },
  "no standard throw right now: {what}": {
@@ -14646,9 +14696,9 @@
  },
  "none found on this map yet": {
   "where": [
-   "wily/training/train.py:3291",
-   "wily/training/train.py:3293",
-   "wily/training/train.py:3298"
+   "wily/training/train.py:3315",
+   "wily/training/train.py:3317",
+   "wily/training/train.py:3322"
   ]
  },
  "none on this map yet": {
@@ -14683,7 +14733,7 @@
  },
  "not a match id or share code": {
   "where": [
-   "wily/app/serve.py:512"
+   "wily/app/serve.py:550"
   ]
  },
  "not blinded from here: it pops out of their sight": {
@@ -14698,7 +14748,12 @@
  },
  "not enough force-buy rounds yet (8 needed)": {
   "where": [
-   "p4_plan.js:703"
+   "p4_plan.js:716"
+  ]
+ },
+ "not enough room on this disk: the update needs {need} MB, {free} MB are free": {
+  "where": [
+   "wily/app/updater.py:227"
   ]
  },
  "not enough rounds": {
@@ -14715,7 +14770,7 @@
  "not in the base yet": {
   "where": [
    "p3_core.js:165",
-   "wily/training/train.py:2812"
+   "wily/training/train.py:2836"
   ]
  },
  "not paused": {
@@ -14725,22 +14780,22 @@
  },
  "not planted yet (in the match: {site}, {s} s after this starts)": {
   "where": [
-   "wily/training/replay.py:526"
+   "wily/training/replay.py:528"
   ]
  },
  "not planted yet: in the match they plant {site} {s} s in": {
   "where": [
-   "wily/training/replay.py:535"
+   "wily/training/replay.py:537"
   ]
  },
  "not planted: no plant in this round": {
   "where": [
-   "wily/training/replay.py:519"
+   "wily/training/replay.py:521"
   ]
  },
  "not traded": {
   "where": [
-   "wily/training/train.py:3042"
+   "wily/training/train.py:3066"
   ]
  },
  "nothing kept yet: !keep after each good throw, then !setup and a name": {
@@ -14763,8 +14818,8 @@
   "where": [
    "p4b_prepare.js:103",
    "p4b_prepare.js:148",
-   "wily/training/train.py:3143",
-   "wily/training/train.py:3244"
+   "wily/training/train.py:3167",
+   "wily/training/train.py:3268"
   ]
  },
  "nothing to do": {
@@ -14866,8 +14921,8 @@
  },
  "off": {
   "where": [
-   "p4_plan.js:308",
-   "p4_plan.js:440",
+   "p4_plan.js:321",
+   "p4_plan.js:453",
    "p6c_visual.js:260"
   ]
  },
@@ -14878,7 +14933,7 @@
  },
  "off · optional": {
   "where": [
-   "p4_plan.js:534"
+   "p4_plan.js:547"
   ]
  },
  "often avenges teammates": {
@@ -14890,13 +14945,13 @@
  "on": {
   "where": [
    "p3_core.js:274",
-   "p4_plan.js:308",
-   "p4_plan.js:440"
+   "p4_plan.js:321",
+   "p4_plan.js:453"
   ]
  },
  "on CT, the site you play; once the bomb is down, the site it was planted on": {
   "where": [
-   "p4_plan.js:557"
+   "p4_plan.js:570"
   ]
  },
  "on CT: where the Ts go this half, rushes included, and when to throw your utility;": {
@@ -14911,7 +14966,7 @@
  },
  "on a teammate's head: {n}× in my base, {k} kills from up there for {d} deaths · they stand still where those players stood": {
   "where": [
-   "wily/training/train.py:2988"
+   "wily/training/train.py:3012"
   ]
  },
  "on site {a}-{b}": {
@@ -14930,7 +14985,7 @@
  },
  "on the aim map: no real duels of this map yet": {
   "where": [
-   "wily/training/train.py:3317"
+   "wily/training/train.py:3341"
   ]
  },
  "on the site at {t}": {
@@ -14990,12 +15045,12 @@
  },
  "onto {zone}, where they come at you from your spot": {
   "where": [
-   "wily/training/train.py:2644"
+   "wily/training/train.py:2668"
   ]
  },
  "onto {zone}, where they come from": {
   "where": [
-   "wily/training/train.py:2642"
+   "wily/training/train.py:2666"
   ]
  },
  "opening": {
@@ -15027,7 +15082,7 @@
  },
  "optional": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "or": {
@@ -15113,7 +15168,7 @@
  },
  "pistol: still targets, head only · they don't shoot": {
   "where": [
-   "wily/training/train.py:380"
+   "wily/training/train.py:381"
   ]
  },
  "pistols": {
@@ -15138,7 +15193,7 @@
  },
  "planted at {site} · {s} s left": {
   "where": [
-   "wily/training/replay.py:531"
+   "wily/training/replay.py:533"
   ]
  },
  "play it more": {
@@ -15198,7 +15253,7 @@
  },
  "plays": {
   "where": [
-   "p4_plan.js:695"
+   "p4_plan.js:708"
   ]
  },
  "plays as a team (deaths traded)": {
@@ -15269,7 +15324,7 @@
  },
  "practice": {
   "where": [
-   "p4_plan.js:545"
+   "p4_plan.js:558"
   ]
  },
  "practiced in training": {
@@ -15294,7 +15349,7 @@
  },
  "priority: {why} lately": {
   "where": [
-   "wily/training/train.py:3205"
+   "wily/training/train.py:3229"
   ]
  },
  "profile not found": {
@@ -15324,12 +15379,12 @@
  },
  "pulled {n} match(es): {a} joined, {b} already there, {c} refused": {
   "where": [
-   "p4_plan.js:339"
+   "p4_plan.js:352"
   ]
  },
  "pulled {n} match(es): {a} joined, {b} already there, {c} refused, {h} held": {
   "where": [
-   "p4_plan.js:339"
+   "p4_plan.js:352"
   ]
  },
  "quiet at your spot": {
@@ -15344,7 +15399,7 @@
  },
  "random teammates": {
   "where": [
-   "p4_plan.js:683"
+   "p4_plan.js:696"
   ]
  },
  "rarely dies isolated": {
@@ -15399,7 +15454,7 @@
  },
  "ready: CS2 sends its data once started": {
   "where": [
-   "p4_plan.js:507"
+   "p4_plan.js:520"
   ]
  },
  "real duels: hold an angle, peek, one spray for two": {
@@ -15414,7 +15469,7 @@
  },
  "records your matches · {device}": {
   "where": [
-   "p4_plan.js:534"
+   "p4_plan.js:547"
   ]
  },
  "reference {s} s": {
@@ -15439,8 +15494,8 @@
  },
  "request from another site refused": {
   "where": [
-   "wily/app/serve.py:347",
-   "wily/app/serve.py:674"
+   "wily/app/serve.py:378",
+   "wily/app/serve.py:713"
   ]
  },
  "rescue": {
@@ -15533,7 +15588,7 @@
  },
  "round {n}": {
   "where": [
-   "p5_nav.js:76"
+   "p5_nav.js:84"
   ]
  },
  "rounds": {
@@ -15611,7 +15666,7 @@
  },
  "rush": {
   "where": [
-   "p4_plan.js:552",
+   "p4_plan.js:565",
    "p6_ingame.js:54",
    "p6_ingame.js:442",
    "p6_ingame.js:481",
@@ -15637,14 +15692,14 @@
  },
  "rush {p}%": {
   "where": [
-   "p4_plan.js:726",
-   "p4_plan.js:751",
+   "p4_plan.js:739",
+   "p4_plan.js:764",
    "p6_ingame.js:169"
   ]
  },
  "rushes": {
   "where": [
-   "wily/training/train.py:2855"
+   "wily/training/train.py:2879"
   ],
   "static": true
  },
@@ -15655,17 +15710,17 @@
  },
  "saved": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "saved · paste a new key to replace it": {
   "where": [
-   "p4_plan.js:524"
+   "p4_plan.js:537"
   ]
  },
  "saved · paste a new one": {
   "where": [
-   "p4_plan.js:521"
+   "p4_plan.js:534"
   ]
  },
  "second / trade": {
@@ -15696,7 +15751,7 @@
  },
  "sent {n} times": {
   "where": [
-   "p4_plan.js:421"
+   "p4_plan.js:434"
   ],
   "one": "sent {n} time"
  },
@@ -15707,7 +15762,7 @@
  },
  "setup": {
   "where": [
-   "p4_plan.js:695"
+   "p4_plan.js:708"
   ]
  },
  "share of kills after 0:55": {
@@ -15735,17 +15790,17 @@
  },
  "sign in on Steam's website": {
   "where": [
-   "p5_nav.js:110"
+   "p5_nav.js:118"
   ]
  },
  "sign in with Steam": {
   "where": [
-   "p4_plan.js:498"
+   "p4_plan.js:511"
   ]
  },
  "since {date}": {
   "where": [
-   "p4_plan.js:542"
+   "p4_plan.js:555"
   ]
  },
  "site attack": {
@@ -15771,7 +15826,7 @@
  },
  "site taken around {t}": {
   "where": [
-   "p4_plan.js:761"
+   "p4_plan.js:774"
   ]
  },
  "site takes and defenses: each grenade, then all of them together": {
@@ -15796,7 +15851,7 @@
  },
  "slow": {
   "where": [
-   "p4_plan.js:552",
+   "p4_plan.js:565",
    "p6e_dirs.js:175",
    "p6e_dirs.js:177",
    "p6e_dirs.js:219",
@@ -15925,12 +15980,12 @@
  },
  "still running: the result will show here when you open Settings again": {
   "where": [
-   "p4_plan.js:336"
+   "p4_plan.js:349"
   ]
  },
  "still targets across the map: flick to the head, one bullet · they don't shoot": {
   "where": [
-   "wily/training/train.py:374"
+   "wily/training/train.py:375"
   ]
  },
  "stop playing it alone": {
@@ -15950,7 +16005,7 @@
  },
  "strafing targets: stop, then shoot (counter-strafe) · they don't shoot": {
   "where": [
-   "wily/training/train.py:376"
+   "wily/training/train.py:377"
   ]
  },
  "straight {site}: {p}%": {
@@ -15991,7 +16046,7 @@
  },
  "suggested IGL": {
   "where": [
-   "p4_plan.js:680"
+   "p4_plan.js:693"
   ]
  },
  "suggested: {level}": {
@@ -16079,7 +16134,7 @@
  },
  "teams not in the demo": {
   "where": [
-   "p4_plan.js:352"
+   "p4_plan.js:365"
   ]
  },
  "test": {
@@ -16090,7 +16145,7 @@
  "the API key": {
   "where": [
    "p3_core.js:286",
-   "p4_plan.js:599"
+   "p4_plan.js:612"
   ]
  },
  "the CTs' ways toward the hostages (numpad 1-2-3: the one you play against, left to right from their spawn; the time: when they get to its end), filled: the spots the Ts kill CTs from in the first minute; 7 / 9 = 1st / 2nd hostage taken": {
@@ -16126,12 +16181,12 @@
  },
  "the app is analyzing": {
   "where": [
-   "p4_plan.js:346"
+   "p4_plan.js:359"
   ]
  },
  "the app is updating its references": {
   "where": [
-   "p4_plan.js:347"
+   "p4_plan.js:360"
   ]
  },
  "the base": {
@@ -16192,12 +16247,17 @@
  },
  "the coach's PC only": {
   "where": [
-   "wily/app/serve.py:627",
-   "wily/app/serve.py:686",
-   "wily/app/serve.py:868",
-   "wily/app/serve.py:890",
-   "wily/app/serve.py:904",
-   "wily/app/serve.py:925"
+   "wily/app/serve.py:665",
+   "wily/app/serve.py:725",
+   "wily/app/serve.py:907",
+   "wily/app/serve.py:929",
+   "wily/app/serve.py:943",
+   "wily/app/serve.py:964"
+  ]
+ },
+ "the connection was cut at {got} MB of {size} MB: the next try goes on from there": {
+  "where": [
+   "wily/app/updater.py:254"
   ]
  },
  "the corner": {
@@ -16213,13 +16273,13 @@
  },
  "the grey positions on each map": {
   "where": [
-   "p4_plan.js:683"
+   "p4_plan.js:696"
   ]
  },
  "the history code": {
   "where": [
    "p3_core.js:286",
-   "p4_plan.js:599"
+   "p4_plan.js:612"
   ]
  },
  "the last 30 days": {
@@ -16285,7 +16345,7 @@
  },
  "the references are being updated": {
   "where": [
-   "wily/app/serve.py:1251"
+   "wily/app/serve.py:1293"
   ]
  },
  "the same site after 2 takes in a row or more": {
@@ -16318,6 +16378,11 @@
   ],
   "static": true
  },
+ "the secure connection to Wily's website was refused: an antivirus or a proxy may be filtering it": {
+  "where": [
+   "wily/app/updater.py:557"
+  ]
+ },
  "the short": {
   "where": [
    "wily/training/execs.py:276"
@@ -16345,6 +16410,11 @@
  "the spot that puts you up high": {
   "where": [
    "wily/training/momentum.py:740"
+  ]
+ },
+ "the training server is being installed": {
+  "where": [
+   "wily/app/serve.py:1284"
   ]
  },
  "the wallbangs and boosts that kill there": {
@@ -16417,7 +16487,7 @@
  },
  "they don't move, they don't shoot": {
   "where": [
-   "wily/training/train.py:1307"
+   "wily/training/train.py:1320"
   ]
  },
  "they fake": {
@@ -16489,7 +16559,7 @@
  },
  "thick arrow = main lane, thin = second lane, dashed = the lurker's. Squares: the grenades (S smoke, F flash, M molotov).": {
   "where": [
-   "p4_plan.js:759"
+   "p4_plan.js:772"
   ]
  },
  "this month": {
@@ -16511,7 +16581,7 @@
  },
  "through the wall with the {weapon}: {n} kills from here in my base, {p}% through the wall · they stand still behind it, they don't shoot · a few bullets where they stand": {
   "where": [
-   "wily/training/train.py:2951"
+   "wily/training/train.py:2975"
   ]
  },
  "throw {i}": {
@@ -16588,12 +16658,12 @@
  },
  "to learn": {
   "where": [
-   "p4_plan.js:763"
+   "p4_plan.js:776"
   ]
  },
  "to work on: {maps}": {
   "where": [
-   "p4_plan.js:687"
+   "p4_plan.js:700"
   ]
  },
  "too few games": {
@@ -16660,7 +16730,7 @@
  },
  "training server error": {
   "where": [
-   "wily/app/serve.py:834"
+   "wily/app/serve.py:873"
   ]
  },
  "transfer": {
@@ -16691,7 +16761,7 @@
  },
  "unavailable on this PC": {
   "where": [
-   "p4_plan.js:534"
+   "p4_plan.js:547"
   ]
  },
  "under 12 h": {
@@ -16713,7 +16783,7 @@
  },
  "used in {p}% of the attacks": {
   "where": [
-   "p4_plan.js:730"
+   "p4_plan.js:743"
   ]
  },
  "used in {p}% of the {site} attacks": {
@@ -16939,7 +17009,7 @@
  },
  "where you go (T) or where you play (CT)": {
   "where": [
-   "p4_plan.js:555"
+   "p4_plan.js:568"
   ]
  },
  "where you lose rounds lately": {
@@ -16969,17 +17039,17 @@
  },
  "win the round (a kill at least)": {
   "where": [
-   "wily/training/replay.py:415"
+   "wily/training/replay.py:417"
   ]
  },
  "win the round: defuse it": {
   "where": [
-   "wily/training/replay.py:417"
+   "wily/training/replay.py:419"
   ]
  },
  "win the round: the bomb blows up, or they all die": {
   "where": [
-   "wily/training/replay.py:417"
+   "wily/training/replay.py:419"
   ]
  },
  "wins": {
@@ -17022,17 +17092,17 @@
  },
  "you died here {n}×": {
   "where": [
-   "wily/training/train.py:314"
+   "wily/training/train.py:315"
   ]
  },
  "you died to {who} ({weapon})": {
   "where": [
-   "wily/training/train.py:3041"
+   "wily/training/train.py:3065"
   ]
  },
  "you have the bomb: in the match you planted {site} {s} s in": {
   "where": [
-   "wily/training/replay.py:534"
+   "wily/training/replay.py:536"
   ]
  },
  "you jumped: this one is thrown with your feet on the ground": {
@@ -17042,12 +17112,12 @@
  },
  "you lost it": {
   "where": [
-   "wily/training/train.py:3041"
+   "wily/training/train.py:3065"
   ]
  },
  "you master most of your lineups": {
   "where": [
-   "wily/training/train.py:3437"
+   "wily/training/train.py:3463"
   ]
  },
  "you mostly play standing still": {
@@ -17067,7 +17137,7 @@
  },
  "you played a match less than two hours ago": {
   "where": [
-   "wily/training/train.py:3432"
+   "wily/training/train.py:3458"
   ]
  },
  "you played in a group more often than usual": {
@@ -17143,6 +17213,11 @@
   ],
   "one": "you: {n} round won out of {m}"
  },
+ "your antivirus seems to have taken a file of this update: allow Wily's folder in it, then try again": {
+  "where": [
+   "wily/app/updater.py:309"
+  ]
+ },
  "your buy: {type}": {
   "where": [
    "p6_ingame.js:100"
@@ -17201,12 +17276,12 @@
  },
  "your last level": {
   "where": [
-   "wily/training/train.py:3419"
+   "wily/training/train.py:3445"
   ]
  },
  "your last recording heard nothing: test the microphone": {
   "where": [
-   "p4_plan.js:534"
+   "p4_plan.js:547"
   ]
  },
  "your last session ({n} games, on {date})": {
@@ -17292,7 +17367,7 @@
  },
  "your tempo (T) or what the Ts do (CT)": {
   "where": [
-   "p4_plan.js:556"
+   "p4_plan.js:569"
   ]
  },
  "your utility for the likely site: from the white dot to its icon": {
@@ -17332,7 +17407,7 @@
  },
  "yours": {
   "where": [
-   "p4_plan.js:747",
+   "p4_plan.js:760",
    "p4b_prepare.js:150"
   ]
  },
@@ -17385,7 +17460,7 @@
  },
  "{a} avenges {b} {n}×": {
   "where": [
-   "p4_plan.js:706"
+   "p4_plan.js:719"
   ]
  },
  "{a} deaths traded out of {b}.": {
@@ -17400,7 +17475,7 @@
  },
  "{a} joined the base · {b} already there · {c} refused": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "{a} of your matches · {b} demos of {map} in the base": {
@@ -17525,12 +17600,12 @@
  },
  "{file}: already in the pro base": {
   "where": [
-   "p4_plan.js:353"
+   "p4_plan.js:366"
   ]
  },
  "{file}: not added ({why})": {
   "where": [
-   "p4_plan.js:354"
+   "p4_plan.js:367"
   ]
  },
  "{games}, against your {n} matches before": {
@@ -17648,7 +17723,7 @@
  },
  "{name} is already waiting to be analyzed.": {
   "where": [
-   "wily/app/serve.py:645"
+   "wily/app/serve.py:683"
   ]
  },
  "{name} is analyzed.": {
@@ -17670,12 +17745,12 @@
  "{n} MB": {
   "where": [
    "p4_plan.js:266",
-   "p4_plan.js:357"
+   "p4_plan.js:370"
   ]
  },
  "{n} Steam friends known (used to detect your group).": {
   "where": [
-   "p4_plan.js:527"
+   "p4_plan.js:540"
   ],
   "one": "{n} Steam friend known (used to detect your group)."
  },
@@ -17687,7 +17762,7 @@
  },
  "{n} base rotations": {
   "where": [
-   "p4_plan.js:757"
+   "p4_plan.js:770"
   ]
  },
  "{n} blinded": {
@@ -17731,7 +17806,7 @@
  },
  "{n} damage per round": {
   "where": [
-   "p4_plan.js:703",
+   "p4_plan.js:716",
    "wily/coaching/advice.py:198"
   ]
  },
@@ -17820,7 +17895,7 @@
  },
  "{n} enemies, one by one, where they were when you fought here": {
   "where": [
-   "wily/training/train.py:314"
+   "wily/training/train.py:315"
   ]
  },
  "{n} executes": {
@@ -17831,7 +17906,7 @@
  },
  "{n} extra players": {
   "where": [
-   "p4_plan.js:677"
+   "p4_plan.js:690"
   ],
   "one": "{n} extra player"
  },
@@ -17843,7 +17918,7 @@
  },
  "{n} files waiting": {
   "where": [
-   "p4_plan.js:355"
+   "p4_plan.js:368"
   ],
   "one": "{n} file waiting"
  },
@@ -17932,7 +18007,7 @@
  },
  "{n} held": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "{n} in Premier": {
@@ -18006,7 +18081,7 @@
  },
  "{n} maps in the pro base": {
   "where": [
-   "p4_plan.js:355"
+   "p4_plan.js:368"
   ],
   "one": "{n} map in the pro base"
  },
@@ -18022,7 +18097,7 @@
  },
  "{n} matches": {
   "where": [
-   "p4_plan.js:271",
+   "p4_plan.js:273",
    "p4b_prepare.js:51",
    "p8_tail.js:97",
    "wily/coaching/coach_notes.py:263"
@@ -18037,25 +18112,25 @@
  },
  "{n} matches known": {
   "where": [
-   "p4_plan.js:519"
+   "p4_plan.js:532"
   ],
   "one": "{n} match known"
  },
  "{n} matches shared": {
   "where": [
-   "p4_plan.js:309"
+   "p4_plan.js:322"
   ],
   "one": "{n} match shared"
  },
  "{n} matches together": {
   "where": [
-   "p4_plan.js:651"
+   "p4_plan.js:664"
   ],
   "one": "{n} match together"
  },
  "{n} matches with at least 2 members on the same team.": {
   "where": [
-   "p4_plan.js:707"
+   "p4_plan.js:720"
   ],
   "one": "{n} match with at least 2 members on the same team."
  },
@@ -18068,7 +18143,7 @@
  "{n} min": {
   "where": [
    "p4_plan.js:222",
-   "p4_plan.js:545",
+   "p4_plan.js:558",
    "p4b_prepare.js:98",
    "p4b_prepare.js:108",
    "p4b_prepare.js:117",
@@ -18135,17 +18210,17 @@
  },
  "{n} of your last {m} recordings heard nothing.": {
   "where": [
-   "p4_plan.js:541"
+   "p4_plan.js:554"
   ]
  },
  "{n} open": {
   "where": [
-   "p4_plan.js:424"
+   "p4_plan.js:437"
   ]
  },
  "{n} pending (Steam open, CS2 closed)": {
   "where": [
-   "p4_plan.js:519"
+   "p4_plan.js:532"
   ]
  },
  "{n} phrases, {t} of speech": {
@@ -18187,7 +18262,7 @@
  },
  "{n} players on {site}, the most attacked site.": {
   "where": [
-   "p4_plan.js:752"
+   "p4_plan.js:765"
   ]
  },
  "{n} pro players analyzed on their recent match demos (HLTV)": {
@@ -18197,7 +18272,7 @@
  },
  "{n} pro rotations": {
   "where": [
-   "p4_plan.js:757"
+   "p4_plan.js:770"
   ]
  },
  "{n} pro throws": {
@@ -18331,7 +18406,7 @@
  },
  "{n} steps left": {
   "where": [
-   "p4_plan.js:571"
+   "p4_plan.js:584"
   ],
   "one": "{n} step left"
  },
@@ -18356,14 +18431,14 @@
  "{n} throws in the base": {
   "where": [
    "p3_core.js:165",
-   "p4_plan.js:764"
+   "p4_plan.js:777"
   ],
   "one": "{n} throw in the base"
  },
  "{n} throws in the base, {p} by pros": {
   "where": [
    "p3_core.js:165",
-   "wily/training/train.py:2812"
+   "wily/training/train.py:2836"
   ],
   "one": "{n} throw in the base, {p} by pros"
  },
@@ -18396,17 +18471,17 @@
  },
  "{n} waiting": {
   "where": [
-   "p4_plan.js:309"
+   "p4_plan.js:322"
   ]
  },
  "{n} waiting here": {
   "where": [
-   "p4_plan.js:305"
+   "p4_plan.js:318"
   ]
  },
  "{n} wins this season.": {
   "where": [
-   "wily/app/pipeline.py:929"
+   "wily/app/pipeline.py:931"
   ]
  },
  "{n} with a demo": {
@@ -18422,7 +18497,7 @@
  },
  "{n} you rarely check in your matches": {
   "where": [
-   "wily/training/train.py:1306"
+   "wily/training/train.py:1319"
   ]
  },
  "{n} zones with fewer than 6 duels of yours (too few to judge)": {
@@ -18444,7 +18519,7 @@
  },
  "{pd} player-day(s) over {d} day(s) · Live during a match: {lu} player-day(s), {lm} min · days with page errors: {er} ({e} errors) · versions: {v} · screens: {s}": {
   "where": [
-   "p4_plan.js:454"
+   "p4_plan.js:467"
   ]
  },
  "{period} ({n} games)": {
@@ -18465,12 +18540,12 @@
  },
  "{p} % of your last drills ✔: one level down": {
   "where": [
-   "wily/training/train.py:3423"
+   "wily/training/train.py:3449"
   ]
  },
  "{p} % of your last drills ✔: one level up": {
   "where": [
-   "wily/training/train.py:3421"
+   "wily/training/train.py:3447"
   ]
  },
  "{p} pro players analyzed on {m} maps of recent matches (HLTV demos). Similarity = average closeness over 15 style stats. Watch their demos or POVs to see your role played at the highest level.": {
@@ -18491,14 +18566,14 @@
  },
  "{p}% die on the way": {
   "where": [
-   "p4_plan.js:757",
+   "p4_plan.js:770",
    "p6c_visual.js:404",
    "p6e_dirs.js:237"
   ]
  },
  "{p}% of attacks": {
   "where": [
-   "p4_plan.js:726"
+   "p4_plan.js:739"
   ]
  },
  "{p}% of duels won when holding the angle": {
@@ -18523,8 +18598,8 @@
  },
  "{p}% of them rushes": {
   "where": [
-   "p4_plan.js:730",
-   "p4_plan.js:754"
+   "p4_plan.js:743",
+   "p4_plan.js:767"
   ]
  },
  "{p}% of your deaths happen before 20 s into the round.": {
@@ -18549,7 +18624,7 @@
  },
  "{p}% of {n} force-buy rounds won": {
   "where": [
-   "p4_plan.js:703"
+   "p4_plan.js:716"
   ]
  },
  "{p}% won": {
@@ -18591,7 +18666,7 @@
  },
  "{side} on {site}: {a} of {b} rounds lost to {kind}": {
   "where": [
-   "wily/training/train.py:2910"
+   "wily/training/train.py:2934"
   ]
  },
  "{side}s die most at {list}.": {
@@ -18720,7 +18795,7 @@
  },
  "{s} s · {n} at a time, the ways real hits come: {ways} · {goal} frags · you respawn": {
   "where": [
-   "wily/training/train.py:1367"
+   "wily/training/train.py:1380"
   ]
  },
  "{s}s ago": {
@@ -18765,7 +18840,7 @@
  },
  "{what} is starting on the training server: wait for it": {
   "where": [
-   "wily/app/serve.py:768"
+   "wily/app/serve.py:807"
   ]
  },
  "{what} is starting on the training server…": {
@@ -18810,12 +18885,17 @@
  },
  "{who} got you from {zone} ({weapon})": {
   "where": [
-   "wily/training/replay.py:413"
+   "wily/training/replay.py:415"
   ]
  },
  "{who}: the account signed in to Steam on this PC.": {
   "where": [
-   "p5_nav.js:109"
+   "p5_nav.js:117"
+  ]
+ },
+ "{why}: install the update after that.": {
+  "where": [
+   "wily/app/updater.py:509"
   ]
  },
  "{w}-{l} on {map}": {

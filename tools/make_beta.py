@@ -9,6 +9,8 @@ references, and for a known player their own matches from the base.
     python tools/make_beta.py --release <version> [--notes "…"] the website's release (wily.valentingassend.com/releases):
                                                          the code, the runtime, the base and the full install as
                                                          zips, and latest.json signed with the coach's release key
+                                                         --keep-base: the published base stays as it is, a player up to
+                                                         date downloads the code only (80 MB, not 1 GB)
     options: --with-dailycsnades (once Daily CS Nades agreed), --no-python, --no-zip
 
 What never leaves this PC: the settings (keys, codes, tokens), the voice, the other players' profiles, the raw demos,
@@ -81,6 +83,10 @@ BASE_DIRS = ["train_entries", "train_crossfire", "train_momentum", os.path.join(
 DAILYCSNADES = [os.path.join("site", "nadecat")]   # + out/lineups/*_dailycsnades.json
 FRESH = 120   # a file the base loop wrote in the last 2 minutes may be half-written: left for the next package
 SITUATIONS = 20   # situations to replay built per map of the player
+# written at the very end of a zip: 0.0.1 and 0.0.2 unpack an update in the zip's order, straight over the install. Cut in the
+# middle, the version they had is still the one written, and the update comes back
+LAST = [os.path.join("wily", "app", "updater.py"), os.path.join("wily", "app", "serve.py"), os.path.join("wily", "__init__.py"), "serve.py",
+        "VERSION.json", "base_pack.json"]
 NEVER = {"settings.json", "pack_key.txt", "release_key.pem", "account.json", "train.json", "train_progress.json",
          "contrib.json", "update.json"}
 
@@ -192,6 +198,7 @@ def copy_code(dst, version, build=None):
     for f in LOCAL_ONLY:
         if os.path.exists(os.path.join(dst, f)):
             os.remove(os.path.join(dst, f))
+    walls(dst)
     pl = os.path.join(dst, "plugin")
     os.makedirs(os.path.join(pl, "CoachReplay", "bin", "out"), exist_ok=True)
     shutil.copy2(os.path.join(config.HERE, "plugin", "make_server.py"), pl)
@@ -210,6 +217,26 @@ def copy_code(dst, version, build=None):
     config.write_json(os.path.join(dst, "VERSION.json"), {"app": version, "build": build or time.strftime("%Y%m%d-%H%M"), "runtime": runtime_key(),
                                                           "built": int(time.time())}, indent=1)
     log(f"code {version}: {len(ms)} modules")
+
+
+def walls(dst):
+    """The base's grids of where players step on each map (train._occupancy: cells and counts of matches, nobody in them),
+    with the code: a new player's PC had none, and no grenade to throw on the maps they had not played (0.0.1, 0.0.2)."""
+    src, to = os.path.join(config.OUT, "train_walls"), os.path.join(dst, "resources", "train_walls")
+    os.makedirs(to, exist_ok=True)
+    names = sorted(os.path.basename(f)[:-4] for f in glob.glob(os.path.join(src, "*.npy")))
+    for mp in names:
+        for x in (".npy", ".json"):
+            shutil.copy2(os.path.join(src, mp + x), to)
+    lack = [mp for mp in base_maps() if mp not in names]
+    if lack:
+        raise SystemExit(f"no grid in out/train_walls for {', '.join(lack)}: no grenade there for a new player (build a Stuff session on it here first)")
+
+
+def base_maps():
+    """The maps the training plays, from the base (train.base_maps)."""
+    from wily.training import train
+    return train.base_maps()
 
 
 # ---------------------------------------------------------------- the base, pseudonymized
@@ -307,6 +334,18 @@ def copy_base(dst, pseudo, mine, dailycsnades=False):
     log(f"base {info['version']}: {n['tables']} tables ({n['skipped']} left for the next package), {matches} matches, "
         f"{len(pseudo.memo)} players pseudonymized")
     return info
+
+
+def published_base(dst):
+    """The base already published, as it is, in the package (--keep-base): its zip checked against latest.json, unpacked."""
+    e = (config.read_json(os.path.join(RELEASES, "latest.json"), {}) or {}).get("base") or {}
+    z = os.path.join(RELEASES, e.get("file") or "?")
+    if not os.path.exists(z) or _entry(z)["sha256"] != e["sha256"]:
+        raise SystemExit(f"--keep-base: {z} is not the published base, nothing built")
+    with zipfile.ZipFile(z) as f:
+        f.extractall(os.path.join(dst, "out"))
+    log(f"base {e['version']}: the published one, unchanged")
+    return config.read_json(os.path.join(dst, "out", "base_pack.json"))
 
 
 def early(out):
@@ -480,8 +519,8 @@ PRIVACY
   The app records the team's sound only after you confirm it in game (numpad /).
 - The base's matches that come with the app are anonymized (no name, no real SteamID), except your own matches
   (as in your own demos) and the public pro matches.
-- Settings > Share my matches (off unless you turn it on): your new matches go to the base anonymized, without any
-  SteamID, name or match id. Details: https://wily.valentingassend.com/privacy.html
+- Settings > Share my matches (on once you have read the notice of my first launch, off in one click): your new matches
+  go to the base anonymized, without any SteamID, name or match id. Details: https://wily.valentingassend.com/privacy.html
 
 LICENSES
 THIRD_PARTY_NOTICES.txt and the LICENSES folder.
@@ -499,7 +538,8 @@ def extras(dst, sid, update):
 
 def zip_dir(src, zpath, top=True, only=None, skip=()):
     """src as a zip: under its own folder name (top), or its content at the root (an update over an install).
-    only/skip: first-level names kept or left out."""
+    only/skip: first-level names kept or left out. LAST at the end."""
+    last = []
     with zipfile.ZipFile(zpath + ".part", "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for root, dirs, fs in os.walk(src):
             dirs.sort()
@@ -512,7 +552,13 @@ def zip_dir(src, zpath, top=True, only=None, skip=()):
             if not fs and not dirs and rel:
                 z.writestr(rel.replace(os.sep, "/") + "/", "")
             for f in sorted(fs):
-                z.write(os.path.join(root, f), os.path.join(rel, f) if rel else f)
+                e = (os.path.join(root, f), os.path.join(rel, f) if rel else f)
+                if os.path.relpath(e[0], src) in LAST:
+                    last.append((LAST.index(os.path.relpath(e[0], src)), e))
+                else:
+                    z.write(*e)
+        for _, e in sorted(last):
+            z.write(*e)
     os.replace(zpath + ".part", zpath)
 
 
@@ -535,16 +581,19 @@ def release(dst, version, base, notes):
     if not os.path.exists(rt_z):
         zip_dir(dst, rt_z, top=False, only={"python"})
     base_z = os.path.join(RELEASES, f"base-{base['version']}.zip")
-    zip_dir(os.path.join(dst, "out"), base_z, top=False, skip={"settings.json"})
+    if not os.path.exists(base_z):
+        zip_dir(os.path.join(dst, "out"), base_z, top=False, skip={"settings.json"})
     setup_z = os.path.join(RELEASES, f"Wily-{version}.zip")
     zip_dir(dst, setup_z, top=True)
+    try_package(dst)   # what these zips hold; nothing is named in latest.json before
     build = (config.read_json(os.path.join(dst, "VERSION.json"), {}) or {}).get("build")
     man = {"app": version, "build": build, "released": int(time.time()), "notes": notes,
            "code": dict(_entry(code_z), build=build), "runtime": dict(_entry(rt_z), key=rt),
            "base": dict(_entry(base_z), version=base["version"], matches=base["matches"]), "setup": _entry(setup_z)}
     exe = installer(man)   # WilySetup.exe for these very parts (08/10)
-    if exe:
-        man["installer"] = _entry(exe)
+    if not exe:   # the page would offer the 1.3 GB zip, and WilySetup.exe there would stay the version before
+        raise SystemExit("REFUSED: WilySetup.exe was not built (above). Nothing is published")
+    man["installer"] = _entry(exe)
     lx = linux_installer()   # wily-linux.sh (10/10): the same code and base, with a Python of the player's own
     man["installer_linux"] = _entry(lx)
     raw = json.dumps(man, indent=1).encode()
@@ -556,6 +605,14 @@ def release(dst, version, base, notes):
             os.remove(os.path.join(RELEASES, f))
     log(f"release {version}: " + ", ".join(f"{k} {v['size'] / 2 ** 20:.0f} MB" for k, v in man.items() if isinstance(v, dict)))
     return man
+
+
+def try_package(dst):
+    """The package's own Python builds a new player's sessions, on every map (tools/checks/check_package.py): a library left
+    out, a file that only this PC has stop the release here (0.0.2 went out with the warm-up broken for everyone)."""
+    r = subprocess.run([os.path.join(dst, "python", "python.exe"), "-s", os.path.join(config.HERE, "tools", "checks", "check_package.py"), dst])
+    if r.returncode:
+        raise SystemExit("REFUSED: the package does not do what the app promises (above). Nothing is published")
 
 
 def linux_installer():
@@ -655,7 +712,10 @@ def main():
     if sid and not generic:
         mine = copy_player(dst, sid, update)
         situations(dst, sid)
-    base = copy_base(dst, anon.Pseudo.from_file(os.path.join(config.OUT, "pack_key.txt")), mine, "--with-dailycsnades" in sys.argv)
+    if "--keep-base" in sys.argv:
+        base = published_base(dst)
+    else:
+        base = copy_base(dst, anon.Pseudo.from_file(os.path.join(config.OUT, "pack_key.txt")), mine, "--with-dailycsnades" in sys.argv)
     extras(dst, None if generic else sid, update)
     check(dst, mine, None if generic else sid)
     if "--no-python" not in sys.argv:

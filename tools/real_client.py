@@ -194,7 +194,7 @@ def _graph(mp):
                 mid = (p + q) / 2
                 for v in conn:
                     if v in A:
-                        up = navmesh._plane_z(A[v]["pts"], mid[0], mid[1]) - mid[2]
+                        up = navmesh._plane_z(A[v], mid[0], mid[1]) - mid[2]
                         rise[(aid, v)] = up
                         if up > 18:
                             jump[(aid, v)] = up

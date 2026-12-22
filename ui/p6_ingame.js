@@ -370,11 +370,11 @@ function stepsCard(){const s=stepsLive;if(!s||!s.drill)return "";
   return `<div class="steps-live"><b>${tl("Step by step")}</b> <span class="mini">${tl("throw {i}/3",{i:s.try||1})}</span><div class="stps">${row}</div>
    <span class="mini">${tl("{d} u from the spot",{d:Math.round(s.dist||0)})} · ${Number(s.aim_off||0).toFixed(1)}°${s.move?` · ${esc(s.move)}`:""}</span></div>`}
 async function stepsPoll(){if(!D.local||S.view!=="ingame"||!(gsiLast&&gsiLast.practice)){stepsRun=false;stepsLive=null;return}
-  try{const j=await (await fetch("/api/train/steps")).json();stepsLive=j&&j.drill?j:null;const el=$("#steps-live");if(el)el.innerHTML=stepsCard()}catch(e){}
+  try{const j=await (await fetch("/api/train/steps"+bgq("?"))).json();stepsLive=j&&j.drill?j:null;const el=$("#steps-live");if(el)el.innerHTML=stepsCard()}catch(e){}
   setTimeout(stepsPoll,330)}
 function stepsKick(){if(stepsRun)return;stepsRun=true;stepsPoll()}
 async function gsiPoll(){clearTimeout(gsiTimer);if(!D.local||S.view!=="ingame")return;
-  try{const g=await (await fetch("/api/gsi/state")).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{})].join("|"):"";
+  try{const g=await (await fetch("/api/gsi/state"+bgq("?"))).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{})].join("|"):"";
     const before=sig(gsiLast)+(gsiLast&&gsiLast.mic);gsiLast=g&&Object.keys(g).length?g:null;
     if(gsiLast&&gsiLast.practice)stepsKick();
     if(gsiLast&&S.player&&D.players[S.player]&&typeof liveLog==="function")liveLog(D.players[S.player],gsiLast);   // checked after the match

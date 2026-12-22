@@ -66,7 +66,7 @@ def candidates():
     """The matches extracted on this PC that the base does not have from this installation yet."""
     s = state()
     sent = set(s.get("sent") or {})
-    pack = set((config.read_json(os.path.join(config.OUT, "base_pack.json"), {}) or {}).get("player_matches") or [])
+    pack = set(config.base_pack().get("player_matches") or [])
     out = []
     for mid in sorted(os.listdir(config.DEEP)) if os.path.isdir(config.DEEP) else []:
         d = os.path.join(config.DEEP, mid)
@@ -125,7 +125,7 @@ def pack(mids):
                 z.writestr(f"{new}/{f}", b)
             done.append(mid)
             man.append(entry)
-        v = config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}
+        v = config.version()
         from wily.sharing import usage
         z.writestr("manifest.json", json.dumps({"install": s["install_id"], "app": v.get("app"), "build": v.get("build"),
                                                 "notice": usage.NOTICE_V if usage.noticed() else 0, "matches": man}))
@@ -163,7 +163,7 @@ def send(limit=None):
             data, done = pack(todo)
             if not done:
                 break
-            version = (config.read_json(os.path.join(config.HERE, "VERSION.json"), {}) or {}).get("app")
+            version = config.version().get("app")
             res = _post(data, s["install_id"], version)
             if not res.get("ok"):
                 raise ValueError(res.get("error") or "refused")

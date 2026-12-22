@@ -97,7 +97,7 @@ def home_ru(C, dl):
  <li>При первом запуске три шага: твой аккаунт Steam (я его нахожу), подключение CS2 (вставить один параметр запуска), код истории матчей (ключ Steam создавать не нужно). Потом твои матчи анализируются на твоём ПК, по несколько минут каждый.</li>
  <li>Подготовка → <b>Разминка</b>: сервер тренировок устанавливается, только когда ты впервые его открываешь, и работает на файлах твоей CS2 (ссылки: без второй загрузки, без лишнего места на диске).</li>
 </ol>
-<p class="note">Нужны Windows 10 или 11 (64 бита) или Linux (Python 3.11+), CS2 в Steam, ПК с 8 ГБ оперативной памяти (для игры и Wily вместе) и место для твоих демок (около 250 МБ на матч). Приложение говорит на русском, английском, французском, немецком, португальском, испанском и китайском.</p>
+<p class="note">Нужны Windows 10 или 11 (64 бита) или Linux (Python 3.11+), CS2 в Steam, ПК с 8 ГБ оперативной памяти (для игры и Wily вместе), 4 ГБ свободного места на диске для установки, затем около 250 МБ на матч для твоих демок. Приложение говорит на русском, английском, французском, немецком, португальском, испанском и китайском.</p>
 <h2>Честная игра и конфиденциальность</h2>
 <div class="grid">
  <article class="card"><h3>Только то, что даёт Valve</h3><p>Game State Integration (официальная функция игры для HUD и RGB-клавиатур), лог консоли, который пишет CS2, Steam Web API, демки твоих матчей. Я никогда не читаю память игры и её сетевой трафик и никогда не играю за тебя. Сервер тренировок — локальная копия игры, в которую заходишь только ты. Всё это можно проверить: <a href="{C['github']}">код открыт</a>.</p></article>
@@ -130,7 +130,7 @@ def home_pt(C, dl):
  <li>Na primeira vez, três passos: sua conta Steam (eu encontro), o CS2 conectado (uma opção de inicialização para colar), seu código de histórico de partidas (nenhuma chave da Steam para criar). Depois suas partidas são analisadas no seu PC, alguns minutos cada.</li>
  <li>Preparar → <b>Aquecimento</b>: o servidor de treino só se instala na primeira vez que você o abre, e roda com os arquivos do seu CS2 (links: sem segundo download, sem ocupar espaço extra).</li>
 </ol>
-<p class="note">Precisa de Windows 10 ou 11 (64 bits) ou Linux (Python 3.11+), CS2 na Steam, um PC com 8 GB de RAM (para o jogo e o Wily juntos) e espaço para as suas demos (cerca de 250 MB por partida). O app fala português, inglês, francês, alemão, russo, espanhol e chinês.</p>
+<p class="note">Precisa de Windows 10 ou 11 (64 bits) ou Linux (Python 3.11+), CS2 na Steam, um PC com 8 GB de RAM (para o jogo e o Wily juntos), 4 GB livres no disco para a instalação e depois cerca de 250 MB por partida para as suas demos. O app fala português, inglês, francês, alemão, russo, espanhol e chinês.</p>
 <h2>Jogo limpo e privacidade</h2>
 <div class="grid">
  <article class="card"><h3>Só o que a Valve oferece</h3><p>O Game State Integration (o recurso oficial do jogo para HUDs e teclados RGB), o log de console que o CS2 escreve, a Steam Web API e as demos das suas partidas. Eu nunca leio a memória do jogo nem o tráfego de rede, e nunca jogo por você. O servidor de treino é uma cópia local do jogo em que só você entra. Dá para conferir tudo: <a href="{C['github']}">o código é público</a>.</p></article>
@@ -163,7 +163,7 @@ def home_es(C, dl):
  <li>La primera vez, tres pasos: tu cuenta de Steam (yo la encuentro), CS2 conectado (una opción de lanzamiento para pegar), tu código de historial de partidas (ninguna clave de Steam que crear). Después tus partidas se analizan en tu PC, unos minutos cada una.</li>
  <li>Preparar → <b>Calentamiento</b>: el servidor de entrenamiento solo se instala la primera vez que lo abres, y funciona con los archivos de tu CS2 (enlaces: sin segunda descarga, sin espacio extra).</li>
 </ol>
-<p class="note">Necesitas Windows 10 u 11 (64 bits) o Linux (Python 3.11+), CS2 en Steam, un PC con 8 GB de RAM (para el juego y Wily juntos) y espacio para tus demos (unos 250 MB por partida). La app habla español, inglés, francés, alemán, ruso, portugués y chino.</p>
+<p class="note">Necesitas Windows 10 u 11 (64 bits) o Linux (Python 3.11+), CS2 en Steam, un PC con 8 GB de RAM (para el juego y Wily juntos), 4 GB libres en el disco para la instalación y después unos 250 MB por partida para tus demos. La app habla español, inglés, francés, alemán, ruso, portugués y chino.</p>
 <h2>Juego limpio y privacidad</h2>
 <div class="grid">
  <article class="card"><h3>Solo lo que Valve ofrece</h3><p>El Game State Integration (la función oficial del juego para HUDs y teclados RGB), el registro de consola que escribe CS2, la Steam Web API y las demos de tus partidas. Nunca leo la memoria del juego ni su tráfico de red, y nunca juego por ti. El servidor de entrenamiento es una copia local del juego a la que solo entras tú. Puedes comprobarlo todo: <a href="{C['github']}">el código es público</a>.</p></article>
@@ -196,7 +196,7 @@ def home_zh(C, dl):
  <li>第一次启动时有三步：你的Steam账号（我会自动找到）、连接CS2（粘贴一个启动选项）、你的比赛历史记录验证码（无需创建Steam密钥）。之后你的比赛会在你的电脑上分析，每场几分钟。</li>
  <li>准备 → <b>热身</b>：训练服务器只会在你第一次打开时安装，并直接使用你的CS2游戏文件（链接方式：无需再次下载，不额外占用空间）。</li>
 </ol>
-<p class="note">需要Windows 10或11（64位）或Linux（Python 3.11+）、Steam上的CS2、一台8 GB内存的电脑（游戏和Wily一起使用），以及存放录像的磁盘空间（每场约250 MB）。应用支持中文、英语、法语、德语、俄语、葡萄牙语和西班牙语。</p>
+<p class="note">需要Windows 10或11（64位）或Linux（Python 3.11+）、Steam上的CS2、一台8 GB内存的电脑（游戏和Wily一起使用），安装时需要4 GB可用磁盘空间，之后录像每场约占250 MB。应用支持中文、英语、法语、德语、俄语、葡萄牙语和西班牙语。</p>
 <h2>公平竞技与隐私</h2>
 <div class="grid">
  <article class="card"><h3>只用Valve提供的东西</h3><p>游戏状态集成（Game State Integration，游戏为HUD和RGB键盘提供的官方功能）、CS2写入的控制台日志、Steam Web API，以及你比赛的录像。我从不读取游戏内存或网络流量，也从不替你操作。训练服务器是只有你会加入的本地游戏副本。一切都可以核查：<a href="{C['github']}">代码是公开的</a>。</p></article>
@@ -229,7 +229,7 @@ def home_de(C, dl):
  <li>Beim ersten Start drei Schritte: dein Steam-Konto (ich finde es), CS2 verbinden (eine Startoption zum Einfügen), dein Verlaufscode für Matches (kein Steam-Schlüssel nötig). Danach werden deine Matches auf deinem PC analysiert, jedes in ein paar Minuten.</li>
  <li>Vorbereitung → <b>Aufwärmen</b>: Der Trainingsserver installiert sich erst, wenn du ihn zum ersten Mal öffnest, und läuft mit den Dateien deines CS2 (Verknüpfungen: kein zweiter Download, kein zusätzlicher Platz).</li>
 </ol>
-<p class="note">Du brauchst Windows 10 oder 11 (64 Bit) oder Linux (Python 3.11+), CS2 auf Steam, einen PC mit 8 GB RAM (für das Spiel und Wily zusammen) und Platz für deine Demos (etwa 250 MB pro Match). Die App spricht Deutsch, Englisch, Französisch, Russisch, Portugiesisch, Spanisch und Chinesisch.</p>
+<p class="note">Du brauchst Windows 10 oder 11 (64 Bit) oder Linux (Python 3.11+), CS2 auf Steam, einen PC mit 8 GB RAM (für das Spiel und Wily zusammen), 4 GB freien Speicherplatz für die Installation und danach etwa 250 MB pro Match für deine Demos. Die App spricht Deutsch, Englisch, Französisch, Russisch, Portugiesisch, Spanisch und Chinesisch.</p>
 <h2>Fair Play und Datenschutz</h2>
 <div class="grid">
  <article class="card"><h3>Nur, was Valve bereitstellt</h3><p>Game State Integration (die offizielle Funktion des Spiels für HUDs und RGB-Tastaturen), das Konsolen-Log, das CS2 schreibt, die Steam Web API und die Demos deiner Matches. Ich lese nie den Speicher oder den Netzwerkverkehr des Spiels und spiele nie für dich. Der Trainingsserver ist eine lokale Kopie des Spiels, der nur du beitrittst. Du kannst alles nachprüfen: <a href="{C['github']}">der Code ist öffentlich</a>.</p></article>

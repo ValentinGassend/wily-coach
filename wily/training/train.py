@@ -11,6 +11,7 @@ each block is drawn at random among the important ones. Each drill scores points
 
 Maps: one map, a random one (weighted by what you play), or a mix of up to 3 (one changelevel per map)."""
 import copy
+import functools
 import json
 import math
 import os
@@ -646,24 +647,36 @@ def _zone_samples(mp, max_matches=60):
 
 
 WALLS_D = os.path.join(config.OUT, "train_walls")
+WALLS_REF = os.path.join(config.HERE, "resources", "train_walls")   # the base's own, in the players' package (make_beta.walls)
 _GRID = {}
 
 
 def _occupancy(mp):
     """Where the base's players stood on that map, as cells of 8 u (x, y) and 16 u (z): made once from its samples
     (_zone_samples: 60 matches read from the hard disk, a minute cold), kept in out/train_walls, made again when the
-    map has a quarter more matches (20/10: Prepare's site takes waited 213 s, every spot reading them again)."""
+    map has a quarter more matches (20/10: Prepare's site takes waited 213 s, every spot reading them again).
+    A player's PC has a few matches of a map or none: the grid shipped with the app (hundreds of matches) is theirs too,
+    the one made of the most matches wins (0.0.2 had none: no grenade on the maps without a match of the player's)."""
     if mp in _GRID:
         return _GRID[mp]
     os.makedirs(WALLS_D, exist_ok=True)
     f, meta = os.path.join(WALLS_D, f"{mp}.npy"), os.path.join(WALLS_D, f"{mp}.json")
     n = len(_map_dirs(mp))
     G = None
-    try:
-        if (config.read_json(meta, {}) or {}).get("n", 0) >= 0.8 * n:
-            G = np.load(f)
-    except (OSError, ValueError):
-        G = None
+
+    def count(d):   # a grid whose count does not read (a damaged file) is no grid: it stopped every Stuff of the map
+        try:
+            return (config.read_json(os.path.join(d, f"{mp}.json"), {}) or {}).get("n", 0)
+        except (OSError, ValueError):
+            return 0
+    made = sorted(((count(d), d) for d in (WALLS_REF, WALLS_D)), reverse=True)
+    for k, d in made:
+        try:
+            if k and k >= 0.8 * n:
+                G = np.load(os.path.join(d, f"{mp}.npy"))
+                break
+        except (OSError, ValueError):
+            G = None
     if G is None:
         S = _zone_samples(mp)
         G = np.unique(np.stack([np.round(S.X.to_numpy() / 8), np.round(S.Y.to_numpy() / 8), np.round(S.Z.to_numpy() / 16)], 1).astype(np.int32), axis=0)
@@ -1455,13 +1468,10 @@ def _in_zone(poly, x, y):
     return inside
 
 
-def _zone_sweep(mp, at, poly, spot, legs=3, speed=150.0, most=12.0, reach=420.0):
-    """An attacker come to the post clears the zone you hold (27/10, the user: "les adversaires ... ne se dirigent pas
-    vers la zone"; a zone defense is played moving inside it, the attackers looking for you there): from where its way
-    ended, at a walk, by `legs` of the zone's spots each the farthest from the ones it went by (its corners), on the
-    post's floor, `reach` u of the post at most (21:58, Nuke's Tunnels: a long corridor's far end, 1390 u from you), `most`
-    s at most; the plugin gives it to the game only when it sees you or is on you.
-    -> its frames ([] when the zone has no spot on the mesh)."""
+@functools.lru_cache(maxsize=256)
+def _zone_grid(mp, poly, spot, reach):
+    """The zone's spots a player can stand on, every 48 u: the same for all the attackers of a post (22/12: worked out
+    for each of them, 300 times in a session, two thirds of its wait on Overpass)."""
     from wily.training import navmesh
     xs, ys = [q[0] for q in poly], [q[1] for q in poly]
     grid = []
@@ -1471,6 +1481,20 @@ def _zone_sweep(mp, at, poly, spot, legs=3, speed=150.0, most=12.0, reach=420.0)
                 q = navmesh.nearest(mp, [float(x), float(y), spot[2]], r=24.0, dz=48.0)
                 if q and abs(q[2] - spot[2]) < 48 and math.dist(q[:2], spot[:2]) <= reach:
                     grid.append(q)
+    return grid
+
+
+def _zone_sweep(mp, at, poly, spot, legs=3, speed=150.0, most=12.0, reach=420.0):
+    """An attacker come to the post clears the zone you hold (27/10, the user: "les adversaires ... ne se dirigent pas
+    vers la zone"; a zone defense is played moving inside it, the attackers looking for you there): from where its way
+    ended, at a walk, by `legs` of the zone's spots each the farthest from the ones it went by (its corners), on the
+    post's floor, `reach` u of the post at most (21:58, Nuke's Tunnels: a long corridor's far end, 1390 u from you), `most`
+    s at most; the plugin gives it to the game only when it sees you or is on you.
+    -> its frames ([] when the zone has no spot on the mesh)."""
+    from wily.training import navmesh
+    if not navmesh.load(mp):   # not kept: the game may be found later
+        return []
+    grid = _zone_grid(mp, tuple(tuple(map(float, q[:2])) for q in poly), tuple(map(float, spot[:3])), reach)
     if len(grid) < 2:
         return []
     out, cur, went = [], list(at), [list(at)]
@@ -1831,7 +1855,7 @@ def way_zones(mp, zone, site):
         return _WAYS[k]
     E = _early(mp).sort_values(["d", "round", "sid", "t"])
     z = E.zone.astype(str).to_numpy()
-    key = (E.d.to_numpy().astype(np.int64) * 100000 + E["round"].to_numpy().astype(np.int64) * 100) * 1000 + E.sid.cat.codes.to_numpy()
+    key = (E.d.to_numpy().astype(np.int64) * 100000 + E["round"].to_numpy().astype(np.int64) * 100) * 1000 + E.sid.astype("category").cat.codes.to_numpy()   # your matches beside the base's: two lists of players, plain text once joined
     cuts = np.r_[0, np.nonzero(np.diff(key))[0] + 1, len(key)]
     seen, before, n = Counter(), Counter(), 0
     for a, b in zip(cuts[:-1], cuts[1:]):
@@ -2097,7 +2121,7 @@ def approach(mp, me, secs=7.0, r=64.0):
     box = (np.abs(E.X.to_numpy() - me[0]) < 2200) & (np.abs(E.Y.to_numpy() - me[1]) < 2200)
     W = E[box]
     X, Y, Z, T = W.X.to_numpy(float), W.Y.to_numpy(float), W.Z.to_numpy(float), W.t.to_numpy(float)
-    K = W.d.to_numpy().astype(np.int64) * 100000 + W["round"].to_numpy().astype(np.int64) * 100 + W.sid.cat.codes.to_numpy().astype(np.int64) % 100
+    K = W.d.to_numpy().astype(np.int64) * 100000 + W["round"].to_numpy().astype(np.int64) * 100 + W.sid.astype("category").cat.codes.to_numpy().astype(np.int64) % 100
     near = (np.hypot(X - me[0], Y - me[1]) < r) & (np.abs(Z - me[2]) < 80)
     out = []
     firsts = {}
@@ -3342,14 +3366,16 @@ def module_counts(sid, mp):
             print("module count", mp, e, flush=True)
             return None
     key = f"{sid}:{mp}"
+    build = config.version().get("build")   # an update counts again
     with _COUNTS_LOCK:   # one count at a time: two tiles' requests never build the same drills twice
         disk = config.read_json(COUNTS_F, {}) or {}
         hit = disk.get(key)
-        if not hit or time.time() - hit.get("t", 0) > 86400:
+        if not hit or hit.get("build") != build or time.time() - hit.get("t", 0) > 86400:
             pr = n(lambda: practice_drills(sid, mp) if _has(mp, "defend", mine) else []) or []
-            hit = {"t": time.time(), "n": {"defend": sum(d.get("mode") == "defend" for d in pr), "push": sum(d.get("mode") == "prefire" for d in pr),
-                                           "nade": n(lambda: len({d["id"] for d in nade_drills(sid, mp) + clip_drills(sid, mp)})),
-                                           "wallbang": n(lambda: len(wallbang_drills(sid, mp) + boost_drills(sid, mp)))}}
+            hit = {"t": time.time(), "build": build,
+                   "n": {"defend": sum(d.get("mode") == "defend" for d in pr), "push": sum(d.get("mode") == "prefire" for d in pr),
+                         "nade": n(lambda: len({d["id"] for d in nade_drills(sid, mp) + clip_drills(sid, mp)})),
+                         "wallbang": n(lambda: len(wallbang_drills(sid, mp) + boost_drills(sid, mp)))}}
             disk[key] = hit
             try:
                 config.write_json(COUNTS_F, disk)
