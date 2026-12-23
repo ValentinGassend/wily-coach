@@ -1594,17 +1594,46 @@ def release(how, keys):
     send("-forward", "-duck", "-speed")
 
 
-BOTS_LIVE = os.path.join("E:" + os.sep, "CS2Server", "game", "csgo", "coach", "bots_live.json")
+COACH_DIR = os.path.join("E:" + os.sep, "CS2Server", "game", "csgo", "coach")
+_SHARE = []
+
+
+def _share():
+    """The piece of memory the plugin gives its view of the drill through (CoachReplay.cs, ShareOut): made here, found by it
+    within a second. 23/12: no more the file coach/bots_live.json, up to 2 s old on a busy hard disk."""
+    if not _SHARE:
+        import mmap
+        _SHARE.append(mmap.mmap(-1, 1 << 19, tagname="WilyBotsLive" + "".join(c for c in COACH_DIR.lower() if c.isalnum())))
+    return _SHARE[0]
+
+
+def bots_live():
+    """The drill as the plugin sees it now, 32 a second while it is live, its last state after it; {} before its first."""
+    import json
+    import struct
+    m = _share()
+    for _ in range(100):
+        n, size = struct.unpack_from("<ii", m, 0)
+        if n == 0:
+            return {}
+        b = m[16:16 + size] if not n & 1 and 0 < size <= len(m) - 16 else None
+        if b and struct.unpack_from("<i", m, 0)[0] == n:   # not written over while it was read
+            return json.loads(b)
+        time.sleep(0.0003)
+    return {}
+
+
+def bots_live_at():
+    """When the plugin last gave it (s since 1970; 0: never)."""
+    import struct
+    return struct.unpack_from("<q", _share(), 8)[0] / 1000
 
 
 def foes():
-    """The enemy bots alive as the plugin sees them now (coach/bots_live.json, 32 a second): [{slot, pos, eye, duck,
-    seen}], seen = the game's own spotting of them by you."""
-    import json
-    try:
-        with open(BOTS_LIVE, encoding="utf-8") as fh:
-            B = json.load(fh)
-    except (OSError, ValueError):
+    """The enemy bots alive as the plugin sees them now (bots_live, 32 a second): [{slot, pos, eye, duck, seen}], seen = the
+    game's own spotting of them by you."""
+    B = bots_live()
+    if not B:
         return []
     LIVE.clear()
     LIVE.update(B)
@@ -1733,16 +1762,11 @@ def settle(point, p, cap=0.3):
 
 
 def view_on(ang, tol=0.6, cap=0.06):
-    """Till the server has your eyes at those angles (bots_live.json me_ang), cap s at most (26/10, the plugin's impacts:
+    """Till the server has your eyes at those angles (bots_live me_ang), cap s at most (26/10, the plugin's impacts:
     the first shot of a duel left 70-108 u wide, into the wall, the click before the view had moved) -> True when there."""
-    import json
     t0 = time.time()
     while time.time() - t0 < cap:
-        try:
-            with open(BOTS_LIVE, encoding="utf-8") as fh:
-                a = json.load(fh).get("me_ang")
-        except (OSError, ValueError):
-            a = None
+        a = bots_live().get("me_ang")
         if a and abs(a[0] - ang[0]) < tol and abs((a[1] - ang[1] + 180) % 360 - 180) < tol:
             return True
         time.sleep(0.004)
@@ -1772,13 +1796,10 @@ def pull(weapon=None):
 
 
 def recoil():
-    """Your aim punch as the training server has it now (bots_live.json, every tick while you shoot: 26/10), moved on
-    by its speed to the file's tick -> ((pitch, yaw), shots fired); ((0, 0), 0) when unknown."""
-    import json
-    try:
-        with open(BOTS_LIVE, encoding="utf-8") as fh:
-            B = json.load(fh)
-    except (OSError, ValueError):
+    """Your aim punch as the training server has it now (bots_live, every tick while you shoot: 26/10), moved on
+    by its speed to that tick -> ((pitch, yaw), shots fired); ((0, 0), 0) when unknown."""
+    B = bots_live()
+    if not B:
         return (0.0, 0.0), 0
     LIVE.clear()
     LIVE.update(B)

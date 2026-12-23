@@ -128,8 +128,13 @@ public partial class CoachReplay
             botStill.Remove(slot); wayK.Remove(slot); wayHead.Remove(slot);
             walkAsk.Remove(slot);
             if (WayToZone(t, here, mePos, held > 128 || noHead ? here : null)) return;
-            if (WayBack(t, here, i, held > 128)) return;
-            Free(slot, c, t); Log("free {n} at {f} (lost its way)", t.Name, (int)ft);
+            // a Crossfire enemy held 2 s: on to you by the mesh at once (CfPlant), not once more at the same wall (23/12, Train's
+            // T Main: 59 of them behind theirs till the rep was over, "never in sight")
+            var cfHeld = drill?.Mode == "crossfire" && (noHead || held > 128);
+            if (!cfHeld && WayBack(t, here, i, held > 128)) return;
+            cfAstray[slot] = cfAstray.GetValueOrDefault(slot) + (cfHeld ? 20 : 1);
+            Free(slot, c, t); Log("free {n} at {f} (lost its way at {x:F0} {y:F0} {z:F0}, {d})", t.Name, (int)ft, here.X, here.Y, here.Z,
+                k0 < 0 ? "its way on another floor" : $"{d0:F0} u off it");
             return;
         }
         // a stand on its way (its real player stood there, holding an angle): its anchor goes on with its clock while it stands
@@ -204,8 +209,9 @@ public partial class CoachReplay
             if (rise > 58f) Crouch(pawn, true);
             if (selftest) St("hop", new() { ["bot"] = t.Sid, ["f"] = R1(ft), ["at"] = R3(here), ["kind"] = "jump", ["rise"] = R1(rise) });
         }
-        else if (!eng && ground && aim.Z - here.Z > 24f && aim.Z - here.Z < 72f && to.Length() < 64f && held >= 3)
-        {   // blocked by a box or a ledge its way goes up onto: a crouch-jump
+        else if (!eng && ground && aim.Z - here.Z > 24f && aim.Z - here.Z < 72f && to.Length() < 64f && (held >= 3 || segV < 60f && nowT - wh.Tick > 24))
+        {   // blocked by a box or a ledge its way goes up onto: a crouch-jump; its real player standing up there too, so it asks for
+            // no speed and is never "held" (23/12, Dust2's Mid Doors: one below its box the whole drill)
             vz = 300f;
             botHop[slot] = Server.TickCount;
             Crouch(pawn, true);

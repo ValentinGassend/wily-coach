@@ -299,6 +299,7 @@ public partial class CoachReplay
     {
         if (Workshop.ContainsKey(Server.MapName) && !Workshop.ContainsKey(map))
             foreach (var c in AfterWorkshop) Server.ExecuteCommand(c);
+        going = map; Beat();   // its last word for a while: the app waits, where it took a silent minute for a dead server (23/12)
         Server.ExecuteCommand(Workshop.TryGetValue(map, out var id) ? $"host_workshop_map {id}" : $"changelevel {map}");
     }
 
@@ -1082,6 +1083,7 @@ public partial class CoachReplay
         queue.Clear();
         foreach (var d in b.Drills) queue.AddLast(d);
         blockEnd = DateTime.MinValue;   // the block's clock starts with its first drill (after a map change)
+        aloneAt = default;
         drill = null;
         if (Server.MapName != b.Map)
         {
@@ -1110,6 +1112,11 @@ public partial class CoachReplay
     {
         if (sess == null) return;
         sessGen++;
+        if (aloneAt != default && Humans().Any())   // back after a while away: the block's clock waited (AloneFix)
+        {
+            if (blockEnd != DateTime.MinValue) blockEnd += Clock - aloneAt;
+            aloneAt = default;
+        }
         var pending = false;
         var s = d.Kind switch { "situation" => d.Scenario != null ? PeekSoon(d.Scenario, out pending) : null, "aim" => d.Mode == "range" ? RangeScenario(d) : d.Mode == "crossfire" ? CrossfireScenario(d) : AimScenario(d),
             "nade" => NadeScenario(d), "momentum" => MomentumScenario(d), _ => null };
