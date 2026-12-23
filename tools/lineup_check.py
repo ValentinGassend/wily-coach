@@ -197,6 +197,7 @@ def check_all(maps):
     t0 = time.time()
     for mp in maps:
         ds = _pool(sid, mp, "--out" in sys.argv)
+        replay.end_outdated()
         replay.start(mp)
         replay.keep()
         replay.rcon("sv_hibernate_when_empty 0")

@@ -44,6 +44,13 @@ def _vpks(mp):
     return out
 
 
+def changed_on(mp):
+    """The day the map's package on this PC last changed ("2026-12-17", "" without one). What was checked on it that day or
+    before may have been another map (23/12: Valve's 17/12 update rebuilt Mirage, Inferno and Cache, and every lineup and
+    post of theirs had been checked in October)."""
+    return max((time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(p))) for p in _vpks(mp)), default="")
+
+
 def _vpk_file(path, name):
     """One file's bytes out of a game package (.vpk), None when it isn't in it: the package's list is read, then that file
     alone (a map's package weighs up to 500 MB). Read here since 0.0.3: the `vpk` library it came from was on the author's
