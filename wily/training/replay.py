@@ -583,7 +583,22 @@ def _save_state(s):
     cur = _state()
     if cur.get("rcon") and not s.get("rcon"):
         s = dict(s, rcon=cur["rcon"])
-    json.dump(s, open(STATE_F, "w", encoding="utf-8"))
+    config.write_json(STATE_F, s)
+
+
+_STATE_LOCK = threading.RLock()
+
+
+def _note(gone=(), **kw):
+    """Those words of the state alone, on what it says by now -> the state. The idle watch read it whole, asked Windows about
+    the server for half a second, then wrote it all back: the map a start had just asked for was lost (23/12)."""
+    with _STATE_LOCK:
+        s = _state()
+        s.update(kw)
+        for k in gone:
+            s.pop(k, None)
+        _save_state(s)
+        return s
 
 
 def _password():
@@ -668,18 +683,143 @@ def heartbeat():
     return h if time.time() - (h.get("t") or 0) < 8 else None
 
 
+def _last_beat():
+    """The plugin's last heartbeat, however old ({}: none)."""
+    try:
+        return json.load(open(os.path.join(COACH, "live.json"), encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _beat_age():
     """Seconds since the plugin's last heartbeat (None: never)."""
+    h = _last_beat()
+    return time.time() - (h.get("t") or 0) if h else None
+
+
+START_S = 900   # the longest a server may take to read its map (23/12: 5 min 45 s off a busy hard disk, 100 s on a quiet one)
+STUCK_S = 120   # one that does nothing at all for that long will not come (a window waiting for a click)
+MUTE_S = 90     # its map read and its plugin still not heard: it has none (an add-on that a CS2 update broke)
+MAP_S = 480     # a change of map once it runs (a Workshop one: 20-30 s on a quiet disk; Boulder 126 s on a busy one, 23/12)
+CONSOLE = os.path.join(CSGO, "addons", "metamod", "console.log")   # the server's own words (-condebug), written again at each launch
+
+
+def _since(t):
+    """Seconds since then; for ever when the clock was set back meanwhile (a server that runs would look launched tomorrow)."""
+    d = time.time() - (t or 0)
+    return d if d >= 0 else float("inf")
+
+
+def _loading(s):
+    """Launched, alive, its plugin not heard since: still reading its map."""
+    h, up = _last_beat(), _since(s.get("started"))
+    if "beat0" in s:   # its plugin's last word before that launch: still the last one (whatever the clock did meanwhile)
+        quiet = h.get("t") == s["beat0"] and time.time() - (s.get("started") or 0) < START_S
+    else:
+        age = _beat_age()
+        quiet = up < START_S and (age is None or age > up)
+    return quiet and _pid_alive(s.get("pid"))
+
+
+def _changing(s):
+    """The seconds left to a server between two maps and silent meanwhile, 0 when it is not: this app asked it for one not
+    long ago, or its plugin goes on to the next block's by itself (its last word says so, "to" since 23/12, "setup" before:
+    a warm-up from Aim Botz to your map, 94 s for Inferno off a hard disk, was judged dead after 60)."""
+    if heartbeat() is not None:
+        return 0
+    h = _last_beat()
+    since = [_since(s.get("asked"))] if h.get("map") != s.get("map") else []
+    if h.get("to") or h.get("state") == "setup":
+        since.append(_since(h.get("t")))
+    left = max(0, MAP_S - min(since, default=MAP_S))
+    return left if left and _pid_alive(s.get("pid")) else 0
+
+
+def _map_read(since):
+    """The server says its map is there (its console, written since that launch)."""
     try:
-        return time.time() - (json.load(open(os.path.join(COACH, "live.json"), encoding="utf-8")).get("t") or 0)
-    except (OSError, ValueError):
-        return None
+        if os.path.getmtime(CONSOLE) < since:
+            return False
+        with open(CONSOLE, encoding="utf-8", errors="replace") as f:
+            return "player server started" in f.read()
+    except OSError:
+        return False
+
+
+def _at_it():
+    """A start that goes on: its claim and its mark (LOADING) kept fresh, both made for waits of a few minutes."""
+    with _BUSY_LOCK:
+        if _BUSY["what"]:
+            _BUSY["t"] = time.monotonic()
+    try:
+        os.utime(LOADING)
+    except OSError:
+        pass
+
+
+def _first_beat(s, gone=None):
+    """The plugin's first heartbeat since the server's launch, waited for as long as the server gets on: "up" once it beats,
+    "gone" when the server stopped, "stuck" when it does nothing any more, "late" when its map is there without its plugin,
+    or after START_S. No rcon before it: an early try counts as a failed login and the server then refuses 127.0.0.1.
+    Timed by a clock nobody sets (Windows put the PC's right during a load: the server was killed as 15 min late)."""
+    import psutil
+    pid, was, read = s["pid"], None, None
+    t0 = moved = time.monotonic()
+    left = START_S - min(START_S, max(0, time.time() - s["started"]))
+    while time.monotonic() - t0 < left:
+        time.sleep(1)
+        _hide_console(pid)   # shown again while the server starts: hidden again
+        _above_normal(pid)   # its console's host comes up meanwhile: high
+        _at_it()
+        if gone() if gone else not _pid_alive(pid):
+            return "gone"
+        h, now = heartbeat(), time.monotonic()
+        if h and (h.get("t") != s["beat0"] if "beat0" in s else (h.get("t") or 0) > s["started"]):
+            return "up"
+        if read is None and _map_read(s["started"]):
+            read = now
+        if read is not None and now - read > MUTE_S:
+            return "late"
+        try:
+            pr = psutil.Process(int(pid))
+            # its own time and its memory, not what it reads: its libraries and maps come in by page faults, which count
+            # as no read of its own (0 MB read in 2 minutes of a start that went on, 23/12)
+            did = (sum(pr.cpu_times()[:2]), pr.memory_info().rss)
+        except (psutil.Error, ValueError):
+            continue
+        if was is None or did[0] > was[0] + 0.1 or abs(did[1] - was[1]) > 2**20:
+            was, moved = did, now
+        elif now - moved > STUCK_S:
+            return "stuck"
+    return "late"
+
+
+def _drop(s):
+    """That server ended, and forgotten."""
+    _force_stop(s["pid"])
+    s.pop("pid", None)
+    _note(gone=("pid",))
+
+
+def _given_up(s, why):
+    """That server ended too (the next try starts a new one): the error that says why."""
+    try:
+        _drop(s)
+    except RuntimeError as e:
+        print("training server:", e, flush=True)
+    return RuntimeError(why)
+
+
+def _ended(s, why):
+    """The error of a start whose server is no more: stopped by the player meanwhile, else what it was doing."""
+    return RuntimeError(i18n.tr("the training server was stopped") if _state().get("pid") != s.get("pid") else why)
 
 
 def _dead(s):
     """A server that runs without its plugin beating for a minute: no map (a load that failed, 08/10: Aim Botz reloaded
-    itself by name and the server was left with nothing), or the plugin gone. Nothing there can be asked anything."""
-    if not _pid_alive(s.get("pid")) or time.time() - (s.get("started") or 0) < 120:
+    itself by name and the server was left with nothing), or the plugin gone. Nothing there can be asked anything.
+    Never one still loading: taken for dead at 120 s, each new try killed it and began again, for ever on a slow disk."""
+    if not _pid_alive(s.get("pid")) or time.time() - (s.get("started") or 0) < 120 or _loading(s) or _changing(s):
         return False
     age = _beat_age()
     return age is None or age > 60
@@ -694,10 +834,12 @@ def on_server():
 def status():
     s = _state()
     up = _pid_alive(s.get("pid"))
+    b = busy()
     h = heartbeat() if up else None
     h = h or {}
     return {"installed": installed(), "install": dict(INSTALL), "path": SERVER, "running": up, "dead": up and not h and _dead(s),
-            "busy": busy(), "map": (h.get("map") or s.get("map")) if up else None,
+            "busy": b, "ending": bool(b and _BUSY["since"] < (s.get("stopped") or 0) <= time.time()),   # stopped while it started
+            "map": (h.get("map") or s.get("map")) if up else None,
             "humans": h.get("humans", 0), "scenario": h.get("scenario"), "state": h.get("state"),
             "session": {k: h.get(k) for k in ("session", "block", "drill", "points", "ok", "done", "streak", "left")} if h.get("session") else None,
             "connect": f"connect 127.0.0.1:{PORT}", "join": dict(JOIN)}
@@ -727,12 +869,27 @@ def _update():
     make_server.plugin()   # a newer build of the coach's plugin (an update of the app)
 
 
+def end_outdated():
+    """A server started before a CS2 update still runs the old maps: ended, its next start takes the new ones. Asked by the
+    tools that check spots on a map, whose marks are dated of the map as it is now (23/12)."""
+    sys.path.insert(0, os.path.join(config.HERE, "plugin"))
+    import make_server
+    if _pid_alive(_state().get("pid")) and not make_server.current():
+        print("training server: CS2 was updated since its start, started again", flush=True)
+        stop()
+
+
 INSTALL = {"running": False, "log": None, "error": None}
 JOIN = {}   # the game's last way to the server (train._connect): joining, loading, in, refused or failed, and why
 # 07/10: Aim Botz (the user's pick, Steam Workshop) for the aim block: the server loads it by its id. The game mounts the
 # player's own subscribed copy (a Workshop addon needs no Valve signature, unlike aim_map's old file)
 WORKSHOP = {"aim_botz": "3070244462"}
 WORKSHOP_BASE = "ar_pool_day"   # the map the server starts on before loading a Workshop one
+# CS2 drops a client whose messages took the server over 200 ms at once, or of whom 100 messages wait: made against an
+# attack on a public server. Here the only client is you, on your own PC, and a slow moment there threw you out as a round
+# began (08/10: seven times in one warm-up; 23/12: 254 ms on a busy PC, the situation played with nobody in it)
+PATIENT = ["+net_limit_sv_message_process_time_ms_drop_burst", "5000", "+net_limit_sv_message_process_time_ms_drop_rate_per_sec", "5000",
+           "+net_limit_sv_recvbuffer_msg", "1000", "+net_limit_sv_recvbuffer_kb", "1024", "+net_limit_sv_recv_chan_buffer_messages", "5000"]
 # what its own config sets, undone before another map (the plugin does the same when a session moves on)
 AFTER_WORKSHOP = ["game_type 0", "game_mode 1", "sv_cheats 0", "sv_infinite_ammo 0", "bot_all_weapons", "bot_join_team any",
                   "mp_humanteam any", "mp_respawn_on_death_ct 0", "mp_respawn_on_death_t 0", "weapon_auto_cleanup_time 0",
@@ -811,16 +968,16 @@ def install():
 # one thing at a time on the training server (06/10 19:52: while a warm-up was built, the three photo buttons sent the
 # server to Nuke, Anubis and Overpass in one second and sent the game twice more): a warm-up, a photo session or a
 # situation claims the server while it starts; another one is refused meanwhile
-_BUSY = {"what": None, "t": 0.0}
+_BUSY = {"what": None, "t": 0.0, "since": 0.0}   # since: when it was asked for
 _BUSY_LOCK = threading.Lock()
 
 
 def claim(what, ttl=600):
     """True: the server is yours for that start (release() after it); False: another start runs (busy() says which)."""
     with _BUSY_LOCK:
-        if _BUSY["what"] and time.time() - _BUSY["t"] < ttl:
+        if _BUSY["what"] and time.monotonic() - _BUSY["t"] < ttl:
             return False
-        _BUSY.update(what=what, t=time.time())
+        _BUSY.update(what=what, t=time.monotonic(), since=time.time())
         return True
 
 
@@ -830,7 +987,7 @@ def release():
 
 
 def busy():
-    return _BUSY["what"] if _BUSY["what"] and time.time() - _BUSY["t"] < 600 else None
+    return _BUSY["what"] if _BUSY["what"] and time.monotonic() - _BUSY["t"] < 600 else None
 
 
 def _steamclient_linux():
@@ -1062,9 +1219,11 @@ def _force_stop(pid):
     else:
         subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=NO_WINDOW)
     if not _gone(pid, 5):
-        raise RuntimeError("The training server doesn't answer and can't be stopped: end 'Counter-Strike 2' (the server, "
-                           "not your game) " + ("with your system monitor, or log out" if config.LINUX
-                                                else "in the Task Manager, or restart Windows") + ", then try again")
+        raise RuntimeError(
+            i18n.tr("The training server doesn't answer and can't be stopped: end 'Counter-Strike 2' (the server, not your game) "
+                    "with your system monitor, or log out, then try again") if config.LINUX else
+            i18n.tr("The training server doesn't answer and can't be stopped: end 'Counter-Strike 2' (the server, not your game) "
+                    "in the Task Manager, or restart Windows, then try again"))
 
 
 def _answers():
@@ -1083,27 +1242,76 @@ def _answers():
 LOADING = os.path.join(config.OUT, "training_loading" if PORT == 27015 else f"training_loading_{PORT}")
 
 
+_START = threading.RLock()
+_LAST = {"end": 0.0, "error": None}   # how the last start of this app ended
+
+
 def start(mp):
-    """The server on this map (started hidden, or its map changed); back when it answers."""
-    try:
-        with open(LOADING, "w", encoding="utf-8") as f:
-            f.write(mp)
-    except OSError:
-        pass
-    try:
-        return _start(mp)
-    finally:
+    """The server on this map (started hidden, or its map changed); back when it answers. One start at a time (a warm-up's
+    early one and its own, 23/12: the second spoke to a server the first had just sent to another map, and killed it for its
+    silence); one that waited for another that failed gets the same news, not as long a wait again; one asked for before
+    the player's Stop does not bring the server back."""
+    asked, now = time.monotonic(), time.time()
+    with _BUSY_LOCK:
+        since = _BUSY["since"] if _BUSY["what"] else now
+    with _START:
+        if _LAST["error"] and _LAST["end"] > asked:
+            raise RuntimeError(_LAST["error"])
+        _LAST["error"] = None
         try:
-            os.remove(LOADING)
+            with open(LOADING, "w", encoding="utf-8") as f:
+                f.write(mp)
         except OSError:
             pass
+        try:
+            res = _start(mp, since)
+            _note(seen=time.time())   # its 20 minutes with nobody on it begin now (idle_check)
+            return res
+        except RuntimeError as e:
+            _LAST.update(end=time.monotonic(), error=str(e))
+            raise
+        finally:
+            try:
+                os.remove(LOADING)
+            except OSError:
+                pass
 
 
-def _start(mp):
+def _not_stopped(since):
+    """A start asked for before the player's Stop ends there (a stop still to come: the clock was set back since, no matter)."""
+    if since < (_state().get("stopped") or 0) <= time.time():
+        raise RuntimeError(i18n.tr("the training server was stopped"))
+
+
+def _map_name(mp):
+    n = mp.split("_", 1)[-1].replace("_", " ")
+    return n[:1].upper() + n[1:]
+
+
+def game_maps():
+    """The maps the player's CS2 has now; None: no CS2 found here. The server keeps the file of a map Valve took out of the
+    game (23/12/2026: Boulder, Fachwerk, Shelter, out of every map pool since 17/12), and nobody gets in: the player's own
+    game has no such map to load."""
+    d = os.path.join(config.cs2_dir() or "", "game", "csgo", "maps")
+    try:
+        return sorted(f[:-4] for f in os.listdir(d) if f.endswith(".vpk"))
+    except OSError:
+        return None
+
+
+def _has_map(mp):
+    """The map is in CS2, on the server and in the player's game (a Workshop one is fetched by both)."""
+    here = game_maps()
+    if mp not in WORKSHOP and (not os.path.exists(os.path.join(CSGO, "maps", mp + ".vpk")) or here is not None and mp not in here):
+        raise RuntimeError(i18n.tr("{map} is not in CS2 any more", map=_map_name(mp)))
+
+
+def _start(mp, since):
     if not config.linux_training():
         raise RuntimeError(i18n.tr(EXPERIMENTAL))
     if not installed():
-        raise RuntimeError("The training server is not installed yet: install it from the Prepare page")
+        raise RuntimeError(i18n.tr("The training server is not installed yet: install it from the Prepare page"))
+    _not_stopped(since)
     pw = _password()   # made and saved before the state is read (08/10)
     s = _state()
     h0 = heartbeat() or {}
@@ -1111,44 +1319,60 @@ def _start(mp):
         found = _running_pid()   # one of ours already up: taken over (a second one on the same port would only crash)
         if found:
             print(f"training server: already up (pid {found}), taken over", flush=True)
-            s.update(pid=found, map=h0.get("map") or s.get("map"), started=s.get("started") or time.time())
-            _save_state(s)
+            s = _note(pid=found, map=h0.get("map") or s.get("map"), started=s.get("started") or time.time())
+    if _loading(s):   # an earlier try gave up on it, or another one is at it: waited for, neither killed nor asked
+        print(f"training server: still loading after {time.time() - s['started']:.0f} s, waited for", flush=True)
+        got = _first_beat(s)
+        if got == "gone":
+            _not_stopped(since)
+            if _state().get("pid") != s["pid"]:
+                raise RuntimeError(i18n.tr("the training server was stopped"))
+        elif got == "late":
+            raise _given_up(s, i18n.tr("the training server did not start in {s} s", s=round(max(0, time.time() - s["started"]))))
+        elif got == "stuck":
+            print("training server: it gets nowhere, started again", flush=True)
+            _drop(s)
+    elif left := _changing(s):
+        print("training server: between two maps, waited for", flush=True)
+        _wait_map(s, None, left)
+    h0 = heartbeat() or {}
     if _dead(s):
         print(f"training server: no heartbeat for {_beat_age() or 0:.0f} s (no map?), started again", flush=True)
-        _force_stop(s["pid"])
-        s.pop("pid", None)
-        _save_state(s)
+        _drop(s)
     elif _pid_alive(s.get("pid")) and not h0.get("humans") and not _answers():   # nobody on it, and it won't listen: again
         print("training server: it refuses this app's RCON, started again", flush=True)
-        _force_stop(s["pid"])
-        s.pop("pid", None)
-        _save_state(s)
+        _drop(s)
     wid = WORKSHOP.get(mp)
     if wid:
         _seed_workshop(wid)
     if _pid_alive(s.get("pid")):
         _above_normal(s["pid"])   # a server an older app started: its console's host high too (08/10)
-        if s.get("map") != mp:
-            if s.get("map") in WORKSHOP and not wid:
+        # the map it is on, not the last one asked from here: its plugin changes map by itself in a session of several (23/12)
+        cur = h0.get("map") or s.get("map")
+        if cur != mp:
+            _has_map(mp)
+            if cur in WORKSHOP and not wid:
                 for c in AFTER_WORKSHOP:
                     rcon(c)
             rcon(f"host_workshop_map {wid}" if wid else f"changelevel {mp}")
-            s["map"] = mp
-            _save_state(s)
-            time.sleep(8)
-            if wid:
-                _wait_map(mp)
+            _note(map=mp, asked=time.time())
+            if not _wait_map(s, mp) and not wid:   # a Workshop map that will not come: the session goes on, its plugin asks again
+                raise _given_up(s, i18n.tr("the training server did not get to {map} in {s} s", map=_map_name(mp), s=MAP_S))
+        elif s.get("map") != mp:
+            _note(map=mp)
         return status()
     _kill_port_servers()   # never a second one on its port; first, so an orphan of this folder does not hold back the add-ons' update
     _update()
-    log = os.path.join(CSGO, "addons", "metamod", "console.log")   # -condebug's, written again at each start: the last
-    try:                                                          # run's kept (23/10: a server gone with no dump, its
-        shutil.copy2(log, log[:-4] + ".prev.log")                 # words lost to the next start)
+    _has_map(mp)
+    _not_stopped(since)
+    try:   # the last run's words kept (23/10: a server gone with no dump, its words lost to the next start)
+        shutil.copy2(CONSOLE, CONSOLE[:-4] + ".prev.log")
     except OSError:
         pass
     args = [EXE, "-dedicated", "-usercon", "-ip", "127.0.0.1", "-port", str(PORT), "-condebug", "-nohltv",
-            "+sv_lan", "1", "+rcon_password", _password(), "+game_type", "0", "+game_mode", "1",
+            "+sv_lan", "1", "+rcon_password", _password(), "+game_type", "0", "+game_mode", "1", *PATIENT,
             "+map", WORKSHOP_BASE if wid else mp]   # a Workshop map only once the server runs: given at launch it is ignored (07/10)
+    beat0 = _last_beat().get("t")   # the last word of the server before it
     if config.LINUX:
         pr = _launch_linux(args)
         pid = _linux_pid(pr)   # the server behind cs2.sh: the pid this app keeps, and the one it can recognise later
@@ -1163,44 +1387,48 @@ def _start(mp):
         if _hide_console(pid):
             break
         time.sleep(0.1)
-    s.update(pid=pid, map=mp, started=time.time())
-    _save_state(s)
+    s = _note(gone=("asked",), pid=pid, map=mp, started=time.time(), beat0=beat0)
     control(rcon=pw)   # the plugin sets it too: the server and this app always agree on it
-    # rcon only once the map runs (the plugin's heartbeat): an early try counts as a failed login and the server then
-    # refuses 127.0.0.1
-    for _ in range(120):
+    got = _first_beat(s, lambda: pr.poll() is not None)
+    if got == "gone":
+        raise _ended(s, i18n.tr("the training server stopped while starting") + (f" ({LINUX_LOG})" if config.LINUX else ""))
+    if got != "up":
+        raise _given_up(s, i18n.tr("the training server did not start in {s} s", s=round(max(0, time.time() - s["started"]))))
+    if wid:   # up on the base map: now the Workshop one
+        rcon(f"host_workshop_map {wid}")
+        _note(asked=time.time())
+        _wait_map(s, mp)
+    return status()
+
+
+def _wait_map(s, mp, secs=MAP_S):
+    """The plugin's heartbeat on that map (None: on any), waited for as long as its server is between two maps: False when it
+    stays silent all that time. Said at once when the server is no more, or when it plays on where it was (that map is not
+    in CS2); a Workshop map may be on its way for minutes, the server playing on meanwhile."""
+    t0, still = time.monotonic(), None
+    while time.monotonic() - t0 < secs:
         time.sleep(1)
-        _hide_console(pid)   # shown again while the server starts: hidden again
-        _above_normal(pid)   # its console's host comes up meanwhile: high
-        if pr.poll() is not None:   # before the heartbeat: a server that stopped is not the one beating
-            raise RuntimeError("the training server stopped while starting"
-                               + (f" (what it said: {LINUX_LOG})" if config.LINUX else ""))
+        _at_it()
         h = heartbeat()
-        if h and (h.get("t") or 0) > s["started"]:
-            if wid:   # up on the base map: now the Workshop one
-                rcon(f"host_workshop_map {wid}")
-                _wait_map(mp)
-            return status()
-    raise RuntimeError("the training server did not start in 120 s")
-
-
-def _wait_map(mp, secs=90):
-    """The plugin's heartbeat on that map (a Workshop map loads in 20-30 s)."""
-    t0 = time.time()
-    while time.time() - t0 < secs:
-        time.sleep(1)
-        h = heartbeat() or {}
-        if h.get("map") == mp and (h.get("t") or 0) > t0:
+        if h and (mp is None or h.get("map") == mp):
             return True
-    print("training server: still not on", mp, "after", secs, "s", flush=True)
+        if not _pid_alive(s["pid"]):
+            raise _ended(s, i18n.tr("the training server stopped while changing map"))
+        if h and mp not in WORKSHOP and time.monotonic() - t0 > 30:
+            if still is None:
+                still = h.get("t")   # its last word may be from just before the change: one more says it plays on
+            elif h.get("t") != still:
+                raise RuntimeError(i18n.tr("{map} is not in CS2 any more", map=_map_name(mp)))
+    print("training server: still not on", mp or "a map", "after", round(secs), "s", flush=True)
     return False
 
 
 def stop():
     s = _state()
     pid = s.get("pid")
+    dead = _pid_alive(pid) and (_dead(s) or _loading(s) or _changing(s))   # no map (yet): nothing answers there, killed at once
+    _note(gone=("pid",), stopped=time.time())   # first: a start that waits for this server learns it was stopped, not that it crashed
     if _pid_alive(pid):
-        dead = _dead(s)   # no map: nothing answers there, killed at once
         if not dead:
             try:
                 rcon("quit")
@@ -1211,8 +1439,6 @@ def stop():
                 _force_stop(pid)
             except RuntimeError as e:
                 print("training server:", e, flush=True)
-    s.pop("pid", None)
-    _save_state(s)
     return status()
 
 
@@ -1220,22 +1446,20 @@ def keep():
     """Used with nobody on it (tools/train_selftest.py plays its sessions alone): the idle stop below waits. 17/10: it
     stopped the self-test's server every 20 minutes, in the middle of a drill or of a map change (76 crash dumps since
     03/10, all its quit: CounterStrikeSharp's exit after the engine's)."""
-    s = _state()
-    s["seen"] = time.time()
-    _save_state(s)
+    _note(seen=time.time())
 
 
 def idle_check(after=20 * 60):
-    """Stops the server when nobody has been on it for 20 minutes (it holds about 1 GB of memory)."""
+    """Stops the server when nobody has been on it for 20 minutes (it holds about 1 GB of memory); never one being started
+    (23/12: a warm-up asked 17 min after the last one, the server ended while CS2 opened to join it)."""
     s = _state()
-    if not s.get("pid") or not _pid_alive(s.get("pid")):
+    if not s.get("pid") or busy() or not _pid_alive(s.get("pid")):
         return
     h = heartbeat()
     now = time.time()
     if h and h.get("humans"):
-        s["seen"] = now
-        _save_state(s)
-    elif now - max(s.get("seen") or 0, s.get("started") or 0) > after:
+        _note(seen=now)
+    elif now - max(s.get(k) or 0 for k in ("seen", "started", "asked")) > after:
         stop()
 
 
