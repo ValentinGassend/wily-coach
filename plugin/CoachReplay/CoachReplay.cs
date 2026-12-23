@@ -9,6 +9,7 @@
 // Commands (console, rcon, or chat with !): css_replay <id> [actor|spec], css_r (again), css_n / css_p (next,
 // previous of this map), css_spec (switch actor/spec), css_list, css_diff <0-3>, css_stop; css_replay <id> <mode> <0-3>
 // also sets the bots' level.
+using System.IO.MemoryMappedFiles;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -226,7 +227,7 @@ public partial class CoachReplay : BasePlugin
         RegisterListener<Listeners.OnServerPrecacheResources>(m => m.AddResource(NullModel));
         RegisterListener<Listeners.OnMapStart>(mapName =>
         {
-            rules = null;
+            rules = null; going = null;
             TablesAsk(mapName);   // the bots' tables for this map, read while it loads (Tables.cs)
             // a drill of another map left from an ended session: forgotten, not played on this one (03/11, round 18: Anubis's
             // boost "retried" on Ancient after the change, its defense session never got a drill started)
@@ -555,8 +556,8 @@ public partial class CoachReplay : BasePlugin
     {
         if (cur == null) return;
         var g = ++generation;
-        gone.Clear(); free.Clear(); contact.Clear(); engaged.Clear(); sawYou.Clear(); botHop.Clear(); botAt.Clear(); spawnHeldN.Clear(); wayHead.Clear(); botStill.Clear(); botProg.Clear(); botFrozen.Clear(); botGround.Clear(); stepTries.Clear();
-        if (mode == "actor" && !Humans().Any() && !selftest) { phase = "waiting"; return; }   // starts when you join
+        gone.Clear(); free.Clear(); cfOn.Clear(); contact.Clear(); engaged.Clear(); sawYou.Clear(); botHop.Clear(); botAt.Clear(); spawnHeldN.Clear(); wayHead.Clear(); botStill.Clear(); botProg.Clear(); botFrozen.Clear(); botGround.Clear(); stepTries.Clear();
+        if (mode == "actor" && !Humans().Any() && !selftest) { phase = "waiting"; if (sess != null && aloneAt == default) aloneAt = Clock; return; }   // starts when you join
         phase = "setup";
         // the same situation again: the same bots, only a clean round (fast retries)
         var diff = drill?.Mode == "defend" ? Math.Max(0, BotLv - 1) : BotLv;   // a defense: three at a time, one level easier
@@ -1192,9 +1193,49 @@ public partial class CoachReplay : BasePlugin
     }
 
     // the bots as they are, for the real-client test that plays the drills in his own game (22/10 eve, tools/real_client.py,
-    // out/selftest/logs/play_module.py): coach/bots_live.json, 16 times a second while a drill is live (the server's own
-    // state, written by the plugin: nothing read from the game's memory)
-    int botsLiveAt, botsLiveBusy;
+    // out/selftest/logs/play_module.py), 32 times a second while a drill is live (the server's own state, given by the
+    // plugin: nothing read from the game's memory). 23/12: through a named piece of memory the test makes, no more a file
+    // (coach/bots_live.json stood still up to 2 s on a hard disk another program kept busy, 28 gaps over 0.1 s in 25 s: the
+    // test shot where a bot had been 37 ticks before). No test there, a player's PC: nothing worked out, nothing written.
+    int botsLiveAt;
+    const int ShareSize = 1 << 19;   // 0 its turn (odd: being written), 4 its length, 8 when (ms since 1970), 16 the JSON
+    // the file itself is kept with its view: its name dies with its last handle, and the next test client then made another of
+    // that name while the plugin wrote to the old one (23/12: every session of a round after its first one played blind)
+    MemoryMappedFile? shareMem;
+    MemoryMappedViewAccessor? share;
+    int shareTry = -100000, shareSeq;
+
+    bool Shared()
+    {
+        if (share != null) return true;
+        var now = Server.TickCount;
+        if (!OperatingSystem.IsWindows() || (now - shareTry < 64 && now >= shareTry)) return false;   // looked for once a second
+        shareTry = now;
+        try
+        {
+            shareMem = MemoryMappedFile.OpenExisting("WilyBotsLive" + new string(Dir.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()));
+            share = shareMem.CreateViewAccessor(0, ShareSize);
+            shareSeq = share.ReadInt32(0) & ~1;
+            Log("a test client is there: the bots given to it");
+        }
+        catch (Exception)   // none, or not ours to read: never out of the game's own tick
+        {
+            share?.Dispose(); shareMem?.Dispose(); share = null; shareMem = null;
+        }
+        return share != null;
+    }
+
+    void ShareOut(string json)
+    {
+        var b = System.Text.Encoding.UTF8.GetBytes(json);
+        if (share == null || b.Length > ShareSize - 16) return;
+        share.Write(0, ++shareSeq);
+        share.Write(4, b.Length);
+        share.Write(8, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        share.WriteArray(16, b, 0, b.Length);
+        share.Write(0, ++shareSeq);
+    }
+
     readonly List<Dictionary<string, object?>> meImpacts = new(), meHits = new(), meRawImpacts = new();
     int meImpactTick = -1;
 
@@ -1255,12 +1296,12 @@ public partial class CoachReplay : BasePlugin
 
     void BotsLive()
     {
+        if (sess == null || phase != "live" || !Shared()) return;
         var now = Server.TickCount;
         var me = Humans().FirstOrDefault();
         var mePw = me?.PlayerPawn.Value;
         var shots = mePw?.ShotsFired ?? 0;   // a spray on: every tick, its recoil followed (26/10)
-        if ((now - botsLiveAt < (shots > 0 ? 1 : 2) && now >= botsLiveAt) || sess == null || phase != "live") return;   // 32 a second
-        if (Interlocked.Exchange(ref botsLiveBusy, 1) == 1) return;
+        if (now - botsLiveAt < (shots > 0 ? 1 : 2) && now >= botsLiveAt) return;   // 32 a second
         botsLiveAt = now;
         // your eyes, for a bullet's line to each of them (23/10: the game's spotting stays on a while after one is gone:
         // the test shot magazines into walls)
@@ -1341,17 +1382,7 @@ public partial class CoachReplay : BasePlugin
             // "si c'est zone libre, ben le bon site"): the test driver moves in it to take its duels one by one
             ["post"] = drill?.Mode == "defend" ? postIdx : null,
             ["site_box"] = drill?.Mode == "defend" && SiteBox() is { } sbx ? new[] { R1(sbx.Lo.X), R1(sbx.Lo.Y), R1(sbx.Lo.Z), R1(sbx.Hi.X), R1(sbx.Hi.Y), R1(sbx.Hi.Z) } : null });
-        if (!Io(() =>
-            {
-                try
-                {
-                    var f = System.IO.Path.Combine(Dir, "bots_live.json");
-                    File.WriteAllText(f + ".tmp", json);
-                    File.Move(f + ".tmp", f, true);
-                }
-                catch (Exception) { }
-                finally { botsLiveBusy = 0; }
-            })) botsLiveBusy = 0;
+        ShareOut(json);
     }
 
     void OnTick()
@@ -1462,7 +1493,8 @@ public partial class CoachReplay : BasePlugin
             // way the real player moved there (his peek, his strafe, his stop: 06/10, "les bots ne se déplacent pas comme des
             // joueurs"), then it plays on its own
             var eng = engaged.TryGetValue(slot, out var et);
-            if (eng && Server.TickCount - et > EngageTicks) { Free(slot, c, t); continue; }
+            // (a Crossfire enemy you don't have yet: its peek walked on, cfOn; 23/12, neither stopped nor walked, it stood there)
+            if (eng && Server.TickCount - et > EngageTicks) { Free(slot, c, t); if (!cfOn.Contains(slot)) continue; }
             // your teammates never come in contact with you (29/10, lab 14: a teammate of the plugin's hand saw you, fought,
             // found no enemy, went on its way at its start again, every 1.5 s)
             var spots = seen != null && (seen[slot / 32] & (1u << (slot % 32))) != 0;
@@ -1479,7 +1511,7 @@ public partial class CoachReplay : BasePlugin
                 engaged[slot] = Server.TickCount; eng = true; Log("contact {n} at {f}", t.Name, (int)f);
                 if (ScriptedDrill) { Free(slot, c, t); continue; }   // css_scripted: it fights at once, by the plugin's hand
                 // Crossfire (14/10, his test: "il tire bizarrement" while walking): it has seen you, it stops and shoots
-                if (drill?.Mode == "crossfire" && !CfSpray) { Free(slot, c, t); continue; }
+                if (drill?.Mode == "crossfire" && !CfSpray) { Free(slot, c, t); if (!cfOn.Contains(slot)) continue; }
             }
             var here = pawn.AbsOrigin is { } ho ? new Vector3(ho.X, ho.Y, ho.Z) : pos;
             // a defense's attacker only once on you (27/10, Vertigo B: freed 350 u from you hidden in your zone, the game walked
@@ -1569,7 +1601,7 @@ public partial class CoachReplay : BasePlugin
             var air = (pawn.Flags & (uint)PlayerFlags.FL_ONGROUND) == 0;
             botGround[slot] = !air;
             var zMax = air ? 160f : 56f;
-            if (eng && (new Vector2(next.X, next.Y).Length() > 72f || Math.Abs(next.Z) > zMax)) { Free(slot, c, t); continue; }   // fighting, off its way: on its own
+            if (eng && (new Vector2(next.X, next.Y).Length() > 72f || Math.Abs(next.Z) > zMax)) { Free(slot, c, t); if (!cfOn.Contains(slot)) continue; }   // fighting, off its way: on its own
             if (phase != "live")
             {   // before it starts: put on its way (its place for the drill)
                 pawn.Teleport(pos, face, Vector3.Zero);
@@ -2023,7 +2055,7 @@ public partial class CoachReplay : BasePlugin
             { IsBackground = true, Name = "coach-io" }.Start();
     }
 
-    public override void Unload(bool hotReload) { io.CompleteAdding(); }
+    public override void Unload(bool hotReload) { io.CompleteAdding(); share?.Dispose(); shareMem?.Dispose(); }
 
     bool Io(Action a) { try { return !io.IsAddingCompleted && io.TryAdd(a); } catch (InvalidOperationException) { return false; } }
     void OnGame(Action a) => toGame.Enqueue(a);
@@ -2064,6 +2096,32 @@ public partial class CoachReplay : BasePlugin
         AddTimer(1.5f, () => { if (g == sessGen && sess != null && drill != null) RunDrill(drill); });
     }
 
+    // nobody left on the server in a drill: it waits, and plays again from its start once you are back (23/12, Inferno's Top Mid
+    // hold: the server silent for a minute on a PC short of memory, the game off it; the six peeks came and went with nobody
+    // there, "0/0 duels · 6 without a duel", a failure written in the player's progress). The block's clock waits too (RunDrill).
+    int aloneN, backN;
+    DateTime aloneAt;
+    void AloneFix()
+    {
+        if (sess == null || drill == null || paused || mode != "actor" || selftest) { aloneN = backN = 0; return; }
+        var here = Humans().Any();
+        aloneN = !here && phase is "setup" or "countdown" or "live" ? aloneN + 1 : 0;
+        if (aloneN >= 3)
+        {
+            aloneN = 0;
+            aloneAt = Clock;
+            sessGen++; generation++;   // the timers on their way (its next rep, its end) do nothing
+            phase = "waiting";
+            Log("nobody left on the server: the drill waits");
+        }
+        // back without a "connect full" (a quick reconnect fires none), so with no SessionResume
+        backN = here && phase == "waiting" ? backN + 1 : 0;
+        if (backN < 6) return;
+        backN = 0;
+        Log("a player back on the server: the drill again");
+        RunDrill(drill);
+    }
+
     // a player left in noclip outside the sandbox walks again (28/10: an Alt-Tab, his noclip key, in a drill)
     void NoclipFix()
     {
@@ -2073,14 +2131,17 @@ public partial class CoachReplay : BasePlugin
             { Freeze(pw, false); Log("noclip off: {n} not in the sandbox", h.PlayerName); }
     }
 
+    string? going;   // the map asked for by the plugin itself, until it starts
+
     void Beat()
     {
+        try { AloneFix(); } catch (Exception) { }
         try { TeamFix(); } catch (Exception) { }
         try { NoclipFix(); } catch (Exception) { }
         try
         {
             var o = new Dictionary<string, object?> { ["t"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), ["humans"] = Humans().Count(),
-                ["scenario"] = cur?.Id, ["state"] = phase, ["mode"] = mode, ["map"] = Server.MapName };
+                ["scenario"] = cur?.Id, ["state"] = phase, ["mode"] = mode, ["map"] = Server.MapName, ["to"] = going };
             foreach (var (k, v) in SessionBeat()) o[k] = v;
             var json = JsonSerializer.Serialize(o);
             if (Interlocked.Exchange(ref beatBusy, 1) == 1) return;   // the last one still on its way to the disk: this one skipped

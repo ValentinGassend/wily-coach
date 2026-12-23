@@ -108,7 +108,7 @@ def _disk_free():
 
 
 def _server_loading():
-    """The training server loading a map (wily/training/replay.py's LOADING, 3 min at most): CS2 reads it from this disk
+    """The training server loading a map (wily/training/replay.py's LOADING, kept fresh meanwhile): CS2 reads it from this disk
     (17/10: three starts past 120 s while the copies ran)."""
     try:
         return time.time() - os.path.getmtime(os.path.join(config.OUT, "training_loading")) < 180

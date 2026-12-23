@@ -3746,6 +3746,8 @@ def _play(sid, minutes, where, difficulty, focus=None, exec_key=None, weapon=Non
     named = [m for m in str(where).split(",") if m in maps(sid) or m in base_maps()]
     if focus in FOCUS:   # a focus block: one map
         named = named[:1]
+    for m in named:   # before anything starts: past 5 minutes the plugin goes on to it by itself, with nobody to say it is gone
+        replay._has_map(m)
     cf = next((m for m in named if (crossfire.load(m, build=False) or {}).get("spots")), None)   # Crossfire's map (13/10)
     if focus in FOCUS and focus != "crossfire":
         first = next(iter(named), None)

@@ -37,7 +37,6 @@ public partial class CoachReplay
     // a start where you and it see each other at once is dropped for the drill and the rep starts again from another
     readonly HashSet<object> cfBad = new();
     object? cfCur;
-    int cfTries;
     readonly List<(bool won, float off, double ttk)> cfLog = new();
     // the spray: when each enemy comes out, the spray's first and last bullet (ticks), its bullets, the kills
     int spAppear1, spAppear2, spFirst, spLast, spBullets, spKills, spKill1At, spMag = 30, spEmptyAt = -1;
@@ -107,7 +106,7 @@ public partial class CoachReplay
     void CfPlaced()
     {
         cfRep = cfWon = cfLost = cfNone = cfHs = cfShots = cfMoving = 0;
-        cfLog.Clear(); spLog.Clear(); cfHiding.Clear(); drillExtra.Clear(); cfBad.Clear(); spUnseen = 0; cfPinned.Clear(); cfSeek.Clear();
+        cfLog.Clear(); spLog.Clear(); cfHiding.Clear(); drillExtra.Clear(); cfBad.Clear(); spUnseen = 0; cfPinned.Clear(); cfSeek.Clear(); cfOn.Clear();
         cfResolved = true;
         aimOrder.Clear();
         aimOrder.AddRange(bots.Keys);
@@ -125,10 +124,10 @@ public partial class CoachReplay
         if (cfRep >= Math.Max(1, drill.Count) || (Server.TickCount - t0) / 64f >= drill.Seconds) { Finish("done"); return; }
         cfRep++;
         cfResolved = false;
-        cfTries = 0;
         foreach (var sl in cfSeek) free.Remove(sl);
         cfSeek.Clear();
-        cfPlantAt.Clear(); cfStrict.Clear();
+        cfSent = false;
+        cfPlantAt.Clear(); cfStrict.Clear(); cfAstray.Clear(); cfOn.Clear(); cfShown.Clear();
         CfGlowOff();
         cfRepAt = Server.TickCount;
         cfSeenAt = -1;
@@ -184,7 +183,7 @@ public partial class CoachReplay
         var c = t == null ? null : Utilities.GetPlayerFromSlot(sl);
         if (t == null || c == null || !c.IsValid) return;
         var first = cfRep == 1;   // the countdown showed this one where it waits: the same way
-        var shown = first && cfTries == 0 ? drill.Tracks.FirstOrDefault(x => x.Path == t.Path) : null;
+        var shown = first ? drill.Tracks.FirstOrDefault(x => x.Path == t.Path) : null;
         var tr = shown ?? CfPick(drill.Tracks);
         // a start you already see from your spot is no peek (23/10 eve, the user on Mirage's Window: "ils ne sont pas
         // cachés à la base ... derrière absolument rien ... ils bougent pas"; the base's T had been unseen there behind the
@@ -212,12 +211,21 @@ public partial class CoachReplay
         cfPeekAt = Server.TickCount + (int)(wait * 64f);
         if (!c.PawnIsAlive) c.Respawn();
         Loadout(c, t);
-        free.Remove(sl); contact.Remove(sl); engaged.Remove(sl); sawYou.Remove(sl); gone.Remove(t.Sid);
+        CfAnew(sl, t);
         if (c.PlayerPawn.Value is { } pw) { pw.Teleport(Pos(t, 0), Upright(Ang(t, 0)), Vector3.Zero); Freeze(pw, false); UnpinPawn(pw); }   // it waits on its start, then walks its way
         cfPinned.Remove(sl);
         c.PlayerName = tr.Zone;
         Utilities.SetStateChanged(c, "CBasePlayerController", "m_iszPlayerName");
         if (!first) CfGlowOn(c, 1.5f);
+    }
+
+    // back at a start, nothing kept of the rep before: where it was on its way too (23/12: the same way served twice running, its
+    // walk went on from where it had stopped, its peek "over" a second later, planted on its start behind its cover)
+    void CfAnew(int sl, Track t)
+    {
+        free.Remove(sl); contact.Remove(sl); engaged.Remove(sl); sawYou.Remove(sl); gone.Remove(t.Sid);
+        ForgetMotion(sl);
+        wayBackAt.Remove(t.Sid);
     }
 
     // a peek that comes into your sight from your spot at some point of its way (30/10, the user: "parfois j'ai pas de duel
@@ -280,6 +288,15 @@ public partial class CoachReplay
         if (drill == null || cur == null) return;
         var pairs = Enumerable.Range(0, Math.Max(1, drill.Bots.Count / 2)).ToList();
         var p = CfPick(pairs, i => $"pair{i}");
+        // one of the two in plain sight on its start, or never in it: the pair dropped when picked, as a hold's peek is (23/12: the
+        // game's spotting asked a few ticks after the start still had the last rep's: every pair of Train's T Main dropped in a
+        // row at each rep, then any of them served, its unseen one too)
+        for (int n = 0; n < pairs.Count && !cfBad.Contains($"pair{p}") && CfPairBad(p); n++)
+        {
+            cfBad.Add($"pair{p}");
+            Log("crossfire: a pair in plain sight on its start or never in it, dropped ({n})", cfBad.Count);
+            p = CfPick(pairs, i => $"pair{i}");
+        }
         cfCur = $"pair{p}";
         var deep = Rng.Next(2);   // the near one first, or the deep one
         var now = Server.TickCount;
@@ -304,7 +321,7 @@ public partial class CoachReplay
             if (c == null || !c.IsValid) continue;
             if (!c.PawnIsAlive) c.Respawn();
             Loadout(c, t);
-            free.Remove(sl); contact.Remove(sl); engaged.Remove(sl); sawYou.Remove(sl); gone.Remove(t.Sid);
+            CfAnew(sl, t);
             if (c.PlayerPawn.Value is { } pw) { pw.Teleport(Pos(t, 0), Upright(Ang(t, 0)), Vector3.Zero); Freeze(pw, false); UnpinPawn(pw); }
             cfPinned.Remove(sl);
         }
@@ -317,36 +334,75 @@ public partial class CoachReplay
         spMag = w is { IsValid: true } && (w.VData?.MaxClip1 ?? 0) > 0 ? w.VData!.MaxClip1 : 30;   // an M4A1-S: 20
     }
 
+    bool CfPairBad(int p)
+    {
+        for (int k = 2 * p; k < 2 * p + 2; k++)
+            if (drill != null && k < drill.Tracks.Count && drill.Tracks[k].Path.Length >= 10 && (CfStartSeen(drill.Tracks[k]) || !CfEverSeen(drill.Tracks[k]))) return true;
+        return false;
+    }
+
+    // enemies that would stop but that you don't have yet: their peek walked on (OnTick, WalkWay); the spray's stopped the tick
+    // you have them
+    readonly HashSet<int> cfOn = new();
+    void CfOnTick()
+    {
+        if (!CfSpray) return;
+        foreach (var sl in cfOn.ToList())
+            if (Utilities.GetPlayerFromSlot(sl) is { IsValid: true, PawnIsAlive: true } c && bots.TryGetValue(sl, out var t)) CfPlant(c, t);
+            else cfOn.Remove(sl);
+    }
+
+    static bool SeenBy(CCSPlayerPawn pw, CCSPlayerController h) => (pw.EntitySpottedState.SpottedByMask[h.Slot / 32] & (1u << (h.Slot % 32))) != 0;
+
     // an enemy off its way (its peek over, hit, close to you, fighting off it): it stops there and fights you, turned to
     // you; the spray's stands still (it never fires). Never the game's AI: it went away (14/10)
     bool CfPlant(CCSPlayerController c, Track t)
     {
         var pw = c.PlayerPawn.Value;
         if (pw?.AbsOrigin == null) return false;
-        // a hold's peeker that saw you before you see it: on along its peek till you do (30/10, his hold on Cache's Forklift:
-        // 1 duel in 6, each peeker planted behind its cover the tick it saw you, never out, the rep dropped 10 s later)
-        // in your sight: the game's spotting (a bullet's line asked too kept them walking past Train's fences and grates, 4 reps of
-        // 6 with no duel, 31/10); planted with no line and no shot 2 s on, it walks on (CfPlantWatch)
-        if (drill?.Variant == "hold" && !CfSpray && Humans().FirstOrDefault(x => x.PawnIsAlive) is { } hv
-            && (pw.EntitySpottedState.SpottedByMask[hv.Slot / 32] & (1u << (hv.Slot % 32))) == 0 && cur != null)
+        // not before you have it. A hold's peeker, in your sight by the game's spotting (30/10, his hold on Cache's Forklift: 1 duel
+        // in 6, each peeker planted behind its cover the tick it saw you, never out, the rep dropped 10 s later; a bullet's line
+        // asked too kept them walking past Train's fences and grates, 4 reps of 6 with no duel, 31/10: planted with no line and no
+        // shot 2 s on, it walks on, CfPlantWatch). A spray's, its head and its chest in your line, its shoulders too while its peek
+        // still takes it out (23/12, Inferno's Apps, failed five rounds running: the second one stopped where a bullet through the
+        // corner found it, still behind it, 19 of 24 misses into that wall)
+        if (drill?.Variant is "hold" or "spray" && cur != null && Humans().FirstOrDefault(x => x.PawnIsAlive) is { } hv)
         {
-            if ((Server.TickCount - t0) / (float)cur.Step - t.Start < t.Frames - 2) return true;   // not planted, not freed: its recorded peek goes on
-            // its peek over, still unseen: on to you by the map's mesh till you see it, then it stops and fights (30/10, his
-            // review on Inferno's holds: "il n'y a personne qui se présentait devant moi", planted behind its cover, "no duel")
-            if (cfSeek.Add(c.Slot)) { free.Add(c.Slot); Log("crossfire: {n}'s peek over unseen, on to you", t.Name); }
-            return true;
+            // its recorded peek walked to its end; a third of a second off its way, it goes no more (23/12, Inferno's Banana and Mid:
+            // stood there, lost again each tick, till its peek's last frame)
+            var over = cfAstray.GetValueOrDefault(c.Slot) >= 20 || (Server.TickCount - t0) / (float)cur.Step - t.Start >= t.Frames - 2;
+            if (!(CfSpray ? CfLine(hv.PlayerPawn.Value, pw, true, !over) : SeenBy(pw, hv)))
+            {
+                if (!over)
+                {
+                    if (cfOn.Add(c.Slot) && CfSpray) Log("crossfire: {n} behind its cover yet, on along its peek", t.Name);
+                    return true;
+                }
+                // its peek over, still unseen: on to you by the map's mesh till you see it, then it stops and fights (30/10, his
+                // review on Inferno's holds: "il n'y a personne qui se présentait devant moi", planted behind its cover, "no duel";
+                // 23/12, the sprays too: Train's T Main, 31 planted behind their wall in 19 drills, 28 of those reps with no kill)
+                cfOn.Remove(c.Slot);
+                if (cfSeek.Add(c.Slot)) { cfSent = true; free.Add(c.Slot); Log("crossfire: {n}'s peek over unseen, on to you", t.Name); }
+                return true;
+            }
         }
+        CfStop(c, t, pw);
+        return true;
+    }
+
+    void CfStop(CCSPlayerController c, Track t, CCSPlayerPawn pw)
+    {
+        cfOn.Remove(c.Slot);
         var me = Humans().Select(h => h.PlayerPawn.Value?.AbsOrigin).FirstOrDefault(o => o != null);
-        var at = new Vector3(pw.AbsOrigin.X, pw.AbsOrigin.Y, pw.AbsOrigin.Z);
+        var at = new Vector3(pw.AbsOrigin!.X, pw.AbsOrigin.Y, pw.AbsOrigin.Z);
         var yaw = me == null ? pw.EyeAngles?.Y ?? 0f : MathF.Atan2(me.Y - at.Y, me.X - at.X) * 180 / MathF.PI;
         t.Path = new[] { at.X, at.Y, at.Z, yaw, 0f };
         t.Hold = true;
         t.Still = CfSpray;
         Freeze(pw, false);   // held by its speed, on the ground (frozen: the air's spread on its shots)
         cfPinned.Add(c.Slot);
-        if (drill?.Variant == "hold" && !CfSpray) cfPlantAt[c.Slot] = Server.TickCount;
+        if (drill?.Variant == "hold") cfPlantAt[c.Slot] = Server.TickCount;
         Log("plant {n}", t.Name);
-        return true;
     }
 
     // the enemy through the walls a moment, where it is (a copy of its model that follows it and glows; 14/10: "mettre
@@ -423,47 +479,6 @@ public partial class CoachReplay
         return ok.Count > 0 ? ok[Rng.Next(ok.Count)] : xs[Rng.Next(xs.Count)];
     }
 
-    // you and an enemy see each other the moment a rep starts (before anyone moved): that start is dropped, the rep
-    // starts again from another one (4 tries at most)
-    void CfStartCheck(int now)
-    {
-        if (drill == null || cfResolved || cfTries >= 4 || now - cfRepAt < 6 || now - cfRepAt > 40 || cfCur == null) return;
-        // a hold's starts are judged when picked, by the bullet's lines to its body (CfStartSeen): the game's spotted masks
-        // keep the last start's a few ticks after it was moved, and dropped start after start in a row (24/10, Mirage:
-        // 130 drops in 7 minutes, every 6 ticks). A peek's starts are the ones its holder does not see, traced beforehand
-        // (tools/crossfire_check.py): the same masks dropped all six of Nuke's Squeaky, 4 times a rep (24/10)
-        if (drill.Variant is "hold" or "peek") return;
-        var h = Humans().FirstOrDefault(x => x.PawnIsAlive);
-        var me = h?.PlayerPawn.Value;
-        if (h == null || me == null) return;
-        var mine = me.EntitySpottedState.SpottedByMask;
-        var seen = false;
-        foreach (var (sl, t) in bots)
-        {
-            var pw = Utilities.GetPlayerFromSlot(sl)?.PlayerPawn.Value;
-            if (pw == null || pw.LifeState != (byte)LifeState_t.LIFE_ALIVE || gone.Contains(t.Sid)) continue;
-            var theirs = pw.EntitySpottedState.SpottedByMask;
-            if ((mine[sl / 32] & (1u << (sl % 32))) != 0 || (theirs[h.Slot / 32] & (1u << (h.Slot % 32))) != 0) seen = true;
-        }
-        if (!seen) return;
-        cfBad.Add(cfCur);
-        cfTries++;
-        Log("crossfire: a start in sight, dropped ({n})", cfBad.Count);
-        cfRepAt = now;
-        cfSeenAt = -1;
-        protectUntil = now + 32;
-        if (drill.Variant == "hold") CfPeeker();
-        else if (drill.Variant == "spray") CfSprayArm();
-        else if (drill.Tracks.Count > 0)
-        {
-            var tr = CfPick(drill.Tracks);
-            cfCur = tr.Path;
-            foreach (var x in Humans())
-                x.PlayerPawn.Value?.Teleport(new Vector3(tr.Path[0], tr.Path[1], tr.Path[2]), new Vector3(0, tr.Path[3], 0), Vector3.Zero);
-            CfHolder();
-        }
-    }
-
     // a rep over: the enemies still standing taken away, so that none is seen moving to the next rep's start
     void CfHideLater()
     {
@@ -512,20 +527,23 @@ public partial class CoachReplay
             if (h.PlayerPawn.Value is { } hp) PinPawn(hp);
     }
 
-    // a bullet's line from your eyes to its head or its chest, its walls only (players and smokes aside)
-    static bool CfLine(CCSPlayerPawn? me, CCSPlayerPawn bot)
+    // a bullet's line from your eyes to its head or its chest (both: to each of them; whole: its two shoulders too), its walls
+    // only (players and smokes aside)
+    static bool CfLine(CCSPlayerPawn? me, CCSPlayerPawn bot, bool both = false, bool whole = false)
     {
         if (me?.AbsOrigin is not { } mo || bot.AbsOrigin is not { } bo) return false;
         var eye = new CounterStrikeSharp.API.Modules.Utils.Vector(mo.X, mo.Y, mo.Z + (me.ViewOffset?.Z ?? 64f));
         var top = bo.Z + (bot.ViewOffset?.Z ?? 64f);
+        float dx = bo.X - mo.X, dy = bo.Y - mo.Y, n = MathF.Max(1f, MathF.Sqrt(dx * dx + dy * dy));
         var shot = new TraceOptions { InteractsWith = Masks.ShotBrushOnly };
+        // a wall 4 u short of it at most (98 % of the way, a wall right in front of it at 1,000 u counted as none, 23/12)
+        bool Free(float down, float side) => (1f - Trace.TraceEndShape(eye, new CounterStrikeSharp.API.Modules.Utils.Vector(
+            bo.X - side * dy / n, bo.Y + side * dx / n, top - down), me, shot).Fraction) * n < 4f;
         try
         {
-            foreach (var dz in new[] { 2f, 22f })
-                if (Trace.TraceEndShape(eye, new CounterStrikeSharp.API.Modules.Utils.Vector(bo.X, bo.Y, top - dz), me, shot).Fraction > 0.98f) return true;
+            return both ? Free(2f, 0f) && Free(22f, 0f) && (!whole || Free(22f, 12f) && Free(22f, -12f)) : Free(2f, 0f) || Free(22f, 0f);
         }
         catch (Exception) { return true; }   // no trace: the game's spotting alone, as before
-        return false;
     }
 
     // a hold's peeker planted in your sight by the game's spotting: no bullet's line to it and no shot 2 s on (spotted through
@@ -546,12 +564,15 @@ public partial class CoachReplay
             t.Hold = false;
             UnpinPawn(pw);
             cfStrict.Add(sl);   // its next stop: a real line only
-            if (cfSeek.Add(sl)) { free.Add(sl); Log("crossfire: {n} planted out of a bullet's line, on to you", t.Name); }
+            if (cfSeek.Add(sl)) { cfSent = true; free.Add(sl); Log("crossfire: {n} planted out of a bullet's line, on to you", t.Name); }
         }
     }
 
-    // a hold's peekers on their way to you past their peek's end (CfPlant), each tick till you see them
+    // the ones on their way to you past their peek's end (CfPlant), each tick till you see them
     readonly HashSet<int> cfSeek = new();
+    bool cfSent;   // one sent to you in this rep
+    readonly Dictionary<int, int> cfShown = new();   // ticks in a row each has been in your sight meanwhile
+    readonly Dictionary<int, int> cfAstray = new();   // the ones off their way, ticks this rep (Walk.cs)
     void CfSeekTick()
     {
         if (cfSeek.Count == 0) return;
@@ -563,10 +584,14 @@ public partial class CoachReplay
             if (Utilities.GetPlayerFromSlot(sl) is not { IsValid: true, PawnIsAlive: true } c || c.PlayerPawn.Value is not { AbsOrigin: { } o } pw
                 || !bots.TryGetValue(sl, out var t)) { cfSeek.Remove(sl); free.Remove(sl); continue; }
             var here = new Vector3(o.X, o.Y, o.Z);
-            if ((pw.EntitySpottedState.SpottedByMask[hv.Slot / 32] & (1u << (hv.Slot % 32))) != 0 && (!cfStrict.Contains(sl) || CfLine(hv.PlayerPawn.Value, pw)))
-            {   // in your sight: it stops there and fights you
+            var see = SeenBy(pw, hv);
+            var shown = cfShown[sl] = see ? cfShown.GetValueOrDefault(sl) + 1 : 0;
+            // in your sight: it stops there and fights you; a spray's, its head and its chest in your line, or half a second seen
+            // through what stops the line and not the bullets (a fence, a grate)
+            if (CfSpray ? CfLine(hv.PlayerPawn.Value, pw, true) || shown > 32 : see && (!cfStrict.Contains(sl) || CfLine(hv.PlayerPawn.Value, pw)))
+            {
                 cfSeek.Remove(sl); free.Remove(sl);
-                CfPlant(c, t);
+                CfStop(c, t, pw);
                 continue;
             }
             var to = new Vector2(goal.X - here.X, goal.Y - here.Y);
@@ -593,9 +618,9 @@ public partial class CoachReplay
         CfPin();
         CfSeekTick();
         CfPlantWatch();
+        CfOnTick();
         if (drill == null || cur == null) return;
         var now = Server.TickCount;
-        CfStartCheck(now);
         CfJiggleTick(now);
         if (!cfResolved)
         {
@@ -624,7 +649,9 @@ public partial class CoachReplay
             else
             {
                 CfSight();
-                if (now - cfRepAt > (drill.Variant == "peek" ? 12 : 10) * 64) CfEnd(null, false);   // no duel came of it
+                // no duel came of it; longer for one on its way to you by the mesh (23/12, Train's T Main hold: sent to you 5 s into
+                // the rep, 650 u away, taken off 5 s later, 2 reps of 6 "without a duel")
+                if (now - cfRepAt > (drill.Variant == "peek" ? 12 : cfSent ? 17 : 10) * 64) CfEnd(null, false);
             }
         }
         var left = Math.Max(0, (int)(drill.Seconds - el));

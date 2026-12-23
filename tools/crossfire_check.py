@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "tools"))
 from wily.core import config  # noqa: E402
-from wily.training import crossfire, replay  # noqa: E402
+from wily.training import crossfire, navmesh, replay  # noqa: E402
 import lineup_check as LC  # noqa: E402
 
 BOOK = os.path.join(HERE, "resources", "crossfire_checked.json")
@@ -140,12 +140,15 @@ def main():
     book = config.read_json(BOOK, {}) or {}
     for mp in maps:
         spots = [sp for sp in (crossfire.load(mp, build=False) or {}).get("spots") or [] if sp.get("peeks")]
-        if "--again" not in sys.argv:   # never checked, or checked before the reach was (27/10), or its pairs (10/11)
+        if "--again" not in sys.argv:   # never checked, or before the reach was (27/10), its pairs (10/11), its map as it is
+            day = navmesh.changed_on(mp)
             spots = [sp for sp in spots if key(mp, sp) not in book or (book[key(mp, sp)] or {}).get("reach") is None
+                     or (book[key(mp, sp)].get("checked") or "") <= day
                      or (sp.get("pairs") and (book[key(mp, sp)] or {}).get("pairs") is None)]
         if not spots:
             print(mp, "nothing to check", flush=True)
             continue
+        replay.end_outdated()
         replay.start(mp)
         replay.keep()
         replay.rcon("sv_hibernate_when_empty 0")

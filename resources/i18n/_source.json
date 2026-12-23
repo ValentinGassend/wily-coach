@@ -1,7 +1,7 @@
 {
  "!again and a drill's number, missed or all": {
   "where": [
-   "cs/Session.cs:979"
+   "cs/Session.cs:980"
   ]
  },
  "!jump and a name, for example: !jump heaven from B": {
@@ -11,12 +11,12 @@
  },
  "!n skips a drill, !pause pauses (!resume), !stop ends, !report and a few words tells Wily's author.": {
   "where": [
-   "cs/Session.cs:1021"
+   "cs/Session.cs:1022"
   ]
  },
  "!report and what's wrong, or what you'd want: it goes to Wily's author with this drill and where you stand": {
   "where": [
-   "cs/Session.cs:996"
+   "cs/Session.cs:997"
   ]
  },
  "!setup and a name, for example: !setup B take": {
@@ -966,7 +966,7 @@
  },
  "AGAIN": {
   "where": [
-   "cs/Session.cs:1188"
+   "cs/Session.cs:1189"
   ]
  },
  "AIM": {
@@ -1194,7 +1194,7 @@
  },
  "Again: !again and a number (one drill), !again missed (the missed ones), !again all (the whole session).": {
   "where": [
-   "cs/Session.cs:2570"
+   "cs/Session.cs:2571"
   ]
  },
  "Aggressive": {
@@ -1703,7 +1703,7 @@
  },
  "BOMBSITE DEFENSE": {
   "where": [
-   "cs/Session.cs:1884"
+   "cs/Session.cs:1885"
   ]
  },
  "BOOST {place}": {
@@ -1987,12 +1987,12 @@
  },
  "CLEAN SPRAY": {
   "where": [
-   "cs/Crossfire.cs:818"
+   "cs/Crossfire.cs:841"
   ]
  },
  "CLEAR EACH ANGLE": {
   "where": [
-   "cs/Session.cs:339"
+   "cs/Session.cs:340"
   ]
  },
  "CLEARED": {
@@ -2053,13 +2053,13 @@
  },
  "CS2 joins the server (started first if it is closed)…": {
   "where": [
-   "p4b_prepare.js:178"
+   "p4b_prepare.js:180"
   ]
  },
  "CS2 joins the server. If Steam opens its \"game info\" window instead, click \"Join game\".": {
   "where": [
-   "p4b_prepare.js:174",
-   "p4b_prepare.js:177"
+   "p4b_prepare.js:176",
+   "p4b_prepare.js:179"
   ]
  },
  "CS2 left the server while loading the map ({what} at {when})": {
@@ -2972,17 +2972,17 @@
  },
  "Each drill once, in that order: no time to fill, the block ends with the last one.": {
   "where": [
-   "p4b_prepare.js:154"
+   "p4b_prepare.js:156"
   ]
  },
  "Each grenade on its own first, then all of them up on the site at the same moment; then you go in as its entry.": {
   "where": [
-   "p4b_prepare.js:157"
+   "p4b_prepare.js:159"
   ]
  },
  "Each grenade on its own first, then all of them, each on its spot before the Ts are on the site; then you hold the site against a real take.": {
   "where": [
-   "p4b_prepare.js:156"
+   "p4b_prepare.js:158"
   ]
  },
  "Each map of the period: its record, rating and damage, the rounds won per side, its matches (one opens it). The zones to play or avoid there are in your Profile's map cards.": {
@@ -2997,7 +2997,7 @@
  },
  "Each one on its own, timed on a real rush through its place.": {
   "where": [
-   "p4b_prepare.js:155"
+   "p4b_prepare.js:157"
   ]
  },
  "Early in the round": {
@@ -3292,7 +3292,7 @@
  },
  "FIND THE TARGET, KILL IT": {
   "where": [
-   "cs/Session.cs:345"
+   "cs/Session.cs:346"
   ]
  },
  "FORCE": {
@@ -3310,12 +3310,12 @@
  },
  "FREE": {
   "where": [
-   "cs/Session.cs:1635"
+   "cs/Session.cs:1636"
   ]
  },
  "FROM THEIR SIDE": {
   "where": [
-   "cs/Session.cs:845"
+   "cs/Session.cs:846"
   ]
  },
  "FULL": {
@@ -3353,8 +3353,8 @@
  },
  "Failed: {why}": {
   "where": [
-   "p4b_prepare.js:138",
-   "p4b_prepare.js:179"
+   "p4b_prepare.js:139",
+   "p4b_prepare.js:181"
   ]
  },
  "Fall back one angle, call your HP, cover a teammate's trade.": {
@@ -3825,13 +3825,13 @@
  },
  "GO": {
   "where": [
-   "cs/CoachReplay.cs:1185",
+   "cs/CoachReplay.cs:1186",
    "cs/Entry.cs:140",
    "cs/Entry.cs:141",
    "cs/Entry.cs:346",
    "cs/Momentum.cs:194",
-   "cs/Session.cs:1552",
-   "cs/Session.cs:1553"
+   "cs/Session.cs:1553",
+   "cs/Session.cs:1554"
   ]
  },
  "GOOD": {
@@ -3931,7 +3931,7 @@
  },
  "Go on.": {
   "where": [
-   "cs/Session.cs:1056"
+   "cs/Session.cs:1057"
   ]
  },
  "Go to bed and get up at fixed times, weekends included.": {
@@ -3942,7 +3942,7 @@
  },
  "Going on…": {
   "where": [
-   "p4b_prepare.js:181"
+   "p4b_prepare.js:183"
   ]
  },
  "Good": {
@@ -4058,12 +4058,12 @@
  },
  "HIT": {
   "where": [
-   "cs/Session.cs:2003"
+   "cs/Session.cs:2004"
   ]
  },
  "HOLD": {
   "where": [
-   "cs/Session.cs:1561"
+   "cs/Session.cs:1562"
   ]
  },
  "HOLD FOR THEIR HIT · {site} · WON": {
@@ -4078,12 +4078,12 @@
  },
  "HOLD THE ANGLE: CROSSHAIR WHERE THEY COME OUT": {
   "where": [
-   "cs/Session.cs:341"
+   "cs/Session.cs:342"
   ]
  },
  "HOLD THE SITE: THEY KEEP COMING": {
   "where": [
-   "cs/Session.cs:340"
+   "cs/Session.cs:341"
   ]
  },
  "HOLD {site}": {
@@ -4093,7 +4093,7 @@
  },
  "HOLD {zone}": {
   "where": [
-   "cs/Session.cs:1663"
+   "cs/Session.cs:1664"
   ]
  },
  "HS %": {
@@ -4633,7 +4633,7 @@
  },
  "JUMP FROM THE GREEN RING, LAND IN THE BLUE ONE": {
   "where": [
-   "cs/Session.cs:335"
+   "cs/Session.cs:336"
   ]
  },
  "JUMP · {zone}": {
@@ -4671,7 +4671,7 @@
  },
  "KILL THEM ONE AFTER THE OTHER": {
   "where": [
-   "cs/Session.cs:342"
+   "cs/Session.cs:343"
   ]
  },
  "KILL, THEN DEAD": {
@@ -4764,7 +4764,7 @@
  "LOST": {
   "where": [
    "p6c_visual.js:412",
-   "cs/Crossfire.cs:777"
+   "cs/Crossfire.cs:800"
   ]
  },
  "LVL {n}": {
@@ -5080,7 +5080,7 @@
  "MISSED": {
   "where": [
    "cs/Momentum.cs:504",
-   "cs/Session.cs:1917"
+   "cs/Session.cs:1918"
   ]
  },
  "MOMENTUM": {
@@ -5391,7 +5391,7 @@
  "Module": {
   "where": [
    "p4b_prepare.js:97",
-   "p4b_prepare.js:152"
+   "p4b_prepare.js:154"
   ]
  },
  "Molotov": {
@@ -5491,7 +5491,7 @@
  },
  "NEXT MAP": {
   "where": [
-   "cs/Session.cs:1089"
+   "cs/Session.cs:1090"
   ]
  },
  "NEXT {n} ROUNDS · WON": {
@@ -5507,7 +5507,7 @@
  },
  "NO DUEL": {
   "where": [
-   "cs/Crossfire.cs:777"
+   "cs/Crossfire.cs:800"
   ]
  },
  "NO KILL": {
@@ -5784,7 +5784,7 @@
  },
  "No signed update to install: check again.": {
   "where": [
-   "wily/app/updater.py:513"
+   "wily/app/updater.py:523"
   ]
  },
  "No single cause in your data: keep doing what you did in these games.": {
@@ -6055,12 +6055,12 @@
  },
  "ONE SPRAY FOR BOTH, WITHOUT LETTING GO": {
   "where": [
-   "cs/Session.cs:341"
+   "cs/Session.cs:342"
   ]
  },
  "OUT OF AMMO": {
   "where": [
-   "cs/Crossfire.cs:819"
+   "cs/Crossfire.cs:842"
   ]
  },
  "Of the {n} lineups from {source} on {map}, the {found} found in the base's real throws, with their exact aim and technique. The most thrown first; a card draws it on the radar.": {
@@ -6538,12 +6538,12 @@
  "PAUSED": {
   "where": [
    "p4b_prepare.js:111",
-   "cs/Session.cs:1047"
+   "cs/Session.cs:1048"
   ]
  },
  "PEEK IT: STOP, THEN SHOOT": {
   "where": [
-   "cs/Session.cs:341"
+   "cs/Session.cs:342"
   ]
  },
  "PEEK · {zone}": {
@@ -6585,7 +6585,7 @@
  },
  "PLANTED": {
   "where": [
-   "cs/Session.cs:2314"
+   "cs/Session.cs:2315"
   ]
  },
  "PLAY": {
@@ -6664,12 +6664,12 @@
  },
  "Paused · the block's clock waits · !resume goes on (that drill again from its start).": {
   "where": [
-   "cs/Session.cs:1044"
+   "cs/Session.cs:1045"
   ]
  },
  "Pausing (the block's clock waits)…": {
   "where": [
-   "p4b_prepare.js:181"
+   "p4b_prepare.js:183"
   ]
  },
  "Peeking": {
@@ -7094,7 +7094,7 @@
  },
  "Preparing the session (30 s, a few minutes the first time) · CS2 starts meanwhile…": {
   "where": [
-   "p4b_prepare.js:170"
+   "p4b_prepare.js:172"
   ]
  },
  "Preparing the session and starting the server (about 15 s)…": {
@@ -7652,7 +7652,7 @@
  },
  "Restart Wily to use focus blocks.": {
   "where": [
-   "p4b_prepare.js:143"
+   "p4b_prepare.js:145"
   ]
  },
  "Restarting the app…": {
@@ -7943,7 +7943,7 @@
  },
  "SESSION DONE": {
   "where": [
-   "cs/Session.cs:2562"
+   "cs/Session.cs:2563"
   ]
  },
  "SETUP · {to} from {frm}": {
@@ -7953,7 +7953,7 @@
  },
  "SHOOT THROUGH THE WALL AT THE RED MARK": {
   "where": [
-   "cs/Session.cs:343"
+   "cs/Session.cs:344"
   ]
  },
  "SHOW {site}": {
@@ -7974,7 +7974,7 @@
  },
  "SITE TAKEN": {
   "where": [
-   "cs/Session.cs:1745"
+   "cs/Session.cs:1746"
   ]
  },
  "SITUATION": {
@@ -8229,7 +8229,7 @@
  },
  "Session done": {
   "where": [
-   "cs/Session.cs:2563"
+   "cs/Session.cs:2564"
   ]
  },
  "Session rule": {
@@ -8451,7 +8451,7 @@
  },
  "Site defenses (CT)": {
   "where": [
-   "p4b_prepare.js:151"
+   "p4b_prepare.js:153"
   ]
  },
  "Site taken": {
@@ -8462,7 +8462,7 @@
  },
  "Site takes (T)": {
   "where": [
-   "p4b_prepare.js:151"
+   "p4b_prepare.js:153"
   ]
  },
  "Situation": {
@@ -8636,7 +8636,7 @@
  },
  "Starting the server and preparing the session (30 s, a few minutes the first time) · CS2 starts meanwhile…": {
   "where": [
-   "p4b_prepare.js:170"
+   "p4b_prepare.js:172"
   ]
  },
  "Starting the training server (about 10 s)…": {
@@ -8818,7 +8818,8 @@
  },
  "Stopping the training server…": {
   "where": [
-   "p4b_prepare.js:180"
+   "p4b_prepare.js:93",
+   "p4b_prepare.js:182"
   ]
  },
  "Strike when the CTs rotate, not before. Nothing by 0:45: join or take the empty site.": {
@@ -8962,7 +8963,7 @@
  },
  "TARGET {i}/{n}": {
   "where": [
-   "cs/Session.cs:2323"
+   "cs/Session.cs:2324"
   ]
  },
  "TEMPO?": {
@@ -9017,7 +9018,7 @@
  },
  "THEY RUSH": {
   "where": [
-   "cs/Session.cs:1573"
+   "cs/Session.cs:1574"
   ]
  },
  "THIS MATCH · EARLY CONTACT · {n} ROUNDS": {
@@ -9043,7 +9044,7 @@
  },
  "TOO SLOW": {
   "where": [
-   "cs/Crossfire.cs:819",
+   "cs/Crossfire.cs:842",
    "cs/Momentum.cs:368",
    "cs/Momentum.cs:379"
   ]
@@ -9055,7 +9056,7 @@
  },
  "TRAINING · {n} MIN": {
   "where": [
-   "cs/Session.cs:1019"
+   "cs/Session.cs:1020"
   ]
  },
  "Tab before buying, drop above $5,000": {
@@ -9514,11 +9515,26 @@
    "p4b_prepare.js:104"
   ]
  },
+ "The training server doesn't answer and can't be stopped: end 'Counter-Strike 2' (the server, not your game) in the Task Manager, or restart Windows, then try again": {
+  "where": [
+   "wily/training/replay.py:1225"
+  ]
+ },
+ "The training server doesn't answer and can't be stopped: end 'Counter-Strike 2' (the server, not your game) with your system monitor, or log out, then try again": {
+  "where": [
+   "wily/training/replay.py:1223"
+  ]
+ },
  "The training server is experimental on Linux: turn it on in Settings (Training server on Linux), then try again. Review and Live work without it.": {
   "where": [
    "wily/training/replay.py:33"
   ],
   "static": true
+ },
+ "The training server is not installed yet: install it from the Prepare page": {
+  "where": [
+   "wily/training/replay.py:1313"
+  ]
  },
  "The training server is not running.": {
   "where": [
@@ -9864,7 +9880,7 @@
  },
  "Training {n} min": {
   "where": [
-   "cs/Session.cs:1020"
+   "cs/Session.cs:1021"
   ]
  },
  "Transcribe": {
@@ -9962,7 +9978,7 @@
  },
  "UP ON YOUR TEAMMATE: KILL THEM FROM THERE": {
   "where": [
-   "cs/Session.cs:344"
+   "cs/Session.cs:345"
   ]
  },
  "UTILITY": {
@@ -10192,8 +10208,8 @@
  },
  "WALK IT: Shift held": {
   "where": [
-   "cs/Session.cs:335",
-   "cs/Session.cs:1179"
+   "cs/Session.cs:336",
+   "cs/Session.cs:1180"
   ]
  },
  "WALLBANG": {
@@ -10254,7 +10270,7 @@
  "WON": {
   "where": [
    "p6c_visual.js:412",
-   "cs/Crossfire.cs:776",
+   "cs/Crossfire.cs:799",
    "cs/Session.cs:165"
   ]
  },
@@ -10703,7 +10719,7 @@
  },
  "Wily's website can't be reached: check your internet connection, then try again.": {
   "where": [
-   "wily/app/updater.py:561"
+   "wily/app/updater.py:571"
   ]
  },
  "Win": {
@@ -10798,7 +10814,7 @@
  },
  "YOU LET GO": {
   "where": [
-   "cs/Crossfire.cs:819"
+   "cs/Crossfire.cs:842"
   ]
  },
  "YOU START {side}": {
@@ -11663,7 +11679,7 @@
  },
  "ZONE DEFENSE": {
   "where": [
-   "cs/Session.cs:1884"
+   "cs/Session.cs:1885"
   ]
  },
  "Zone": {
@@ -11793,7 +11809,7 @@
  },
  "a jiggle": {
   "where": [
-   "cs/Crossfire.cs:775"
+   "cs/Crossfire.cs:798"
   ]
  },
  "a key let go only: tap the other one": {
@@ -11828,7 +11844,7 @@
  },
  "a real rush gets to the blue ring at {t}: your grenade must be up before · it comes at GO": {
   "where": [
-   "cs/Session.cs:1184"
+   "cs/Session.cs:1185"
   ]
  },
  "a recording or a transcription": {
@@ -11840,7 +11856,7 @@
  "a session is running: !stop first": {
   "where": [
    "cs/Sandbox.cs:50",
-   "cs/Session.cs:973"
+   "cs/Session.cs:974"
   ]
  },
  "a session of {n} games in a row: fatigue builds up after each game": {
@@ -11886,7 +11902,7 @@
  },
  "a wide swing": {
   "where": [
-   "cs/Crossfire.cs:775"
+   "cs/Crossfire.cs:798"
   ]
  },
  "add your history code": {
@@ -12002,7 +12018,7 @@
  },
  "again in 3 s (!n next · !p previous · !spec · !stop)": {
   "where": [
-   "cs/CoachReplay.cs:1958"
+   "cs/CoachReplay.cs:1990"
   ]
  },
  "again to stop": {
@@ -12017,12 +12033,12 @@
  },
  "aim crouched, throw standing": {
   "where": [
-   "cs/Session.cs:317"
+   "cs/Session.cs:318"
   ]
  },
  "aim in the yellow circle standing, then jump and let go without moving the mouse": {
   "where": [
-   "cs/Session.cs:559"
+   "cs/Session.cs:560"
   ]
  },
  "aim rating": {
@@ -12049,7 +12065,7 @@
  "all of them up on the site at the same moment": {
   "where": [
    "wily/training/execs.py:212",
-   "cs/Session.cs:331"
+   "cs/Session.cs:332"
   ]
  },
  "all rounds": {
@@ -12086,7 +12102,7 @@
  },
  "allies dead: {where} (red crosses)": {
   "where": [
-   "cs/Session.cs:1389"
+   "cs/Session.cs:1390"
   ]
  },
  "almost silent": {
@@ -12107,7 +12123,7 @@
  "alpha · report": {
   "where": [
    "p2_shell.html:2",
-   "cs/Session.cs:1012"
+   "cs/Session.cs:1013"
   ]
  },
  "already kept: throw the next one": {
@@ -12117,7 +12133,7 @@
  },
  "already paused: !resume goes on": {
   "where": [
-   "cs/Session.cs:1032"
+   "cs/Session.cs:1033"
   ]
  },
  "already saved": {
@@ -12262,7 +12278,7 @@
  },
  "back in {zone} (the green zone)": {
   "where": [
-   "cs/Session.cs:1883"
+   "cs/Session.cs:1884"
   ]
  },
  "back to mine": {
@@ -12382,12 +12398,12 @@
  },
  "blinded {s} s here": {
   "where": [
-   "cs/Session.cs:888"
+   "cs/Session.cs:889"
   ]
  },
  "blinded {s} s: +{p}": {
   "where": [
-   "cs/Session.cs:603"
+   "cs/Session.cs:604"
   ]
  },
  "block": {
@@ -12535,7 +12551,7 @@
  },
  "check your PC's date and time: the secure connection to Wily's website was refused": {
   "where": [
-   "wily/app/updater.py:556"
+   "wily/app/updater.py:566"
   ]
  },
  "check {zones}": {
@@ -12590,7 +12606,7 @@
  },
  "clear {n}": {
   "where": [
-   "cs/Session.cs:1552"
+   "cs/Session.cs:1553"
   ]
  },
  "close": {
@@ -12699,7 +12715,7 @@
  },
  "couldn't keep it, sorry: the app's \"{tag}\" tag works too": {
   "where": [
-   "cs/Session.cs:1012"
+   "cs/Session.cs:1013"
   ]
  },
  "counter-strafed shots": {
@@ -12729,7 +12745,7 @@
  },
  "crosshair in the yellow circle · it must land in the blue ring · stand in the green ring": {
   "where": [
-   "cs/Session.cs:1187"
+   "cs/Session.cs:1188"
   ]
  },
  "crosshair offset before the duel": {
@@ -12751,7 +12767,7 @@
  },
  "crosshair {a}° from their heads when they came": {
   "where": [
-   "cs/Crossfire.cs:854"
+   "cs/Crossfire.cs:877"
   ]
  },
  "crouch": {
@@ -12909,7 +12925,7 @@
  "defuse it": {
   "where": [
    "wily/training/replay.py:533",
-   "cs/Session.cs:1898"
+   "cs/Session.cs:1899"
   ]
  },
  "died": {
@@ -12919,7 +12935,7 @@
  },
  "difficulty {n}": {
   "where": [
-   "cs/CoachReplay.cs:314"
+   "cs/CoachReplay.cs:315"
   ]
  },
  "direct {p}%": {
@@ -12952,7 +12968,7 @@
  "down blinded: +{p}": {
   "where": [
    "cs/Entry.cs:502",
-   "cs/Session.cs:621"
+   "cs/Session.cs:622"
   ]
  },
  "draws": {
@@ -12973,7 +12989,7 @@
  },
  "duel {i}/{n}": {
   "where": [
-   "cs/Crossfire.cs:634"
+   "cs/Crossfire.cs:657"
   ]
  },
  "duels": {
@@ -13056,7 +13072,7 @@
  },
  "each one on its spot, all of them before they are on the site": {
   "where": [
-   "cs/Session.cs:331"
+   "cs/Session.cs:332"
   ]
  },
  "east": {
@@ -13342,7 +13358,7 @@
  },
  "follow the gold line": {
   "where": [
-   "cs/Session.cs:339"
+   "cs/Session.cs:340"
   ]
  },
  "follow the gold line: {route} · the angles CTs hold there, at their real timings": {
@@ -13377,7 +13393,7 @@
  },
  "free": {
   "where": [
-   "cs/Session.cs:1885"
+   "cs/Session.cs:1886"
   ]
  },
  "from the cart onto the wooden plank: B high early, the Ts up there don't expect you": {
@@ -13401,12 +13417,12 @@
  },
  "from the green ring: W and let the click go at the same moment (no run-up)": {
   "where": [
-   "cs/Session.cs:562"
+   "cs/Session.cs:563"
   ]
  },
  "from the green ring: W, jump and let the click go at the same moment (no run-up)": {
   "where": [
-   "cs/Session.cs:561"
+   "cs/Session.cs:562"
   ]
  },
  "from their call to your move": {
@@ -13416,7 +13432,7 @@
  },
  "from their side: {what}": {
   "where": [
-   "cs/Session.cs:903"
+   "cs/Session.cs:904"
   ]
  },
  "from where the anti-push boost lands, one more jump: tricky to get in": {
@@ -13612,7 +13628,7 @@
  },
  "here is the aim": {
   "where": [
-   "cs/Session.cs:2416"
+   "cs/Session.cs:2417"
   ]
  },
  "here ~{t}": {
@@ -13792,7 +13808,7 @@
  },
  "in time": {
   "where": [
-   "cs/Session.cs:1910"
+   "cs/Session.cs:1911"
   ]
  },
  "in {s} s": {
@@ -13846,21 +13862,21 @@
  },
  "it bounced: they hear it coming": {
   "where": [
-   "cs/Session.cs:2382"
+   "cs/Session.cs:2383"
   ]
  },
  "it burst in the air, before landing": {
   "where": [
    "cs/Exec.cs:173",
    "cs/Exec.cs:223",
-   "cs/Session.cs:2347",
-   "cs/Session.cs:2365"
+   "cs/Session.cs:2348",
+   "cs/Session.cs:2366"
   ]
  },
  "it came down on another floor": {
   "where": [
    "cs/Exec.cs:174",
-   "cs/Session.cs:2348"
+   "cs/Session.cs:2349"
   ]
  },
  "it flashes an enemy {p}% of the time": {
@@ -13870,12 +13886,12 @@
  },
  "it happens in the blue zone: play it your way": {
   "where": [
-   "cs/Session.cs:1394"
+   "cs/Session.cs:1395"
   ]
  },
  "it happens in {zone} (blue): play it your way": {
   "where": [
-   "cs/Session.cs:1394"
+   "cs/Session.cs:1395"
   ]
  },
  "it hears you.": {
@@ -13890,7 +13906,7 @@
  },
  "it stepped off its angle: it will peek again": {
   "where": [
-   "cs/Session.cs:2076"
+   "cs/Session.cs:2077"
   ]
  },
  "it works": {
@@ -13986,7 +14002,7 @@
  "keep it ticking": {
   "where": [
    "wily/training/replay.py:533",
-   "cs/Session.cs:1898"
+   "cs/Session.cs:1899"
   ]
  },
  "keep it to cut the CTs' view when you plant": {
@@ -14092,7 +14108,7 @@
  },
  "last": {
   "where": [
-   "cs/Session.cs:1173"
+   "cs/Session.cs:1174"
   ]
  },
  "last 3: {a} · before: {b} · {n} matches": {
@@ -14183,7 +14199,7 @@
  },
  "let go": {
   "where": [
-   "cs/Crossfire.cs:836"
+   "cs/Crossfire.cs:859"
   ]
  },
  "let go as you came down: let go as you jump": {
@@ -14233,7 +14249,7 @@
  },
  "loading {title}…": {
   "where": [
-   "cs/Session.cs:1124"
+   "cs/Session.cs:1125"
   ]
  },
  "losses": {
@@ -14467,7 +14483,7 @@
  },
  "next one": {
   "where": [
-   "cs/Session.cs:1917"
+   "cs/Session.cs:1918"
   ]
  },
  "night (11pm-6am)": {
@@ -14516,7 +14532,7 @@
  },
  "no damage here": {
   "where": [
-   "cs/Session.cs:890"
+   "cs/Session.cs:891"
   ]
  },
  "no demo inside, or 7-Zip could not open it": {
@@ -14562,7 +14578,7 @@
  },
  "no kill": {
   "where": [
-   "cs/Session.cs:2499"
+   "cs/Session.cs:2500"
   ]
  },
  "no kit (10 s to defuse), {s} s left, {n} to kill first: lost in advance": {
@@ -14607,28 +14623,28 @@
  },
  "no scenario {id}": {
   "where": [
-   "cs/CoachReplay.cs:536"
+   "cs/CoachReplay.cs:537"
   ]
  },
  "no session running": {
   "where": [
-   "cs/Session.cs:1031",
-   "cs/Session.cs:1051"
+   "cs/Session.cs:1032",
+   "cs/Session.cs:1052"
   ]
  },
  "no session to play again yet": {
   "where": [
-   "cs/Session.cs:972"
+   "cs/Session.cs:973"
   ]
  },
  "no session {id}": {
   "where": [
-   "cs/Session.cs:930"
+   "cs/Session.cs:931"
   ]
  },
  "no site take found on this map yet": {
   "where": [
-   "p4b_prepare.js:148"
+   "p4b_prepare.js:150"
   ]
  },
  "no sound at all": {
@@ -14654,7 +14670,7 @@
  },
  "no teammate left": {
   "where": [
-   "cs/Session.cs:1409"
+   "cs/Session.cs:1410"
   ]
  },
  "no trade": {
@@ -14703,7 +14719,7 @@
  },
  "none on this map yet": {
   "where": [
-   "p4b_prepare.js:166"
+   "p4b_prepare.js:168"
   ]
  },
  "none sure in the base": {
@@ -14738,7 +14754,7 @@
  },
  "not blinded from here: it pops out of their sight": {
   "where": [
-   "cs/Session.cs:888"
+   "cs/Session.cs:889"
   ]
  },
  "not enough data to compare yet": {
@@ -14775,7 +14791,7 @@
  },
  "not paused": {
   "where": [
-   "cs/Session.cs:1052"
+   "cs/Session.cs:1053"
   ]
  },
  "not planted yet (in the match: {site}, {s} s after this starts)": {
@@ -14805,7 +14821,7 @@
  },
  "nothing missed: well played": {
   "where": [
-   "cs/Session.cs:979"
+   "cs/Session.cs:980"
   ]
  },
  "nothing new": {
@@ -14817,7 +14833,7 @@
  "nothing of this module on this map yet": {
   "where": [
    "p4b_prepare.js:103",
-   "p4b_prepare.js:148",
+   "p4b_prepare.js:150",
    "wily/training/train.py:3167",
    "wily/training/train.py:3268"
   ]
@@ -14836,7 +14852,7 @@
  },
  "now from their side": {
   "where": [
-   "cs/Session.cs:2408"
+   "cs/Session.cs:2409"
   ]
  },
  "now the next jump": {
@@ -14995,7 +15011,7 @@
  },
  "on the site: play it where you want": {
   "where": [
-   "cs/Session.cs:1635"
+   "cs/Session.cs:1636"
   ]
  },
  "on the training server": {
@@ -15098,7 +15114,7 @@
  },
  "orange posts": {
   "where": [
-   "cs/Session.cs:1877"
+   "cs/Session.cs:1878"
   ]
  },
  "other options: {list}": {
@@ -15134,7 +15150,7 @@
  },
  "out of ammo": {
   "where": [
-   "cs/Crossfire.cs:836"
+   "cs/Crossfire.cs:859"
   ]
  },
  "path {n}": {
@@ -15474,7 +15490,7 @@
  },
  "reference {s} s": {
   "where": [
-   "cs/Session.cs:2458"
+   "cs/Session.cs:2459"
   ]
  },
  "regular player": {
@@ -15821,7 +15837,7 @@
  },
  "site kept {s} s of {t}": {
   "where": [
-   "cs/Session.cs:2490"
+   "cs/Session.cs:2491"
   ]
  },
  "site taken around {t}": {
@@ -15846,7 +15862,7 @@
  },
  "skipped": {
   "where": [
-   "cs/Session.cs:1133"
+   "cs/Session.cs:1134"
   ]
  },
  "slow": {
@@ -15910,7 +15926,7 @@
  },
  "spray {i}/{n}": {
   "where": [
-   "cs/Crossfire.cs:633"
+   "cs/Crossfire.cs:656"
   ]
  },
  "stand up": {
@@ -15957,8 +15973,8 @@
  },
  "stay in {zone}, the green zone": {
   "where": [
-   "cs/Session.cs:340",
-   "cs/Session.cs:1884"
+   "cs/Session.cs:341",
+   "cs/Session.cs:1885"
   ]
  },
  "stayed": {
@@ -15975,7 +15991,7 @@
  },
  "step by step, each one checked": {
   "where": [
-   "cs/Session.cs:1186"
+   "cs/Session.cs:1187"
   ]
  },
  "still running: the result will show here when you open Settings again": {
@@ -16041,7 +16057,7 @@
  },
  "stuff +{p}: {b} blinded, {d} HP, {k} killed blinded": {
   "where": [
-   "cs/Session.cs:595"
+   "cs/Session.cs:596"
   ]
  },
  "suggested IGL": {
@@ -16073,13 +16089,13 @@
  },
  "survive": {
   "where": [
-   "cs/Session.cs:336",
-   "cs/Session.cs:1383"
+   "cs/Session.cs:337",
+   "cs/Session.cs:1384"
   ]
  },
  "take the aim crouched (the yellow circle), then stand up and throw": {
   "where": [
-   "cs/Session.cs:557"
+   "cs/Session.cs:558"
   ]
  },
  "takes the opening duels on attack": {
@@ -16102,7 +16118,7 @@
  },
  "target {i}/{n}": {
   "where": [
-   "cs/Session.cs:1906"
+   "cs/Session.cs:1907"
   ]
  },
  "team flashes per match: on you vs by you": {
@@ -16129,7 +16145,7 @@
  },
  "teammates: {hp}": {
   "where": [
-   "cs/Session.cs:1409"
+   "cs/Session.cs:1410"
   ]
  },
  "teams not in the demo": {
@@ -16213,7 +16229,7 @@
  },
  "the block's clock waits · {cmd} goes on": {
   "where": [
-   "cs/Session.cs:1047"
+   "cs/Session.cs:1048"
   ]
  },
  "the bomb is down": {
@@ -16268,7 +16284,7 @@
  },
  "the gold line takes you to the blue zone": {
   "where": [
-   "cs/Session.cs:1902"
+   "cs/Session.cs:1903"
   ]
  },
  "the grey positions on each map": {
@@ -16340,7 +16356,7 @@
  },
  "the recap is in the chat: !again to play some again": {
   "where": [
-   "cs/Session.cs:2562"
+   "cs/Session.cs:2563"
   ]
  },
  "the references are being updated": {
@@ -16380,7 +16396,7 @@
  },
  "the secure connection to Wily's website was refused: an antivirus or a proxy may be filtering it": {
   "where": [
-   "wily/app/updater.py:557"
+   "wily/app/updater.py:567"
   ]
  },
  "the short": {
@@ -16412,9 +16428,37 @@
    "wily/training/momentum.py:740"
   ]
  },
+ "the training server did not get to {map} in {s} s": {
+  "where": [
+   "wily/training/replay.py:1360"
+  ]
+ },
+ "the training server did not start in {s} s": {
+  "where": [
+   "wily/training/replay.py:1396",
+   "wily/training/replay.py:1331"
+  ]
+ },
  "the training server is being installed": {
   "where": [
    "wily/app/serve.py:1284"
+  ]
+ },
+ "the training server stopped while changing map": {
+  "where": [
+   "wily/training/replay.py:1416"
+  ]
+ },
+ "the training server stopped while starting": {
+  "where": [
+   "wily/training/replay.py:1394"
+  ]
+ },
+ "the training server was stopped": {
+  "where": [
+   "wily/training/replay.py:815",
+   "wily/training/replay.py:1283",
+   "wily/training/replay.py:1329"
   ]
  },
  "the wallbangs and boosts that kill there": {
@@ -16444,7 +16488,7 @@
  },
  "their view through it: cut": {
   "where": [
-   "cs/Session.cs:889"
+   "cs/Session.cs:890"
   ]
  },
  "their {nade}": {
@@ -16454,7 +16498,7 @@
  },
  "there at {t}": {
   "where": [
-   "cs/Session.cs:1573"
+   "cs/Session.cs:1574"
   ]
  },
  "there ~{t}": {
@@ -16466,7 +16510,7 @@
  },
  "they are coming": {
   "where": [
-   "cs/Session.cs:1561"
+   "cs/Session.cs:1562"
   ]
  },
  "they are on the site": {
@@ -16482,7 +16526,7 @@
  "they come: your stuff goes as you threw it, hold the site": {
   "where": [
    "cs/Entry.cs:140",
-   "cs/Session.cs:333"
+   "cs/Session.cs:334"
   ]
  },
  "they don't move, they don't shoot": {
@@ -16497,7 +16541,7 @@
  },
  "they get there at {t}": {
   "where": [
-   "cs/Session.cs:1910"
+   "cs/Session.cs:1911"
   ]
  },
  "they kill a lot from here for the little time they spend there: check it": {
@@ -16522,7 +16566,7 @@
  },
  "they rush: your grenade up on its spot in time · it comes at GO": {
   "where": [
-   "cs/Session.cs:1185"
+   "cs/Session.cs:1186"
   ]
  },
  "they rushed and won the last round": {
@@ -16549,7 +16593,7 @@
  },
  "they were there before it": {
   "where": [
-   "cs/Session.cs:2399"
+   "cs/Session.cs:2400"
   ]
  },
  "they {what} · you said": {
@@ -16586,15 +16630,15 @@
  },
  "throw {i}": {
   "where": [
-   "cs/Session.cs:2383",
-   "cs/Session.cs:2406"
+   "cs/Session.cs:2384",
+   "cs/Session.cs:2407"
   ]
  },
  "throw {i}/3": {
   "where": [
    "p6_ingame.js:370",
-   "cs/Session.cs:1910",
-   "cs/Session.cs:2416",
+   "cs/Session.cs:1911",
+   "cs/Session.cs:2417",
    "cs/Steps.cs:259"
   ]
  },
@@ -16673,7 +16717,7 @@
  },
  "too slow": {
   "where": [
-   "cs/Crossfire.cs:836",
+   "cs/Crossfire.cs:859",
    "cs/Momentum.cs:723"
   ]
  },
@@ -16684,7 +16728,7 @@
  },
  "total {n}": {
   "where": [
-   "cs/Session.cs:2537"
+   "cs/Session.cs:2538"
   ]
  },
  "tradable deaths traded": {
@@ -16735,7 +16779,7 @@
  },
  "transfer": {
   "where": [
-   "cs/Crossfire.cs:818"
+   "cs/Crossfire.cs:841"
   ]
  },
  "trend": {
@@ -16932,7 +16976,7 @@
  },
  "wave {w} · {h} held": {
   "where": [
-   "cs/Session.cs:1886"
+   "cs/Session.cs:1887"
   ]
  },
  "weak": {
@@ -17004,7 +17048,7 @@
  },
  "where they really stand: watch it come": {
   "where": [
-   "cs/Session.cs:845"
+   "cs/Session.cs:846"
   ]
  },
  "where you go (T) or where you play (CT)": {
@@ -17014,7 +17058,7 @@
  },
  "where you lose rounds lately": {
   "where": [
-   "p4b_prepare.js:196"
+   "p4b_prepare.js:198"
   ]
  },
  "where · how many · how hurt": {
@@ -17241,7 +17285,7 @@
  "your exec goes as you threw it: go in when it is up": {
   "where": [
    "cs/Entry.cs:141",
-   "cs/Session.cs:332"
+   "cs/Session.cs:333"
   ]
  },
  "your exec thrown for you as you just did it: go in armed, clear the spots its grenades don't cover": {
@@ -17317,7 +17361,7 @@
  },
  "your progress is in the app.": {
   "where": [
-   "cs/Session.cs:2563"
+   "cs/Session.cs:2564"
   ]
  },
  "your role: <b>{role}</b>": {
@@ -17327,7 +17371,7 @@
  },
  "your route in the match": {
   "where": [
-   "cs/Session.cs:1902"
+   "cs/Session.cs:1903"
   ]
  },
  "your setup, saved with !setup: thrown in this order": {
@@ -17408,7 +17452,7 @@
  "yours": {
   "where": [
    "p4_plan.js:760",
-   "p4b_prepare.js:150"
+   "p4b_prepare.js:152"
   ]
  },
  "yours, saved with !jump": {
@@ -17509,7 +17553,7 @@
  },
  "{a}/{b} clean sprays": {
   "where": [
-   "cs/Crossfire.cs:838"
+   "cs/Crossfire.cs:861"
   ]
  },
  "{a}/{b} dead stops": {
@@ -17524,7 +17568,7 @@
  },
  "{a}/{b} duels won": {
   "where": [
-   "cs/Crossfire.cs:853"
+   "cs/Crossfire.cs:876"
   ]
  },
  "{a}/{b} landed": {
@@ -17590,7 +17634,7 @@
   "where": [
    "p6_ingame.js:371",
    "cs/Exec.cs:173",
-   "cs/Session.cs:2381"
+   "cs/Session.cs:2382"
   ]
  },
  "{d}% deaths on the way over {n} rotations": {
@@ -17625,7 +17669,7 @@
  },
  "{h} waves held of {n}": {
   "where": [
-   "cs/Session.cs:2489"
+   "cs/Session.cs:2490"
   ]
  },
  "{i} of {n}": {
@@ -17637,7 +17681,7 @@
  },
  "{i}/{n}, then free": {
   "where": [
-   "cs/Session.cs:1663"
+   "cs/Session.cs:1664"
   ]
  },
  "{kd} there": {
@@ -17652,7 +17696,7 @@
  },
  "{k} kills ({p} a wave)": {
   "where": [
-   "cs/Session.cs:2489"
+   "cs/Session.cs:2490"
   ]
  },
  "{label} · others": {
@@ -17679,6 +17723,12 @@
  "{map} as {side} ({role})": {
   "where": [
    "wily/coaching/coach_notes.py:263"
+  ]
+ },
+ "{map} is not in CS2 any more": {
+  "where": [
+   "wily/training/replay.py:1306",
+   "wily/training/replay.py:1421"
   ]
  },
  "{map} when it has 20+, all maps otherwise": {
@@ -17772,14 +17822,14 @@
  },
  "{n} bullets": {
   "where": [
-   "cs/Crossfire.cs:818",
-   "cs/Crossfire.cs:819"
+   "cs/Crossfire.cs:841",
+   "cs/Crossfire.cs:842"
   ],
   "one": "{n} bullet"
  },
  "{n} bullets on average": {
   "where": [
-   "cs/Crossfire.cs:839"
+   "cs/Crossfire.cs:862"
   ]
  },
  "{n} burned": {
@@ -17819,8 +17869,8 @@
  "{n} deaths": {
   "where": [
    "wily/coaching/coach_notes.py:28",
-   "cs/Session.cs:2468",
-   "cs/Session.cs:2489"
+   "cs/Session.cs:2469",
+   "cs/Session.cs:2490"
   ],
   "one": "{n} death"
  },
@@ -17869,7 +17919,7 @@
  "{n} dmg": {
   "where": [
    "p6d_econ.js:155",
-   "cs/CoachReplay.cs:1964"
+   "cs/CoachReplay.cs:1996"
   ]
  },
  "{n} down blinded by your flashes (+{p} each)": {
@@ -17979,8 +18029,8 @@
  },
  "{n} grenades": {
   "where": [
-   "p4b_prepare.js:150",
-   "p4b_prepare.js:158"
+   "p4b_prepare.js:152",
+   "p4b_prepare.js:160"
   ],
   "one": "{n} grenade"
  },
@@ -18032,9 +18082,9 @@
   "where": [
    "p6f_wily.js:28",
    "wily/coaching/coach_notes.py:24",
-   "cs/CoachReplay.cs:1964",
-   "cs/Session.cs:1553",
-   "cs/Session.cs:2467"
+   "cs/CoachReplay.cs:1996",
+   "cs/Session.cs:1554",
+   "cs/Session.cs:2468"
   ],
   "one": "{n} kill"
  },
@@ -18058,13 +18108,13 @@
  },
  "{n} left": {
   "where": [
-   "cs/Session.cs:1877",
-   "cs/Session.cs:1942"
+   "cs/Session.cs:1878",
+   "cs/Session.cs:1943"
   ]
  },
  "{n} left: {where}": {
   "where": [
-   "cs/Session.cs:1877"
+   "cs/Session.cs:1878"
   ]
  },
  "{n} lineups with almost no effect (under 5 damage, or almost nobody flashed)": {
@@ -18152,7 +18202,7 @@
  },
  "{n} missed drills come first next time you train there": {
   "where": [
-   "cs/Session.cs:2573"
+   "cs/Session.cs:2574"
   ],
   "one": "{n} missed drill comes first next time you train there"
  },
@@ -18236,7 +18286,7 @@
  },
  "{n} plants": {
   "where": [
-   "cs/Session.cs:2489"
+   "cs/Session.cs:2490"
   ],
   "one": "{n} plant"
  },
@@ -18400,7 +18450,7 @@
  },
  "{n} stepped off their angles": {
   "where": [
-   "cs/Session.cs:2459"
+   "cs/Session.cs:2460"
   ],
   "one": "{n} stepped off its angle"
  },
@@ -18491,7 +18541,7 @@
  },
  "{n} without a duel": {
   "where": [
-   "cs/Crossfire.cs:857"
+   "cs/Crossfire.cs:880"
   ],
   "one": "{n} without a duel"
  },
@@ -18513,8 +18563,8 @@
  },
  "{ok}/{n} drills ✔": {
   "where": [
-   "cs/Session.cs:2562",
-   "cs/Session.cs:2563"
+   "cs/Session.cs:2563",
+   "cs/Session.cs:2564"
   ]
  },
  "{pd} player-day(s) over {d} day(s) · Live during a match: {lu} player-day(s), {lm} min · days with page errors: {er} ({e} errors) · versions: {v} · screens: {s}": {
@@ -18614,7 +18664,7 @@
  },
  "{p}% of your shots while moving": {
   "where": [
-   "cs/Crossfire.cs:856"
+   "cs/Crossfire.cs:879"
   ]
  },
  "{p}% of your time": {
@@ -18765,12 +18815,12 @@
  },
  "{s} s before them": {
   "where": [
-   "cs/Session.cs:2390"
+   "cs/Session.cs:2391"
   ]
  },
  "{s} s each": {
   "where": [
-   "cs/Session.cs:2467"
+   "cs/Session.cs:2468"
   ]
  },
  "{s} s in and no site taken yet: late attacks go {site} more often": {
@@ -18785,12 +18835,12 @@
  },
  "{s} s on average": {
   "where": [
-   "cs/Session.cs:2499"
+   "cs/Session.cs:2500"
   ]
  },
  "{s} s to kill": {
   "where": [
-   "cs/Crossfire.cs:855"
+   "cs/Crossfire.cs:878"
   ]
  },
  "{s} s · {n} at a time, the ways real hits come: {ways} · {goal} frags · you respawn": {
@@ -18880,7 +18930,7 @@
  },
  "{who} got there before your grenade": {
   "where": [
-   "cs/Session.cs:1597"
+   "cs/Session.cs:1598"
   ]
  },
  "{who} got you from {zone} ({weapon})": {
@@ -18895,7 +18945,7 @@
  },
  "{why}: install the update after that.": {
   "where": [
-   "wily/app/updater.py:509"
+   "wily/app/updater.py:519"
   ]
  },
  "{w}-{l} on {map}": {
@@ -19084,7 +19134,7 @@
  },
  "−{hp} HP here": {
   "where": [
-   "cs/Session.cs:890"
+   "cs/Session.cs:891"
   ]
  },
  "≈ HLTV 2.0: under 0.85 red, over 1.20 bright green": {
@@ -19120,7 +19170,7 @@
  },
  "📨 noted: it goes to Wily's author with this drill and where you stand. Thanks!": {
   "where": [
-   "cs/Session.cs:1010"
+   "cs/Session.cs:1011"
   ]
  },
  "🧪 = the weapon of your running experiment.": {

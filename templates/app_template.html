@@ -2774,7 +2774,7 @@ function teamPlanView(host){
 const PREP_LEN=[5,10,15,20,30,45];   // a full session's durations: its plan follows the one you pick, live (07/10)
 // pend: a start or a stop on its way, note: its outcome for 30 s; both outlive the card's refreshes (08/10: the 4 s
 // refresh wiped "Starting the server…", he clicked Stop, reloaded, clicked again)
-const PREP={tick:null,watch:null,warm:null,sec:null,pend:null,note:null,base:null,cnt:null,ex:null,mo:null,gen:0};   // base: the maps the base covers (09/10); cnt: a focus block's drills per module; ex, mo: a map's site takes, its Momentum parts
+const PREP={tick:null,watch:null,warm:null,sec:null,pend:null,note:null,base:null,game:null,cnt:null,ex:null,mo:null,gen:0};   // base: the maps the base covers (09/10); game: the maps CS2 still has (23/12: one out of the map pools loads for nobody); cnt: a focus block's drills per module; ex, mo: a map's site takes, its Momentum parts
 // the focus block (13/10, the user: "pouvoir jouer intensivement certains blocs, 10 min de stuff only, 10 min de défense de
 // bombsite only"): one module on one map, what each module is
 const PREP_BLOCK=[10,15,20];
@@ -2803,11 +2803,11 @@ function wireFocus(v,p,rerender){const sel=$("[data-focus-pick]",v);if(!sel)retu
 function renderPrepare(){
   const p=P(),v=$("#v-prepare"),PL=p.advice.plan;if(!PL)return noPlan(v);
   clearTimeout(PREP.warm);
-  const st=prepState(),own=D.local&&p.steamid===D.own,maps=mapsOf(p);
+  const st=prepState(),own=D.local&&p.steamid===D.own,inGame=m=>!own||!PREP.game||PREP.game.includes(m.map),maps=mapsOf(p).filter(inGame);
   // 09/10, his warm-up: "trainer les maps sur lesquelles je n'ai pas de démo téléchargée, puisque j'ai le dataset des
   // matchs": the base's other bomb maps, trained on its own spots and lineups (no situations: they come from your demos)
-  if(own&&PREP.base===null){PREP.base=[];fetch("/api/train/maps").then(r=>r.ok?r.json():null).then(j=>{PREP.base=(j&&j.maps)||[];if(S.view==="prepare"&&PREP.base.length)renderPrepare()}).catch(()=>{})}
-  const extra=own?(PREP.base||[]).filter(m=>!maps.some(x=>x.map===m.map)):[];
+  if(own&&PREP.base===null){PREP.base=[];fetch("/api/train/maps").then(r=>r.ok?r.json():null).then(j=>{PREP.base=(j&&j.maps)||[];PREP.game=(j&&j.game)||null;if(S.view==="prepare"&&PREP.base.length)renderPrepare()}).catch(()=>{})}
+  const extra=own?(PREP.base||[]).filter(m=>inGame(m)&&!maps.some(x=>x.map===m.map)):[];
   const okMap=m=>maps.some(x=>x.map===m)||extra.some(x=>x.map===m);
   const full=(st.maps||[]).filter(okMap).slice(0,3),block=own&&st.mode==="block";
   // a focus block: one map (its own pick, else the first of the session's)
@@ -2855,8 +2855,8 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
   // the aim first, on the game's aim map (06/10), then your maps
   const B=(pv&&pv.blocks)||[],byMap=[...new Set([...B.filter(x=>!sel.includes(x.map)).map(x=>x.map),...sel])].map(mp=>({mp,b:B.filter(x=>x.map===mp)})).filter(x=>x.b.length);
   const sug=Pg.suggest||null,chose=Date.now()-(+tPref("at","0"))<12*3600e3,df=sug&&!chose?sug.diff:trainDiff();
-  const running=ss&&T.running,pend=PREP.pend,wait=!!(pend||T.busy);   // T.busy: a start the server side runs (a reload meanwhile)
-  const say=pend?`${pend.text} (${Math.round((Date.now()-pend.t0)/1e3)} s)`:T.busy?tl("{what} is starting on the training server…",{what:T.busy.charAt(0).toUpperCase()+T.busy.slice(1)})
+  const running=ss&&T.running,pend=PREP.pend,wait=!!(pend||T.busy),ending=!!(pend?pend.stop:T.ending);   // T.busy: a start the server side runs (a reload meanwhile); T.ending: stopped meanwhile, on its way out
+  const say=pend?`${pend.text} (${Math.round((Date.now()-pend.t0)/1e3)} s)`:T.busy?ending?tl("Stopping the training server…"):tl("{what} is starting on the training server…",{what:T.busy.charAt(0).toUpperCase()+T.busy.slice(1)})
     :PREP.note&&Date.now()-PREP.note.t<30e3?PREP.note.text:T.dead?tl("The training server stopped answering: ▶ WARM-UP starts it again."):"";
   const pk=block&&PICKS[focus];   // a module chosen by what's in it: its choices, no time
   // step 3: a focus block's modules, the one picked's choices right under it; a full session's duration and plan
@@ -2885,7 +2885,7 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
     ${lxOff?`<div class="note" style="border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:8px"><span>${tl("<b>Linux: the training server is experimental.</b> Its first runs on Linux: if it fails, the <b>alpha · report</b> tag sends its log to the developer.")}</span><div class="btns"><button type="button" class="primary" data-lxt>${tl("Turn on the training server")}</button></div></div>`:""}
     <button type="button" class="tbig pp-go" data-pwgo${wait?" disabled":""}>${running?"↻ "+tl("NEW WARM-UP"):"▶ "+tl("WARM-UP")}</button>
     ${D.local&&D.recette?`<button type="button" class="pp-go" data-pwrec${wait?" disabled":""} title="Tous les exercices ratés aux derniers tests, chacun une fois">${IC("flask-conical")} RECETTE</button>`:""}
-    ${T.running?`<div class="pp-acts">${running&&!T.humans&&!wait?`<button type="button" data-pwjoin>↪ ${tl("Rejoin the server")}</button>`:""}${running&&T.humans?`<button type="button" data-pwpause${wait?" disabled":""}>${ss.paused?"▶ "+tl("Resume"):"⏸ "+tl("Pause")}</button>`:""}<button type="button" data-pwstop${wait?" disabled":""}>${tl("Stop")}</button></div>`:""}
+    ${T.running?`<div class="pp-acts">${running&&!T.humans&&!wait?`<button type="button" data-pwjoin>↪ ${tl("Rejoin the server")}</button>`:""}${running&&T.humans?`<button type="button" data-pwpause${wait?" disabled":""}>${ss.paused?"▶ "+tl("Resume"):"⏸ "+tl("Pause")}</button>`:""}<button type="button" data-pwstop${ending?" disabled":""}>${tl("Stop")}</button></div>`:""}
     <p class="note pp-msg" role="status" data-pwmsg>${esc(say)}</p>
     ${armed?`<div class="pp-bots"><span>${IC("target")} ${tl("Your weapon")}</span><div class="pp-seg sm" role="group" aria-label="${tl("Your weapon")}">${PREP_GUNS.map(([k,n])=>`<button type="button" data-pwgun="${k}" aria-pressed="${gun===k}"><b>${esc(n)}</b></button>`).join("")}</div><small class="note">${tl("Auto: the ones you play in your matches. A rifle or the AWP replaces your main weapon (pistol rounds stay pistols); a pistol: that one alone.")}</small></div>`:""}
     <div class="pp-bots"><span>${IC("bot")} ${tl("Bots' level")}</span><div class="pp-seg sm" role="group" aria-label="${tl("Bots' level")}">${DIFF.map((n,i)=>`<button type="button" data-pwdiff="${i}" aria-pressed="${i===df}"><b>${n}</b></button>`).join("")}</div>${sug?`<small class="note">${tl("suggested: {level}",{level:DIFF[sug.diff]})} · ${esc(sug.why)}</small>`:""}</div>
@@ -2899,10 +2899,12 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
     $$("[data-pwgun]",box).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));const sg=$("[data-psgun]",box);if(sg)sg.innerHTML=st.weapon!=="auto"?` · ${IC("target")} ${esc(gunName(st.weapon))}`:""});
   $$("[data-pwdiff]",box).forEach(b=>b.onclick=()=>{try{localStorage.setItem("coach_diff",b.dataset.pwdiff)}catch(e){}tSet("at",Date.now());prepWarm(v,p,sel,st)});   // your pick wins for 12 h
   // a start or a stop: shown, with its seconds, until it answers (a refresh meanwhile keeps it)
-  const run=async(text,path,body,done)=>{PREP.pend={t0:Date.now(),text};PREP.note=null;
-    $$("[data-pwgo],[data-pwstop],[data-pwjoin],[data-pwpause]",box).forEach(x=>x.disabled=true);msg.textContent=text;prepWarm(v,p,sel,st);   // at once: the card's own fetches take a second or two
-    try{const r=await api(path,body);PREP.note=done?{t:Date.now(),text:done(r)}:null}catch(e){PREP.note={t:Date.now(),text:tl("Failed: {why}",{why:e.message})}}
-    PREP.pend=null;if(S.view==="prepare")prepWarm(v,p,sel,st)};
+  // Stop works during a start (23/12: greyed for the 15 minutes one may take): the start it ends says nothing more
+  const run=async(text,path,body,done)=>{const me=PREP.pend={t0:Date.now(),text,stop:path.endsWith("/stop")};PREP.note=null;let note=null;
+    $$(`[data-pwgo],[data-pwjoin],[data-pwpause]${me.stop?",[data-pwstop]":""}`,box).forEach(x=>x.disabled=true);msg.textContent=text;prepWarm(v,p,sel,st);   // at once: the card's own fetches take a second or two
+    try{const r=await api(path,body);if(done)note={t:Date.now(),text:done(r)}}catch(e){note={t:Date.now(),text:tl("Failed: {why}",{why:e.message})}}
+    if(PREP.pend!==me)return;
+    PREP.note=note;PREP.pend=null;if(S.view==="prepare")prepWarm(v,p,sel,st)};
   const lxt=$("[data-lxt]",box);if(lxt)lxt.onclick=async()=>{lxt.disabled=true;try{await api("/api/app/options",{linux_training:true});D.linux_training=true;prepWarm(v,p,sel,st)}catch(e){lxt.disabled=false;lxt.insertAdjacentHTML("afterend",`<span class="note"> ${esc(e.message)}</span>`)}};
   const old=focus&&pv&&!pv.modules;   // an app started before the focus blocks (13/10): it would start a full session
   if(lxOff||(block&&!B.length)||old){const g0=$("[data-pwgo]",box);if(g0)g0.disabled=true}

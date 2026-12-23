@@ -448,8 +448,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send(200, {"error": f"{type(e).__name__}"})
         if u.path == "/api/train/maps":   # the bomb maps the base covers: Prepare offers the ones you have no demo of (09/10)
-            from wily.training import train
-            return self.send(200, {"maps": [{"map": m, "n": n} for m, n in train.base_maps().items()]})
+            from wily.training import replay, train
+            return self.send(200, {"maps": [{"map": m, "n": n} for m, n in train.base_maps().items()], "game": replay.game_maps()})
         if u.path == "/api/train/status":   # installed, installing, running (Prepare's warm-up asks before offering it)
             from wily.training import replay
             return self.send(200, replay.status())

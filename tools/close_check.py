@@ -126,13 +126,21 @@ def main():
     maps = [a for a in sys.argv[1:] if not a.startswith("--")] or ["de_mirage"]
     book = config.read_json(BOOK, {}) or {}
     sid = str(config.settings().get("own_steamid") or "")
+    fits = train._close_ok
     for mp in maps:
-        drills = [d for d in train.practice_drills(sid, mp) if d.get("mode") == "defend" and str(d.get("id")).endswith(":close")]
+        # a post refused on the map as it was offered again too: left out of the drills, it was never checked again (23/12)
+        day = "9999" if "--again" in sys.argv else navmesh.changed_on(mp)
+        train._close_ok = lambda m, p, day=day: fits(m, p) or (book.get(key(m, p)) or {}).get("checked", "") <= day
+        try:
+            drills = [d for d in train.practice_drills(sid, mp) if d.get("mode") == "defend" and str(d.get("id")).endswith(":close")]
+        finally:
+            train._close_ok = fits
         todo = [(d, k, p) for d in drills for k, p in enumerate(d.get("posts") or [])
-                if "--again" in sys.argv or key(mp, p) not in book]
+                if (book.get(key(mp, p)) or {}).get("checked", "") <= day]
         if not todo:
             print(mp, "nothing to check", flush=True)
             continue
+        replay.end_outdated()
         replay.start(mp)
         replay.keep()
         replay.rcon("sv_hibernate_when_empty 0")
