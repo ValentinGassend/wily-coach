@@ -126,6 +126,19 @@ public partial class CoachReplay
             if (c.ArgCount > 1) wayCmd = c.GetArg(1) != "0";
             Log("waycmd: {w}", wayCmd);
         });
+        AddCommand("css_duckcmd", "a scripted bot crouches by its command's key (1) or by DuckOverride (0)", (p, c) =>
+        {
+            if (p != null) return;
+            if (c.ArgCount > 1) duckCmd = c.GetArg(1) != "0";
+            duckKeys.Clear();
+            Log("duckcmd: {w}", duckCmd);
+        });
+        AddCommand("css_legs", "a scripted bot walks by its legs (1) or by a teleport each tick (0)", (p, c) =>
+        {
+            if (p != null) return;
+            if (c.ArgCount > 1) legs = c.GetArg(1) != "0";
+            Log("legs: {w}", legs);
+        });
         AddCommand("css_botlevel", "the bots' own level for the measure: css_botlevel 0-3, or -1 (the session's)", (p, c) =>
         {
             if (p != null) return;
@@ -297,13 +310,6 @@ public partial class CoachReplay
             if (pw == null || !pw.IsValid || pw.LifeState != (byte)LifeState_t.LIFE_ALIVE || pw.AbsOrigin == null) { fighters.Remove(slot); continue; }
             fi.Fire = false; fi.Walk = false;
             fi.Shown = fi.View;   // its eyes as its aim, till its sway below
-            // its enemy out of its sight 1.5 s: it goes on its way (a defense's attackers come to your zone, 28/10 lab 8: stopped
-            // where they had seen you, Mirage's B held 100 s with nobody coming)
-            // 29/10: a defense's attacker after 0.75 s, on toward your zone, its eyes where it saw you (Look.cs: its side's info)
-            var lostFor = drill?.Mode == "defend" || sitHunt ? 48 : 96;
-            var lost = (fi.LastSeen >= 0 ? now - fi.LastSeen : now - fi.Since) > lostFor;
-            if (fi.T != null && lost && !sitHunt && Release(slot, fi, pw)) continue;   // a situation's hunt: no way back
-            if (lost && Hunt(slot, fi, pw, smokes)) { fi.NoticeAt = -1; fi.Shown = fi.View; continue; }   // no way on: it walks on in (Walk.cs)
             var o = pw.AbsOrigin; var eye = new Vector3(o.X, o.Y, o.Z + (pw.ViewOffset?.Z ?? 64f));
             // its target (29/10, the user: "diriger les adversaires, mais aussi les alliés"): the nearest player of the other
             // side it sees (the game's spotting, no smoke on the line): you, or a bot of your team; none: the last one
@@ -328,6 +334,24 @@ public partial class CoachReplay
                 if (dd < best) { best = dd; tp = pp; tSlot = pl.Slot; }
             }
             var sees = tp != null;
+            // its enemy out of its sight 1.5 s: it goes on its way (a defense's attackers come to your zone, 28/10 lab 8: stopped
+            // where they had seen you, Mirage's B held 100 s with nobody coming)
+            // 29/10: a defense's attacker after 0.75 s, on toward your zone, its eyes where it saw you (Look.cs: its side's info)
+            var lostFor = drill?.Mode == "defend" || sitHunt ? 48 : 96;
+            // one in its sight is its fight, wherever it was going (23/12: its sight was asked only once it was hit: a situation's
+            // hunters came up to 40 u of him, four of them round him on Dust2, and stood there, no shot fired)
+            var lost = !sees && (fi.LastSeen >= 0 ? now - fi.LastSeen : now - fi.Since) > lostFor;
+            if (sees && rejoin.TryGetValue(slot, out var rb) && rb.K == -2) rejoin.Remove(slot);   // another fight, another spot: its way looked for again after it
+            if (lost && !sitHunt && rejoin.ContainsKey(slot))
+            {   // its way lost: round by the mesh to where it can take it again (Walk.cs)
+                if (Rejoin(slot, fi, pw, smokes)) { fi.NoticeAt = -1; fi.Shown = fi.View; continue; }
+            }
+            else if (fi.T != null && lost && !sitHunt)   // a situation's hunt: no way back
+            {
+                if (Release(slot, fi, pw)) continue;
+                if (ScriptedDrill && drill?.Mode != "defend" && fi.T.Frames > 2) StartRejoin(slot, fi.T, wayOver ? fi.T.Frames : (int)fi.FreedF);
+            }
+            if (lost && Hunt(slot, fi, pw, smokes)) { fi.NoticeAt = -1; fi.Shown = fi.View; continue; }   // no way on: it walks on in (Walk.cs)
             if (sees && tSlot != fi.TargetSlot) { fi.TargetSlot = tSlot; fi.NoticeAt = -1; }   // another one: a reaction of its own
             if (tp == null && fi.TargetSlot >= 0)
                 tp = Utilities.GetPlayerFromSlot(fi.TargetSlot) is { PawnIsAlive: true } lp ? lp.PlayerPawn.Value : null;
@@ -338,7 +362,7 @@ public partial class CoachReplay
                 fi.NoticeAt = -1;
                 continue;
             }
-            if (tp?.AbsOrigin == null) { HoldAim(pw, fi.View, false); continue; }
+            if (tp?.AbsOrigin == null) { HoldAim(pw, fi.View, DuckKey(slot, false)); continue; }
             var mo = tp.AbsOrigin; var head = new Vector3(mo.X, mo.Y, mo.Z + (tp.ViewOffset?.Z ?? 64f) - 1f);
             var dist = Vector3.Distance(eye, head);
             var want = AngTo(eye, head);
@@ -466,7 +490,7 @@ public partial class CoachReplay
                 var crouchNow = CrouchFire(fi, sees, v, dist, now)
                                 || pw.MovementServices != null && new CCSPlayer_MovementServices(pw.MovementServices.Handle).Ducked;
                 if (crouchNow && nv.Length() > CrouchCap(pw)) nv = Vector2.Normalize(nv) * CrouchCap(pw);
-                if ((nv - cv).Length() > 0.5f) pw.Teleport(null, null, new Vector3(nv.X, nv.Y, pw.AbsVelocity?.Z ?? 0f));
+                if ((nv - cv).Length() > 0.5f) Push(slot, pw, null, new Vector3(nv.X, nv.Y, pw.AbsVelocity?.Z ?? 0f));
             }
             // a head never quite still (v7: still half the time, real Ts 2.8 deg/s at the median)
             // its sway over its aim while it sees nobody (its aim as it is the moment it does)
@@ -474,7 +498,7 @@ public partial class CoachReplay
             // crouched to hold or to fire still (v15: 6.5 % of its stops crouched, real Ts 20)
             // crouched only while it sees you or fires (30/10, the user: "il reste énormément accroupi, même si je ne suis plus
             // dans son champ de vision ... une fois que le joueur s'en va, il reste rarement accroupi")
-            HoldAim(pw, fi.Shown, CrouchFire(fi, sees, v, dist, now));
+            HoldAim(pw, fi.Shown, DuckKey(slot, CrouchFire(fi, sees, v, dist, now)));
         }
     }
 
@@ -483,6 +507,34 @@ public partial class CoachReplay
     // crouched hold once it fires beyond 400 u
     static bool CrouchFire(Fighter fi, bool sees, float v, float dist, int now)
         => sees && fi.Fire && fi.Move == 's' && v < 40f && (now < fi.CrouchUntil || (fi.CrouchHold && dist > 400f));
+
+    // crouched as a player crouches, by the key: IN_DUCK held in its command (SimPre), the game bringing it down in a fifth of
+    // a second with its feet on the ground. DuckOverride crouched a standing bot at once and lifted it 9 u, nine ticks in the
+    // air (23/12: 59 of 95 crouches in Dust2's situations, 20 of 51 in Nuke's defense): its shots flew anywhere, and the one
+    // whose way jumped onto a box as it crouched (Dust2's R19) missed that jump and stood below the box the whole drill
+    readonly HashSet<int> duckKeys = new();
+    readonly HashSet<int> hopHigh = new();   // in a jump of over 50 u: its legs pulled up once off the ground (Walk.cs)
+    bool duckCmd = true;   // css_duckcmd 0: by DuckOverride, as before (to compare)
+
+    // its command each tick is the plugin's (SimPre): its view and its keys
+    bool OwnCmd(int slot) => simCmd != null && (fighters.ContainsKey(slot) || wayCmd && ScriptedDrill && phase == "live");
+
+    // -> what is left to DuckOverride: true when it is to crouch and its command isn't the plugin's
+    bool DuckKey(int slot, bool on)
+    {
+        var byKey = duckCmd && OwnCmd(slot);
+        if (byKey && on) duckKeys.Add(slot); else duckKeys.Remove(slot);
+        return on && !byKey;
+    }
+
+    // the game slows down one who crouches again and again (its duck speed, 8 at best), and a bot's stayed at none: no key held,
+    // it never got up, 138 to 772 ticks (23/12). It crouches when its real player did, no more: its speed kept whole
+    static void DuckWhole(CCSPlayerPawn? pw)
+    {
+        if (pw?.MovementServices == null) return;
+        var mv = new CCSPlayer_MovementServices(pw.MovementServices.Handle);
+        if (mv.DuckSpeed < 8f) mv.DuckSpeed = 8f;
+    }
 
     // the way's direction from where it stands, on (+1) or back (-1) along its own way, a third of a second of it
     Vector2 AlongWay(Fighter fi, CCSPlayerPawn pw, int dir)
@@ -500,8 +552,10 @@ public partial class CoachReplay
     }
 
     // back on its way from the nearest point of it ahead of where it began to fight (no teleport: its way's clock set to it)
+    bool wayOver;   // Release's last no: at the end of its way, nothing of it left to walk
     bool Release(int slot, Fighter fi, CCSPlayerPawn pw)
     {
+        wayOver = false;
         var t = fi.T!;
         if (cur == null || pw.AbsOrigin == null || t.Frames < 2) return false;
         var here = new Vector3(pw.AbsOrigin.X, pw.AbsOrigin.Y, pw.AbsOrigin.Z);
@@ -518,15 +572,26 @@ public partial class CoachReplay
                 var d = Vector3.DistanceSquared(Pos(t, i), here);
                 if (d < best) { best = d; k = i; }
             }
-            if (k < 0 || k >= t.Frames - 2 || best > 200f * 200f) return false;   // its way over or far: it holds there
+            if (k < 0 || k >= t.Frames - 2 || best > 200f * 200f) { wayOver = k >= t.Frames - 2 && best <= 200f * 200f; return false; }   // its way over (it holds there) or far
+            // where it would be lost the next tick (WalkWay's own test): not there (23/12: 93 u under a frame 192 u off, taken and
+            // lost every 1.5 s)
+            var fps = cur.Rate / (float)cur.Step;
+            var (kw, dw) = OnWay(t, here, Math.Max(0, k - (int)(0.5f * fps)), fps);
+            if (kw < 0 || dw > 600f) return false;
             t.Start = (Server.TickCount - t0) / (float)cur.Step - k;
         }
+        TakeWay(slot, fi, pw, t, k);
+        return true;
+    }
+
+    // its fight over: it walks its way from frame k on (its clock set to it)
+    void TakeWay(int slot, Fighter fi, CCSPlayerPawn pw, Track t, int k)
+    {
         fighters.Remove(slot); free.Remove(slot); engaged.Remove(slot); contact.Remove(slot); ForgetMotion(slot);
         // its look on its way from where its eyes are (29/10: from the one it had before its fight, snapped to)
         lookNow[slot] = fi.View; lookPick.Remove(slot); wayEyes[slot] = fi.View;
-        Crouch(pw, false);   // up again to walk (a burst may have been crouched)
+        Crouch(pw, DuckKey(slot, false));   // up again to walk (a burst may have been crouched)
         Log("scripted: {n} goes on its way (frame {k} of {f})", t.Name, k, t.Frames);
-        return true;
     }
 
     int dbgLook = -1, dbgLookN;   // css_dbglook: the bot traced (-2: the next one on its way), ticks left
@@ -569,6 +634,7 @@ public partial class CoachReplay
         else if (onWays && pc.IsBot && bots.ContainsKey(pc.Slot) && !free.Contains(pc.Slot) && pc.PlayerPawn.Value?.EyeAngles is { } ea)
             view = new Vector3(ea.X, ea.Y, 0f);
         else return HookResult.Continue;
+        DuckWhole(pc.PlayerPawn.Value);
         var arr = (nint)Rd64(ctl + 0x4c8); var idx = Rd32(ctl + 0x4d0);
         var el = arr + Math.Max(0, idx) * 0xA0;
         if (arr == 0 || idx < 0 || !Readable(el, 0xA0) || Rd64(el + 0x58) - srvBase != VtInButton) return HookResult.Continue;
@@ -590,7 +656,8 @@ public partial class CoachReplay
         // Shift at a walk's speed only: faster it runs and is heard (30/10, his review: "s'il n'est pas en shift ... qu'il court
         // pour de vrai, j'aimerais l'entendre pour de vrai"; a way's clock lead ran it with Shift held)
         var spd = pc.PlayerPawn.Value?.AbsVelocity is { } sv ? MathF.Sqrt(sv.X * sv.X + sv.Y * sv.Y) : 0f;
-        var buttons = (fire ? 1L : 0L) | ((fi == null ? wayShift.GetValueOrDefault(pc.Slot) : fi.Walk) && spd <= 150f ? 0x10000L : 0L);
+        var buttons = (fire ? 1L : 0L) | ((fi == null ? wayShift.GetValueOrDefault(pc.Slot) : fi.Walk) && spd <= 150f ? 0x10000L : 0L)
+                      | (duckKeys.Contains(pc.Slot) ? 4L : 0L);   // IN_DUCK
         Marshal.WriteInt64(el + 0x60, buttons);
         if (Readable(b, 0x60) && Rd64(b) - srvBase == VtBasePB)
         {

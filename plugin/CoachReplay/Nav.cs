@@ -7,6 +7,7 @@
 using System.Numerics;
 using System.Text.Json;
 using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
 
 namespace CoachReplay;
 
@@ -24,7 +25,7 @@ public partial class CoachReplay
     // passage it has open and the game had shut, a door, a gate, a train's car): a bot that got no nearer its next point in
     // 3 s by it marks that link, the ways after it go round. For the drill (its doors set anew at the next)
     readonly HashSet<(int, int)> navBlocked = new();
-    readonly Dictionary<int, (int Next, float Best, int At, int Last)> navProg = new();   // its last call too: a hold is no try
+    readonly Dictionary<int, (Vector3 P, float Best, int At, int Last)> navProg = new();   // its last call too: a hold is no try
     readonly Dictionary<int, (Vector3 Goal, int At)> navFail = new();   // its last way not found: to what, when
     Dictionary<(int, int), List<int>> navGrid = new();   // 256 u cells -> the areas over them
     const float NavCell = 256f;
@@ -228,6 +229,32 @@ public partial class CoachReplay
         return new Vector3(Math.Clamp((p.X - here.X) * 4f, -100f, 100f), Math.Clamp((p.Y - here.Y) * 4f, -100f, 100f), MathF.Sign(dz) * 200f);
     }
 
+    // a jump its mesh way asks for right there: how far up the floor of the next area is (18 to 66 u over its feet, its edge
+    // within 48 u), and where to push to land on it; null: none
+    (float Rise, Vector2 To)? NavHop(int slot, Vector3 here)
+    {
+        if (!navWay.TryGetValue(slot, out var w)) return null;
+        var at = new Vector2(here.X, here.Y);
+        for (int j = w.Next; j >= 0 && j >= w.Next - 1; j--)   // the one it heads for, or the one it has just come up to
+        {
+            if (j >= w.Pts.Count || w.Climb[j] || w.Link[j].Item1 < 0 || Vector2.Distance(new Vector2(w.Pts[j].X, w.Pts[j].Y), at) > 80f) continue;
+            var a = navPts[w.Link[j].Item2];
+            // the nearest point of its edge: straight onto it
+            var edge = Vector2.Zero; var near = float.MaxValue;
+            for (int i = 0, k = a.Length - 1; i < a.Length; k = i++)
+            {
+                var p = new Vector2(a[k].X, a[k].Y); var s = new Vector2(a[i].X, a[i].Y) - p;
+                var q = p + s * Math.Clamp(Vector2.Dot(at - p, s) / Math.Max(1f, s.LengthSquared()), 0f, 1f);
+                if (Vector2.Distance(q, at) < near) { near = Vector2.Distance(q, at); edge = q; }
+            }
+            var rise = NavZ(a, edge.X, edge.Y) - here.Z;
+            // a slope: the floor it comes from goes on up to that edge, its legs take it there
+            if (NavZ(a, edge.X, edge.Y) - NavZ(navPts[w.Link[j].Item1], edge.X, edge.Y) < 14f) continue;
+            if (rise is > 18f and <= 66f && near < 48f) return (rise, near > 1f ? edge + (edge - at) / near * 24f : new Vector2(navCen[w.Link[j].Item2].X, navCen[w.Link[j].Item2].Y));
+        }
+        return null;
+    }
+
     // each bot's mesh way while it is off its own (its goal, its points, the next one, when found)
     readonly Dictionary<int, (Vector3 Goal, List<Vector3> Pts, int Next, int At, List<bool> Climb, List<(int, int)> Link)> navWay = new();
 
@@ -240,6 +267,27 @@ public partial class CoachReplay
         catch (Exception e) { navWay.Remove(slot); if (navErr++ < 5) Log("nav: {m}", e.Message); return goal; }   // never the tick's end
     }
     int navErr;
+
+    // a closed door on its mesh way, right by it: opened, as a player opens it (23/12). Not with you by it: its leaf would catch you
+    readonly Dictionary<int, int> doorAt = new();   // when it last tried one
+    bool DoorAhead(int slot, Vector3 here, List<Vector3> way, int next)
+    {
+        var now = Server.TickCount;
+        if (doorAt.TryGetValue(slot, out var da) && now - da is >= 0 and < 64) return false;
+        doorAt[slot] = now;
+        // its way from here on, a point every 12 u, 160 u of it
+        var pts = new List<Vector3>(); var a = here; var left = 160f;
+        for (int i = next; i < way.Count && left > 0f; i++)
+        {
+            var len = Vector3.Distance(a, way[i]);
+            for (float s = 0f; s < Math.Min(len, left); s += 12f) pts.Add(Vector3.Lerp(a, way[i], s / len));
+            left -= len; a = way[i];
+        }
+        var doors = Utilities.FindAllEntitiesByDesignerName<CPropDoorRotating>("prop_door_rotating").Where(d => d.IsValid && d.AbsOrigin != null)
+            .Select(d => new Vector3(d.AbsOrigin!.X, d.AbsOrigin.Y, d.AbsOrigin.Z)).Where(h => pts.Any(p => Vector3.Distance(p, h) < 96f)).ToList();
+        if (doors.Count == 0 || Humans().Any(p => p.PawnIsAlive && p.PlayerPawn.Value?.AbsOrigin is { } m && doors.Any(h => Vector3.Distance(new Vector3(m.X, m.Y, m.Z), h) < 80f))) return false;
+        return OpenDoors(pts) > 0;   // open already: something else holds it, the way round then
+    }
 
     Vector3 NavSteer0(int slot, Vector3 here, Vector3 goal, bool trying = true)
     {
@@ -277,9 +325,13 @@ public partial class CoachReplay
         }
         // its headway to its next point: none in 3 s within 200 u of it (on no ladder) -> that link shut, the way found again
         var nx = Math.Min(w.Next, w.Pts.Count - 1);
-        var dnx = new Vector2(w.Pts[nx].X - here.X, w.Pts[nx].Y - here.Y).Length();
-        if (!navProg.TryGetValue(slot, out var pg) || pg.Next != nx || dnx < pg.Best - 24f || now - pg.Last > 16 || !trying) pg = (nx, dnx, now, now);
-        navProg[slot] = pg = (pg.Next, pg.Best, pg.At, now);
+        // the same point while it is within 72 u of it, whatever its number (23/12: a way found anew as you move, at a doorway of
+        // small areas: another number each time, the 3 s never up, two hunters 12 s against Overpass's door)
+        if (!navProg.TryGetValue(slot, out var pg) || Vector3.Distance(pg.P, w.Pts[nx]) > 72f || now - pg.Last > 16 || !trying) pg = (w.Pts[nx], float.MaxValue, now, now);
+        var dnx = new Vector2(pg.P.X - here.X, pg.P.Y - here.Y).Length();
+        if (dnx < pg.Best - 24f) pg = (pg.P, dnx, now, now);
+        navProg[slot] = pg = (pg.P, pg.Best, pg.At, now);
+        if (now - pg.At > 32 && dnx < 200f && !w.Climb[nx] && DoorAhead(slot, here, w.Pts, nx)) navProg.Remove(slot);
         // never the last links by its goal (you, a player in the way, or a box it stands on: 30/10, Overpass's B, 4 shut in a minute)
         if (now - pg.At > 192 && dnx < 200f && !w.Climb[nx] && w.Link[nx].Item1 >= 0 && Vector3.Distance(w.Pts[nx], goal) > 150f)
         {
