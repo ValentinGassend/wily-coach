@@ -556,7 +556,7 @@ public partial class CoachReplay : BasePlugin
     {
         if (cur == null) return;
         var g = ++generation;
-        gone.Clear(); free.Clear(); cfOn.Clear(); contact.Clear(); engaged.Clear(); sawYou.Clear(); botHop.Clear(); botAt.Clear(); spawnHeldN.Clear(); wayHead.Clear(); botStill.Clear(); botProg.Clear(); botFrozen.Clear(); botGround.Clear(); stepTries.Clear();
+        gone.Clear(); free.Clear(); cfOn.Clear(); contact.Clear(); engaged.Clear(); sawYou.Clear(); botHop.Clear(); hopHigh.Clear(); rejoin.Clear(); duckKeys.Clear(); botAt.Clear(); spawnHeldN.Clear(); wayHead.Clear(); botStill.Clear(); botProg.Clear(); botFrozen.Clear(); botGround.Clear(); stepTries.Clear();
         if (mode == "actor" && !Humans().Any() && !selftest) { phase = "waiting"; if (sess != null && aloneAt == default) aloneAt = Clock; return; }   // starts when you join
         phase = "setup";
         // the same situation again: the same bots, only a clean round (fast retries)
@@ -800,8 +800,8 @@ public partial class CoachReplay : BasePlugin
 
     void ForgetMotion(int slot)
     {
-        botAt.Remove(slot); botStill.Remove(slot); botProg.Remove(slot); botFrozen.Remove(slot); stepTries.Remove(slot); botHop.Remove(slot); wayK.Remove(slot); walkAsk.Remove(slot);
-        spawnHeldN.Remove(slot); wayHead.Remove(slot);
+        botAt.Remove(slot); botStill.Remove(slot); botProg.Remove(slot); botFrozen.Remove(slot); stepTries.Remove(slot); botHop.Remove(slot); hopHigh.Remove(slot); wayK.Remove(slot); walkAsk.Remove(slot);
+        spawnHeldN.Remove(slot); wayHead.Remove(slot); duckKeys.Remove(slot);
     }
     readonly Dictionary<int, int> spawnHeldN = new();   // ticks its way's clock waited for it on its spawn
     readonly Dictionary<int, (int T, Vector3 At, float F)> botProg = new();   // its headway: from where, since when, its way's frame then
@@ -870,13 +870,13 @@ public partial class CoachReplay : BasePlugin
     // grenade's way, open for the pro who threw it): each turned, without its motion, to whichever of its states (open
     // one way, the other, closed) leaves these points the freest. 17/10, the self-test and css_dbgdoor: the game's "Open"
     // swung Overpass's B door into the attackers' way (the real players had it open the other way), and its motion
-    // leaves an entity_blocker over its swing
-    void OpenDoors(IEnumerable<Vector3> pts, float r = 96f)
+    // leaves an entity_blocker over its swing. -> how many of them it moved
+    int OpenDoors(IEnumerable<Vector3> pts, float r = 96f)
     {
         var doors = Utilities.FindAllEntitiesByDesignerName<CPropDoorRotating>("prop_door_rotating").Where(d => d.IsValid && d.AbsOrigin != null).ToList();
-        if (doors.Count == 0) return;
+        if (doors.Count == 0) return 0;
         var all = pts.ToList();
-        var set = 0;
+        int set = 0, moved = 0;
         foreach (var d in doors)
         {
             var h = new Vector3(d.AbsOrigin!.X, d.AbsOrigin.Y, d.AbsOrigin.Z);
@@ -894,10 +894,12 @@ public partial class CoachReplay : BasePlugin
                 return near.Count(p => p.Z > zlo && p.Z < zhi && SegDist(new Vector2(p.X, p.Y), h2 + axis * lo, h2 + axis * hi) < 18f);
             }
             var best = new[] { d.RotationOpenForward, d.RotationOpenBack, d.RotationClosed }.OrderBy(Crossed).First();   // open first on a tie
+            if (d.AbsRotation is { } was && MathF.Abs(((best.Y - was.Y + 540f) % 360f + 360f) % 360f - 180f) > 5f) moved++;
             d.Teleport(null, new Vector3(best.X, best.Y, best.Z), null);
             set++;
         }
         if (set > 0) Log("{n} door(s) set", set);
+        return moved;
     }
 
     // the map's other doors (a gate or a panel the map's own logic moves: a prop_dynamic) a way goes right through:
@@ -1053,6 +1055,15 @@ public partial class CoachReplay : BasePlugin
         return null;
     }
 
+    // a jump of its way's within 0.4 s: it gets to it on its feet
+    bool JumpSoon(Track t, int i, Vector3 here)
+    {
+        var fps = cur!.Rate / (float)cur.Step;
+        foreach (var (k, _) in JumpsOf(t))
+            if (k > t.JumpDone && k >= i - 2 && k <= i + (int)(0.4f * fps) && Math.Abs(Pos(t, k).Z - here.Z) <= 24f) return true;
+        return false;
+    }
+
     // its way climbs or comes down on the spot there (a ladder): no legs climb one, it is carried along its way
     static bool Climbing(Track t, int i, int half)
     {
@@ -1076,7 +1087,7 @@ public partial class CoachReplay : BasePlugin
             .Concat(cur.Trail.Where(p => p.Length >= 3).Select(p => new Vector3(p[0], p[1], p[2]))).ToList();   // every frame: a door's leaf is 2 u thick
         OpenDoors(went);
         OpenGates(went);
-        navBlocked.Clear(); navProg.Clear();   // the passages found shut: anew with this drill's doors (Nav.cs)
+        navBlocked.Clear(); navProg.Clear(); doorAt.Clear();   // the passages found shut: anew with this drill's doors (Nav.cs)
         Break(went.Where((_, k) => k % 4 == 0).ToList());   // a vent the players went through was broken (06/10, Nuke: "la vent est censée être cassée")
         foreach (var (slot, t) in bots)
         {

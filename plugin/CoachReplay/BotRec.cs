@@ -41,7 +41,7 @@ public partial class CoachReplay
             // the file anew with its header, off the game's thread too: the same queue as its lines, so before them
             void Start()
             {
-                try { Directory.CreateDirectory(d); File.WriteAllText(file, "tick,slot,steamid,team,x,y,z,yaw,pitch,flags,ducked,spotted,walking" + Environment.NewLine); }
+                try { Directory.CreateDirectory(d); File.WriteAllText(file, "tick,slot,steamid,team,x,y,z,yaw,pitch,flags,ducked,spotted,walking,duck,duckbits,duckspeed" + Environment.NewLine); }
                 catch (Exception) { }
             }
             if (!Io(Start)) Start();
@@ -64,10 +64,14 @@ public partial class CoachReplay
         foreach (var pl in Utilities.GetPlayers())
         {
             if (pl is not { IsValid: true, PawnIsAlive: true } || pl.TeamNum < 2 || pl.PlayerPawn.Value is not { } pw || pw.AbsOrigin is not { } o || pw.EyeAngles is not { } ea) continue;
-            var duck = pw.MovementServices != null && new CCSPlayer_MovementServices(pw.MovementServices.Handle).Ducked;
+            var ms = pw.MovementServices != null ? new CCSPlayer_MovementServices(pw.MovementServices.Handle) : null;
+            var duck = ms != null && ms.Ducked;
+            // how far down, and why: DuckOverride 1, it wants to 2, on its way 4, the plugin's key 8
+            var bits = ms == null ? 0 : (ms.DuckOverride ? 1 : 0) | (ms.DesiresDuck ? 2 : 0) | (ms.Ducking ? 4 : 0) | (duckKeys.Contains(pl.Slot) ? 8 : 0);
+            var fl = groundFl.TryGetValue(pl.Slot, out var gf) && gf.Tick == Server.TickCount ? gf.Flags : pw.Flags;   // before this tick's push: a teleport clears the ground's
             botRec.AppendLine(string.Join(",", Server.TickCount, pl.Slot, pl.IsBot ? 0 : (long)pl.SteamID, pl.TeamNum,
                 o.X.ToString("F1", ic), o.Y.ToString("F1", ic), o.Z.ToString("F1", ic), ea.Y.ToString("F2", ic), ea.X.ToString("F2", ic),   // a head's sway is hundredths a tick
-                pw.Flags, duck ? 1 : 0, pw.EntitySpottedState.Spotted ? 1 : 0, pw.IsWalking ? 1 : 0));
+                fl, duck ? 1 : 0, pw.EntitySpottedState.Spotted ? 1 : 0, pw.IsWalking ? 1 : 0, (ms?.DuckAmount ?? 0f).ToString("F2", ic), bits, (ms?.DuckSpeed ?? 0f).ToString("F1", ic)));
         }
         if (Server.TickCount % 640 == 0) BotRecFlush();
     }

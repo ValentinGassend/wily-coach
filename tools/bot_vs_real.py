@@ -69,7 +69,7 @@ def botrec(path):
         if f[0] == "F":
             shots.append((int(f[1]), int(f[2]), f[3] if f[3].startswith("weapon_") else "weapon_" + f[3]))
             continue
-        rows.append(f)
+        rows.append(f[:13])   # what follows (how far down a bot is, and why) is for css_duckcmd's checks
     df = pd.DataFrame(rows, columns=["tick", "user_id", "steamid", "team_num", "X", "Y", "Z", "yaw", "pitch", FLAGS, DUCK, SPOT, WALK])
     for c in ("tick", "user_id", "team_num", FLAGS):
         df[c] = df[c].astype("int64")
