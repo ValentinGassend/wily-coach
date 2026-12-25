@@ -27,7 +27,7 @@ function renderPlayers(){
     ${e.top_rule?`<span class="note">${tl("Priority: {what}",{what:esc(e.top_rule)})}</span>`:""}</button>`).join("")||`<div class="empty">${tl("No player matches.")}</div>`}</div>
   ${list.length>shown.length?`<div class="btns"><button type="button" id="jmore">${tl("Show {n} more ({left} left)",{n:Math.min(24,list.length-shown.length),left:list.length-shown.length})}</button></div>`:""}
   <div class="card"><h3>${tl("Analyze any player")}</h3>
-    <p>${D.local?tl("Paste their Steam profile link, SteamID64 or custom URL name in the search bar at the top: the analysis runs on your PC."):tl("In the local version (double-click <code>Wily.bat</code>), paste their Steam profile link or SteamID64 in the search bar at the top. This published page can only show players already analyzed.")}</p>
+    <p>${D.local?tl("Paste their Steam profile link, SteamID64 or custom URL name in the search at the top of the page: the analysis runs on your PC."):tl("In the local version (double-click <code>Wily.bat</code>), paste their Steam profile link or SteamID64 in the search at the top of the page. This published page can only show players already analyzed.")}</p>
     <p class="note">${tl("Demo sources: the ones already downloaded, their recent matchmaking matches via Leetify (about a month), their share codes (<code>--sharecode</code>) or their whole history with their authentication code (<code>--authcode</code>). Without demos, a light profile is built from their Leetify stats.")}</p></div>`;
   const jf=$("#jf",v);jf.oninput=()=>{jq=jf.value.trim().toLowerCase();jshow=24;const pos=jf.selectionStart;renderPlayers();const n=$("#jf");n.focus();n.setSelectionRange(pos,pos)};
   $$("[data-sort]",v).forEach(b=>b.onclick=()=>{jsort=b.dataset.sort;jshow=24;renderPlayers()});
@@ -108,8 +108,10 @@ function doneHtml(j){const S=jobSteps(j),h=S&&S.by.history,n=h&&h.note?h.note.ne
   return `${n!=null?`<span class="jcur">${n?tln(n,"{n} new match","{n} new matches"):tl("nothing new")}</span>`:""}${j.t0&&j.t1?`<span class="jtime">${durTxt(j.t1-j.t0)}</span>`:""}`}
 const moreBtn=logs=>logs?`<button type="button" class="jmore" aria-expanded="${jobLogOpen}">${tl("Details")}</button>`:"";
 const logPre=(logs,open)=>logs?`<pre class="jlog"${open||jobLogOpen?"":" hidden"}>${logs}</pre>`:"";
-function jobPanel(html,cls){const j=$("#job");j.hidden=false;const box=$(".in",j);box.className="in "+(cls||"");
-  box.innerHTML=html+`<button type="button" class="jx" aria-label="${tl("Close")}" title="${tl("Close")}">×</button>`;$(".jx",box).onclick=()=>{j.hidden=true};
+let jobHid=false;   // × on a running job (run): hidden until it is over; any other message shows
+function jobPanel(html,cls,run){if(!run)jobHid=false;else if(jobHid)return;
+  const j=$("#job");j.hidden=false;const box=$(".in",j);box.className="in "+(cls||"");
+  box.innerHTML=html+`<button type="button" class="jx" aria-label="${tl("Close")}" title="${tl("Close")}">×</button>`;$(".jx",box).onclick=()=>{j.hidden=true;jobHid=!!run};
   const mb=$(".jmore",box),pr=$(".jlog",box);
   if(mb&&pr)mb.onclick=()=>{jobLogOpen=!jobLogOpen;pr.hidden=!jobLogOpen;mb.setAttribute("aria-expanded",String(jobLogOpen));if(jobLogOpen)pr.scrollTop=pr.scrollHeight};
   if(pr&&!pr.hidden)pr.scrollTop=pr.scrollHeight}
@@ -120,10 +122,10 @@ let importNote="";
 function importDemos(list){
   const files=[...(list||[])].filter(f=>IMPORT_EXT.test(f.name));acctClose();
   if(!files.length){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("No demo in these files (a .dem, or FACEIT's .dem.zst).")}</b></div>`,"err");return}
-  const ok=[],bad=[];let i=0;
+  const ok=[],bad=[];let i=0;jobHid=false;
   const draw=(f,pct)=>jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${tl("Importing your demos…")}</b>`
     +`<span class="jcur">${esc(f.name)} <small>${tl("{i} of {n}",{i:i+1,n:files.length})}</small></span><span class="jtime" aria-hidden="true">${pct}%</span></div>`
-    +`<ol class="jtrack" aria-hidden="true">${files.map((_,k)=>`<li class="${k<i?"done":k===i?"run":"todo"}"><i style="width:${k<i?100:k===i?pct:0}%"></i></li>`).join("")}</ol>`);
+    +`<ol class="jtrack" aria-hidden="true">${files.map((_,k)=>`<li class="${k<i?"done":k===i?"run":"todo"}"><i style="width:${k<i?100:k===i?pct:0}%"></i></li>`).join("")}</ol>`,"",1);
   const errs=()=>bad.length?`<ul class="jerr">${bad.map(b=>`<li><b>${esc(b.name)}</b> · ${esc(b.error)}</li>`).join("")}</ul>`:"";
   const finish=async()=>{
     if(!ok.some(d=>d.new)){jobPanel(`<div class="jhead"><span class="jico${bad.length?" bad":""}" aria-hidden="true">${bad.length?"!":"✓"}</span><b>${ok.length?tln(ok.length,"{n} demo already here: nothing new to analyze.","{n} demos already here: nothing new to analyze."):tl("No demo imported.")}</b></div>${errs()}`,bad.length?"err":"ok");return}
@@ -153,20 +155,22 @@ const mayGo=()=>jobFrom!==null&&S.view===jobFrom;
 const openBtn=(sid,name,view)=>`<button type="button" class="jopen" data-open="${sid}" data-view="${view}">${name?tl("Open {name}",{name:esc(name)}):tl("Open the profile")}</button>`;
 function bindOpen(){$$("[data-open]",$("#job")).forEach(b=>b.onclick=async()=>{delete D.players[b.dataset.open];await setPlayer(b.dataset.open,true);go(b.dataset.view)})}
 async function startAnalysis(q,after){
-  jobFrom=S.view;afterJob=after||null;   // after: what to open once done (the match of a /match/ address)
+  const v=S.view,mine=()=>{jobFrom=v;afterJob=after||null};   // after: what to open once done (the match of a /match/ address)
   $("#qbtn").disabled=true;
   try{const r=await fetch("/api/analyze?q="+encodeURIComponent(q));const j=await r.json();
-    if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");$("#qbtn").disabled=false;if(r.status===409)poll();return}
-    poll()}catch(e){jobPanel(tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err");$("#qbtn").disabled=false}}
+    if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");$("#qbtn").disabled=false;qAsked=null;if(r.status===409){if(j.query===q)mine();poll()}return}   // refused, another one runs: that one keeps its own end
+    mine();poll()}catch(e){jobPanel(tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err");$("#qbtn").disabled=false;qAsked=null}}
 function poll(){clearTimeout(polling);polling=setTimeout(async()=>{
   let j;try{j=await (await fetch("/api/job")).json()}catch(e){return poll()}
   const logs=(j.log||[]).slice(-60).map(esc).join("\n");
-  if(j.running){
+  if(j.running){$("#updbtn").disabled=j.query==="Steam sync";
     if(j.partial&&partialShown!==j.partial&&mayGo()){partialShown=j.partial;try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.partial];await setPlayer(j.partial,true);go(j.partial===D.own?"review":"analysis");jobFrom=S.view}catch(e){}}
     const steps=Array.isArray(j.steps);
-    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${partialShown?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")?tl("Updating your matches…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc(j.query)})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`);poll();return}
-  $("#qbtn").disabled=false;const go_=mayGo(),aj=afterJob;jobFrom=null;afterJob=null;
-  if(j.error){updFrom=null;const ub=$("#updbtn");if(ub)ub.disabled=false;jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error)}</b>${moreBtn(logs)}</div>${trackHtml(j)}${logPre(logs)}`,"err");return}
+    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${partialShown?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")?tl("Updating your matches…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc(j.query)})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`,"",1);poll();return}
+  jobHid=false;$("#qbtn").disabled=$("#updbtn").disabled=false;const go_=mayGo(),aj=afterJob;jobFrom=null;afterJob=null;
+  if(!j.error&&qAsked!==null&&$("#q").value.trim()===qAsked){$("#q").value="";if(S.player)searchOpen(false)}else searchFold();qAsked=null;   // a search done: folded again; an error: its text stays to be corrected
+  if(j.error){updFrom=null;const rb=$("#reanalyze");if(rb){rb.disabled=false;rb.textContent=tl("Re-analyze this match")}
+    jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error)}</b>${moreBtn(logs)}</div>${trackHtml(j)}${logPre(logs)}`,"err");return}
   if(j.players&&j.players.length){D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();
     const nm=((j.query||"").match(/CSGO(-[\w]{5}){5}/g)||[]).length,ps=[...j.players].sort((a,b)=>(b.steamid===D.own)-(a.steamid===D.own)),
       btn=p=>`<button type="button" data-mp="${p.steamid}">${esc(p.name)}</button>`;
@@ -179,48 +183,66 @@ function poll(){clearTimeout(polling);polling=setTimeout(async()=>{
       jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>The match is analyzed again.</b> Profile, plan and in-game sheet updated.")}</span>${doneHtml(j)}${go_?"":openBtn(j.steamid,null,"matches")}${moreBtn(logs)}</div>${logPre(logs)}`,"ok");bindOpen()}
     catch(e){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("The match could not be shown.")}</b>${moreBtn(logs)}</div>${logPre(logs)}`,"err")}return}
   if(j.steamid){try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.steamid];
-      const upd=updFrom;updFrom=null;const ub=$("#updbtn");if(ub)ub.disabled=false;
-      if(upd&&/(^|\D)0 new match/.test((j.log||[]).slice(-3).join(" "))&&!(j.log||[]).some(l=>/demo\(s\) from Valve|Analyzing/.test(l))){if(S.player===j.steamid)await setPlayer(j.steamid,true);go(upd);jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>Up to date</b>: no new match since the last analysis.")}</span>${doneHtml(j)}</div>`,"ok");return}
+      const upd=updFrom;updFrom=null;
+      if(upd&&/(^|\D)0 new match/.test((j.log||[]).slice(-3).join(" "))&&!(j.log||[]).some(l=>/demo\(s\) from Valve|Analyzing/.test(l))){if(S.player===j.steamid)await setPlayer(j.steamid,true);jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>Up to date</b>: no new match since the last analysis.")}</span>${doneHtml(j)}</div>`,"ok");go(upd);return}
       const e=(D.index||[]).find(x=>x.steamid===j.steamid)||{},view=upd||(j.steamid===D.own?"review":"analysis");
       if(go_){await setPlayer(j.steamid,true);S.map=null}
       jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${tl("{name} is analyzed.",{name:esc(e.name||j.steamid)})}</b><span class="note">${e.light?tl("Light profile (Leetify stats, no demo available)."):e.n!=null?tln(e.n,"{n} demo analyzed.","{n} demos analyzed."):""}</span>${doneHtml(j)}${go_?"":openBtn(j.steamid,e.name,view)}${moreBtn(logs)}</div>${importNote}${logPre(logs)}`,"ok");importNote="";bindOpen();if(go_)go(view)}
     catch(e){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("Nothing to show for this player.")}</b>${moreBtn(logs)}</div>${logPre(logs)}`,"err")}}},1000)}
+// the search behind its magnifier (24/12, the user: "Les 4"; the widest thing of the bar, rarely used): the
+// button opens it with the focus in it; Escape, the button, or leaving it empty closes it. It stays open while a search
+// runs, while something is written in it, and as long as there is no profile to show (a new player's first need)
+let qAsked=null;   // the search being analyzed
+function searchOpen(on,focus){const f=$("#search"),b=$("#qopen"),had=f.contains(document.activeElement);
+  f.hidden=!on;b.setAttribute("aria-expanded",String(on));b.title=on?tl("Close"):tl("Search: open a player or a match");$(".bar-in").classList.toggle("qon",on);
+  if(on&&focus){$("#q").focus();$("#q").select()}else if(!on&&had)b.focus({preventScroll:true})}
+function searchFold(){const f=$("#search");$("#qopen").hidden=!S.player;
+  if(!S.player)searchOpen(true);
+  else if(!f.hidden&&!$("#qbtn").disabled&&!$("#q").value.trim()&&!f.contains(document.activeElement))searchOpen(false)}
+{const f=$("#search"),b=$("#qopen");
+  b.onmousedown=e=>{if(!f.hidden)e.preventDefault()};   // the field keeps the focus: leaving it would close it, and this click open it again
+  b.onclick=()=>{searchOpen(f.hidden,true);if(f.hidden)b.focus({preventScroll:true})};
+  // another window in front keeps the focus here: a link copied in Steam comes back to an open field. A click elsewhere: the
+  // field closes once it is over (closed as the button goes down, the page moved and the click fell beside its target)
+  let held=false;addEventListener("pointerdown",()=>{held=true},true);["pointerup","pointercancel"].forEach(t=>addEventListener(t,()=>{held=false;setTimeout(searchFold)},true));
+  f.addEventListener("focusout",()=>setTimeout(()=>{if(!held)searchFold()}));
+  [f,b].forEach(x=>x.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.player&&!f.hidden){e.preventDefault();e.stopPropagation();$("#q").value="";searchOpen(false)}}))}
 $("#search").addEventListener("submit",async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;acctClose();
   const ps=await loadPros(),ql=q.toLowerCase(),idm=(q.match(/7656\d{13}/)||[])[0];
   const pro=ps.find(x=>x.handle.toLowerCase()===ql||x.steamid===idm);
-  if(pro){$("#q").value="";$("#job").hidden=true;openPro(pro.steamid);return}
+  if(pro){$("#q").value="";searchOpen(false);$("#job").hidden=true;openPro(pro.steamid);return}
   const known=findKnown(q);
-  if(known){const v0=S.view;await setPlayer(known);$("#job").hidden=true;$("#q").value="";
-    go(known===D.own?"review":["profile","matches","maps","analysis","midround","progress","routine"].includes(v0)?v0:"profile");
+  if(known){const v0=S.view;await setPlayer(known);$("#job").hidden=true;$("#q").value="";searchOpen(false);
     if(D.local){const e=IDX()[known]||{};   // one line, like the analyses' panel (16/10): who, how much, how recent, the update
       jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${tl("{name} is already analyzed.",{name:esc(P().name)})}</b>`
         +`<span class="note">${[e.n?tln(e.n,"{n} demo","{n} demos"):"",e.last?tl("last match {date}",{date:fmtDate(e.last)}):""].filter(Boolean).join(" · ")}</span>`
         +`<button type="button" class="jopen" id="refresh">${known===D.own?tl("↻ Update my matches"):tl("↻ Update their matches")}</button></div>`,"ok");$("#refresh").onclick=()=>startAnalysis(q)}
+    go(known===D.own?"review":["profile","matches","maps","analysis","midround","progress","routine"].includes(v0)?v0:"profile");   // after the message: the part opened goes under it
     return}
-  if(D.local){partialShown=null;startAnalysis(q);return}
+  if(D.local){partialShown=null;qAsked=q;startAnalysis(q);return}
   const local=`http://127.0.0.1:8765/?q=${encodeURIComponent(q)}#ingame`;
   jobPanel(`<b>${tl("This player isn't in this page yet.")}</b><p>${tl("The analysis runs on your PC. Click below: the local app opens in a new tab and starts the analysis right away (a first preview in seconds, the full profile in a few minutes).")}</p>
     <p><a href="${esc(local)}" target="_blank" rel="noopener" style="display:inline-block;font:600 15px var(--f-body);padding:8px 14px;background:var(--ink);color:var(--bg);border-radius:3px;text-decoration:none">${tl("Analyze on my PC")}</a></p>
     <p class="note">${tl("I need to be running: double-click <code>Wily.bat</code> in my folder, or turn on its automatic start with <code>autostart.bat</code>.")}</p>`)});
 
 // ---------- routing ----------
-const RENDER={ingame:renderIngame,prepare:renderPrepare,review:renderReview,profile:renderProfile,analysis:renderAnalysis,routine:renderRoutine,midround:renderMidround,progress:renderProgress,team:renderTeam,matches:renderMatches,maps:renderMaps,players:renderPlayers,pros:renderPros,settings:renderSettings};
+const RENDER={ingame:renderIngame,prepare:renderPrepare,review:renderReview,profile:renderProfile,analysis:renderAnalysis,routine:renderAnalysis,midround:renderAnalysis,progress:renderAnalysis,team:renderTeam,matches:renderMatches,maps:renderAnalysis,players:renderPlayers,pros:renderPros,settings:renderSettings};
 // The addresses (07/10, the user: "rends les URLs et la gestion de la navigation par URL plus UX"): the menus' own words,
 // yours short, another player's the same under /player/<steamid>, and what you chose in them:
-//   /review[?period=7d|week|month|30d|all] · /profile · /profile/reads · /profile/mid-round · /profile/maps/<map> ·
-//   /profile/weapons · /profile/habits · /matches[/<share code>] · /prepare · /live · /settings
+//   /review[?period=7d|30d|all] · /profile · /profile/details, and its folds: /profile/maps/<map> ·
+//   /profile/weapons · /profile/mid-round · /profile/habits · /matches[/<share code>] · /prepare · /live · /settings
 //   /player/<steamid>[/<the same>] (their Profile first)
-// Older ones still open: /player/<steamid>/<view> (analysis, midround, progress, routine, ingame...), /match/<code>[?as=],
+// Older ones still open: /profile/reads (Details before 24/12), /player/<steamid>/<view> (analysis, midround, progress, routine, ingame...), /match/<code>[?as=],
 // /#review. The published page (one file) keeps #view.
 // 07/10: Review first; Live opens itself when CS2 starts (serve.py) and from the bar
 const GLOBAL=["team","players","pros","settings"],homeView=sid=>sid&&sid===D.own?"review":"profile";
-const VSLUG={ingame:"live",prepare:"prepare",review:"review",profile:"profile",analysis:"profile/reads",midround:"profile/mid-round",
+const VSLUG={ingame:"live",prepare:"prepare",review:"review",profile:"profile",analysis:"profile/details",midround:"profile/mid-round",
   maps:"profile/maps",progress:"profile/weapons",routine:"profile/habits",matches:"matches"};
-const SLUGV=Object.fromEntries(Object.entries(VSLUG).map(([v,s])=>[s,v]));
+const SLUGV={...Object.fromEntries(Object.entries(VSLUG).map(([v,s])=>[s,v])),"profile/reads":"analysis"};
 const mapSlug=m=>String(m||"").replace(/^(de|cs|ar)_/,"");   // de_nuke -> nuke
-const VTITLE={ingame:tl("Live"),prepare:tl("Prepare"),review:tl("Review"),profile:tl("Profile"),analysis:tl("Reads"),midround:tl("Mid-round"),maps:tl("Maps"),progress:tl("Weapons & buys"),
+const VTITLE={ingame:tl("Live"),prepare:tl("Prepare"),review:tl("Review"),profile:tl("Profile"),analysis:tl("Details"),midround:tl("Mid-round"),maps:tl("Maps"),progress:tl("Weapons & buys"),
   routine:tl("Habits"),matches:tl("Matches"),settings:tl("Settings"),players:tl("Players"),pros:tl("Pros"),team:tl("Team")};
-let navAt=0,navQuiet=0,afterJob=null,CODES={};   // CODES: match id -> share code
+let navAt=0,navQuiet=0,afterJob=null,CODES={},leftAt=null;   // CODES: match id -> share code. leftAt: where you were on the page before a loading screen
 // a view's address for a player (you: no prefix)
 function viewPath(v,sid){sid=sid===undefined?S.player:sid;if(GLOBAL.includes(v))return "/"+v;
   const mine=!sid||sid===D.own,base=mine?"":`/player/${sid}`;
@@ -231,7 +253,7 @@ function pathNow(){const v=S.view;if(GLOBAL.includes(v))return "/"+v;if(!S.playe
   if(v==="maps"&&S.cmap)u+="/"+mapSlug(S.cmap);
   const m=v==="matches"&&S.mpin&&P()?P().matches[S.match]:null;
   if(m)u+="/"+(CODES[m.id]||m.id);
-  if(v==="review"){const per=store("revper");if(per&&per!=="session")u+="?period="+per}
+  if(v==="review"){const per=perOf(store("revper"));if(per!=="session")u+="?period="+per}
   return u}
 function setTitle(){const v=S.view,p=S.player&&D.players[S.player],who=p&&S.player!==D.own?p.name+" · ":"";
   const mp=v==="maps"&&S.cmap?" · "+MAPN(S.cmap):"";document.title=`${who}${VTITLE[v]||"Wily"}${mp} · Wily`}
@@ -243,7 +265,7 @@ function syncUrl(){
   if(navQuiet){const k=[...new URLSearchParams(location.search)].filter(([n])=>n!=="as"&&n!=="q"&&n!=="period");if(k.length)u+=(u.includes("?")?"&":"?")+new URLSearchParams(k)}   // ?steam=… (back from Steam) stays for its page
   setTitle();
   if(location.pathname+location.search+location.hash===u)return;
-  const now=Date.now();if(navQuiet||now-navAt<500)history.replaceState(null,"",u);else{history.pushState(null,"",u);navAt=now}}
+  const now=Date.now();if(navQuiet||now-navAt<500)history.replaceState(null,"",u);else{if(leftAt!=null)history.replaceState({y:leftAt},"");history.pushState(null,"",u);navAt=now}}
 function defPlayer(){const sp=store("player");return sp&&IDX()[sp]?sp:(D.own&&IDX()[D.own]?D.own:(D.local&&D.own?null:(D.default||(D.index[0]||{}).steamid||null)))}
 // the address -> what to show
 async function route(){
@@ -260,7 +282,7 @@ async function route(){
   if(seg[0]==="profile"){v=seg[1]?SLUGV["profile/"+seg[1]]||null:"profile";if(v==="maps"&&seg[2])S.cmapSlug=seg[2]}
   else if(seg[0]==="matches"){if(raw[1])return openMatch(raw[1],sid);v="matches"}
   else if(seg[0]){const o=ALIAS[seg[0]]||seg[0];v=SLUGV[o]||(RENDER[o]&&!GLOBAL.includes(o)?o:null)}   // review, prepare, live; analysis, midround, ingame…
-  if(v==="review"||(!v&&!seg.length&&homeView(sid)==="review")){const per=qs.get("period");store("revper",["7d","week","month","30d","all"].includes(per)?per:"session")}   // the address says the period (back and forward too)
+  if(v==="review"||(!v&&!seg.length&&homeView(sid)==="review"))store("revper",perOf(qs.get("period")));   // the address says the period (back and forward too)
   if(seg.length&&!v&&!hv)return notYet(tl("Nothing at this address: {path}.",{path:esc(path)}));
   S.view=hv||v||homeView(sid);return setPlayer(sid)}
 // /match/<id or share code>: that match, seen as the player of the address (?as=), else you, else an analyzed player in it
@@ -278,12 +300,14 @@ async function openMatch(code,as){
 function notYet(msg,q,after){
   if(!S.player){const d=defPlayer();if(d){S.player=d;loadPlayer(d).catch(()=>{})}}   // the menus keep working
   if(!RENDER[S.view]||GLOBAL.includes(S.view))S.view=homeView(S.player);
-  const v=$("#v-"+S.view);$$("main>.view").forEach(x=>x.hidden=x!==v);navUpdate(S.view);
+  const v=$("#v-"+viewPage(S.view));$$("main>.view").forEach(x=>x.hidden=x!==v);navUpdate(S.view);
   v.innerHTML=`<div class="empty">${msg}${q&&D.local?`<div class="btns" style="justify-content:center;margin-top:12px"><button type="button" id="nyet">${tl("Analyze it")}</button></div>`:""}</div>`;
   const b=$("#nyet",v);if(b)b.onclick=()=>{b.disabled=true;partialShown=null;startAnalysis(q,after)}}
 function go(view){view=ALIAS[view]||view;if(!D.local&&location.hash!=="#"+view)history.replaceState(null,"",location.pathname+location.search+"#"+view);show(view)}
+// where a part of Details starts on screen: under the bar, and under the message panel when there is one
+const partTop=v=>{const j=$("#job");return pfold(v).getBoundingClientRect().top+scrollY-$(".bar").offsetHeight-8-(j.hidden?0:j.offsetHeight+8)};
 function show(view){view=ALIAS[view]||view;if(!RENDER[view])view="review";if(view!=="ingame")document.body.classList.remove("igfull");
-  S.view=view;$$("main>.view").forEach(x=>x.hidden=x.id!=="v-"+view);setTitle();
+  const box=$("#v-"+viewPage(view)),fd=PFOLDS[view]&&"pf-"+view;S.view=view;$$("main>.view").forEach(x=>x.hidden=x!==box);setTitle();
   if(!D.local||GLOBAL.includes(view)||!S.player||D.players[S.player])syncUrl();   // a profile still loading: its address once it is in
   navUpdate(view);usageView(view);if(view!=="ingame")clearTimeout(gsiTimer);
   if(view==="players"){renderPlayers();return}
@@ -291,37 +315,43 @@ function show(view){view=ALIAS[view]||view;if(!RENDER[view])view="review";if(vie
   if(view==="settings"){renderSettings();window.scrollTo(0,0);return}
   if(view==="team"){renderTeam();window.scrollTo(0,0);return}
   // no profile: the welcome (and on a new install, 05/10, everywhere until a first profile)
-  if(!S.player){if(view==="ingame"||view==="review"||!Object.keys(IDX()).length)welcome($("#v-"+view));else $("#v-"+view).innerHTML=`<div class="empty">${tl("Show me a profile first: yours from the home page, or anyone from your menu (top right).")}</div>`;return}
-  if(!D.players[S.player]){$("#v-"+view).innerHTML=`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Loading the profile…")}</div>`;return}
-  RENDER[view]();navUpdate(view);window.scrollTo(0,0);
+  if(!S.player){if(view==="ingame"||view==="review"||!Object.keys(IDX()).length)welcome(box);else box.innerHTML=`<div class="empty">${tl("Show me a profile first: yours from the home page, or anyone with the search at the top of the page.")}</div>`;return}
+  if(!D.players[S.player]){box.innerHTML=`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Loading the profile…")}</div>`;return}
+  if(fd)FOLD_OPEN.add(fd);
+  RENDER[view]();navUpdate(view);window.scrollTo(0,fd?partTop(view):0);   // a fold of Details: on screen, under the bar
   if(view==="maps"&&D.local){navQuiet++;try{syncUrl()}finally{navQuiet--}}   // the map is known once the page is drawn: /profile/maps/<map>
   if(view==="prepare"&&D.local)prepWatch();   // CS2 loads a map: Live takes over
   if(view==="ingame"&&D.local){if(!gsiStatus)fetch("/api/gsi/status").then(r=>r.json()).then(j=>{gsiStatus=j;if(S.view==="ingame"&&D.players[S.player])renderIngame()}).catch(()=>{});gsiPoll()}}
-async function setPlayer(id,force){S.player=id;store("player",id);S.match=0;S.mpin=false;if(!id){show(S.view);return}
-  if(!D.players[id]||force){show(S.view);try{await loadPlayer(id,force)}catch(e){$("#v-"+S.view).innerHTML=`<div class="empty">${tl("Couldn't load this profile ({why}).",{why:esc(e.message)})}</div>`;return}}
-  show(S.view)}
+async function setPlayer(id,force){if(id!==S.player)S.mall=false;S.player=id;store("player",id);S.match=0;S.mpin=false;if(!id){show(S.view);return}
+  if(!D.players[id]||force){leftAt=Math.round(scrollY);show(S.view);try{await loadPlayer(id,force)}catch(e){leftAt=null;$("#v-"+viewPage(S.view)).innerHTML=`<div class="empty">${tl("Couldn't load this profile ({why}).",{why:esc(e.message)})}</div>`;return}}
+  show(S.view);leftAt=null}
 S.map=HOST(store("map"))?null:store("map");S.side=store("side")||"T";
 // a #view link: that view, at its address (the same history entry); back and forward: what their address says
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1),v=ALIAS[h]||h;if(!D.local)return show(h);if(!RENDER[v])return;navQuiet++;try{show(v)}finally{navQuiet--}});
-window.addEventListener("popstate",()=>{const h=location.hash.slice(1);if(!D.local||RENDER[ALIAS[h]||h])return;navQuiet++;route().finally(()=>navQuiet--)});
+window.addEventListener("popstate",e=>{const h=location.hash.slice(1);if(D.local&&!RENDER[ALIAS[h]||h])arrive(e.state)});
+// what the address says, then the place kept with it (leftAt), after the browser put its own scroll back
+function arrive(s){const y=(s||{}).y;navQuiet++;route().finally(()=>{navQuiet--;const u=location.href;
+  if(y!=null)setTimeout(()=>{if(location.href===u){scrollTo(0,y);history.replaceState(null,"")}},150)})}
 S.view=ALIAS[location.hash.slice(1)]||location.hash.slice(1)||"review";if(!RENDER[S.view])S.view="review";
 {const f=store("focus");if(f||(f==null&&location.pathname.replace(/\/+$/,"")==="/live"))document.body.classList.add("focus")}   // /live: 2nd screen mode unless you left it
 // Update: your new matches fetched and analyzed (the same as the automatic sync, now)
 let updFrom=null;
 {const ub=$("#updbtn");if(ub&&D.local&&D.own){ub.hidden=false;
-  ub.onclick=async()=>{ub.disabled=true;acctClose();updFrom=S.view;jobFrom=S.view;
-    try{await api("/api/steam/sync",{sid:D.own});poll()}
-    catch(e){if(e.query!=null||/already running/i.test(e.message||""))poll();else{ub.disabled=false;updFrom=null;jobPanel(`<b>${esc(e.message||tl("Update impossible"))}</b>`,"err")}}}}}
+  ub.onclick=async()=>{const v=S.view,mine=()=>{updFrom=jobFrom=v;poll()};ub.disabled=true;acctClose();
+    try{await api("/api/steam/sync",{sid:D.own});mine()}
+    catch(e){if(e.query==="Steam sync"){mine();return}   // already on its way
+      ub.disabled=false;jobPanel(`<b>${esc(e.message||tl("Update impossible"))}</b>`,"err");   // another analysis keeps its own end: this page stays yours, unless you asked for it
+      if(e.query!=null||/already running/i.test(e.message||""))poll()}}}}
 if(D.local)fetch("/api/update").then(r=>r.json()).then(gearDot).catch(()=>{});   // a dot on the gear: an update is there
 usageNotice();
 {const at=$("#alphatag");if(at&&D.local&&D.role==="client"){at.hidden=false;at.onclick=()=>openReport("bug")}wireReport()}
 if(D.local){wireFeedback();setTimeout(fbPoll,4000);liveDot()}   // how it went: after a warm-up, after a match (07/10, the closed alpha)   // the alpha: a report from any page
-if(D.local){navQuiet++;route().finally(()=>navQuiet--);
+if(D.local){arrive(history.state);
   fetch("/api/codes").then(r=>r.json()).then(c=>{CODES={...c,...CODES};if(S.view==="matches"&&S.mpin){navQuiet++;try{syncUrl()}finally{navQuiet--}}}).catch(()=>{})}
 else setPlayer(defPlayer());
 if(D.local){
   const q0=new URLSearchParams(location.search).get("q");
-  if(q0){history.replaceState(null,"",location.pathname+location.hash);$("#q").value=q0;$("#search").requestSubmit()}
+  if(q0){history.replaceState(null,"",location.pathname+location.hash);$("#q").value=q0;searchOpen(true);$("#search").requestSubmit()}
   else fetch("/api/job").then(r=>r.json()).then(j=>{if(j.running)poll()}).catch(()=>{});
 }
 

@@ -932,7 +932,7 @@ def minimal_profile(sid, ex):
     rules.append({"id": "unlock", "score": 1, "short": i18n.tr("Unlock the full analysis"),
                   "title": i18n.tr("No demo and no Leetify profile: analysis limited to public rankings"),
                   "why": [i18n.tr("Valve doesn't give a player's history from their SteamID alone.")],
-                  "do": [i18n.tr("Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search bar, with or without the profile link."),
+                  "do": [i18n.tr("Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search at the top of the page, with or without the profile link."),
                          i18n.tr("Or create a free account on leetify.com with this Steam account: its next matches will become analyzable automatically.")]})
     adv = {"rules": rules, "strengths": [], "maps": {}, "match_notes": {}, "light": True, "minimal": True, **ex}
     os.makedirs(config.player_dir(sid), exist_ok=True)
@@ -989,7 +989,7 @@ def run_for(query, fetch=True):
     style.run_all(workers=4)
     if sid and not own and not (s.get("players", {}).get(str(sid)) or {}).get("authcode"):
         log("Only the matches already on this PC (played with you, or added by a share code) can be analyzed for this player. "
-            "For a match they played without you: paste its share code (CSGO-…) here, or add their history code in their Analysis tab.")
+            "For a match they played without you: paste its share code (CSGO-…) here, or add their history code in the Details of their profile.")
     if sid:
         if not analyze_player(sid, reg):
             if not ex.get("steam") and not ex.get("csstats"):

@@ -103,7 +103,7 @@ def pending():
         if not tr_on:
             sc = f" · {lv['score'][0]}–{lv['score'][1]}" if isinstance(lv.get("score"), list) and len(lv["score"]) == 2 else ""
             return {"kind": "live", "id": lv["id"], "title": tr("How was Wily during this match?"),
-                    "summary": f"{_mapname(lv['map'])}{sc} · " + tr("{n} rounds with the In game page", n=lv['rounds'])}
+                    "summary": f"{_mapname(lv['map'])}{sc} · " + tr("{n} rounds with Live", n=lv['rounds'])}
     return {}
 
 

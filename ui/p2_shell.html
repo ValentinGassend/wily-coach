@@ -5,26 +5,27 @@
     <a href="#prepare" data-view="prepare" title="Before you play: warm up" data-t-title data-t>Prepare</a>
   </nav>
   <span class="whochip" id="whochip"></span></div>
-  <div class="bar-mid"><a href="#ingame" class="livebtn" data-view="ingame" title="During your match, on a second screen" data-t-title data-t>Live</a>
-  <form class="search bar-search" id="search" role="search" autocomplete="off">
-    <input id="q" name="q" type="search" placeholder="Steam link, SteamID64, name or share code" data-t-placeholder aria-label="Open a player or a match: Steam profile link, SteamID64, name or CSGO-… share code" data-t-aria-label>
+  <a href="#ingame" class="livebtn" data-view="ingame" title="During your match, on a second screen" data-t-title data-t>Live</a>
+  <div class="bar-end"><form class="search bar-search" id="search" role="search" autocomplete="off" hidden>
+    <input id="q" name="q" type="search" placeholder="Steam link, name or share code" data-t-placeholder aria-label="Open a player or a match: Steam profile link, SteamID64, name or CSGO-… share code" data-t-aria-label>
     <button type="submit" id="qbtn" data-t>Open</button>
-  </form></div>
+  </form>
   <div class="bar-right">
+    <button type="button" class="bar-btn" id="qopen" aria-expanded="false" aria-controls="search" title="Search: open a player or a match" data-t-title aria-label="Search: open a player or a match" data-t-aria-label><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g class="off"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2 21 21"/></g><path class="on" d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="bar-btn" id="updbtn" hidden title="Fetch your new matches from Steam and analyze them" data-t-title><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.6M20 4v4.6h-4.6"/></svg><span class="ul" data-t>Update</span></button>
     <div class="lang" id="lang" hidden><button type="button" class="lang-btn" id="langbtn" aria-haspopup="true" aria-expanded="false" aria-controls="langmenu"></button>
       <div class="lang-menu" id="langmenu" hidden></div></div>
     <div class="acct" id="acct" hidden><button type="button" class="acct-btn" id="acctbtn" aria-haspopup="true" aria-expanded="false" aria-controls="acctmenu"></button>
       <div class="acct-menu" id="acctmenu" hidden>
         <div class="am-sec"><span class="am-h" data-t>Favorites</span><div class="favlist" id="favlist"></div></div>
         <div class="am-sec">
-          <button type="button" class="am-item" id="updbtn" hidden title="Fetch your new matches from Steam and analyze them" data-t-title data-t>↻ Update my matches</button>
           <button type="button" class="am-item" id="impbtn" title="FACEIT's .dem.zst, a .dem, or a .zip / .gz / .bz2: unpacked and added to your matches. You can also drop the files anywhere on the page." data-t-title data-t>⬆ Import demos (FACEIT…)</button>
           <input type="file" id="impfile" multiple accept=".dem,.zst,.gz,.bz2,.xz,.zip" hidden>
           <a href="#settings" class="am-item gear" data-view="settings" data-t>Settings</a>
         </div>
       </div>
     </div>
-  </div>
+  </div></div>
 </div><div class="subnav" id="subnav" hidden></div></div>
 <dialog class="bugdlg" id="bugdlg" aria-labelledby="bug-h"><form method="dialog" id="bugform">
   <h3 id="bug-h" data-t>Found a bug? Have an idea?</h3>
@@ -62,12 +63,8 @@
   <section class="view" id="v-review" hidden></section>
   <section class="view" id="v-profile" hidden></section>
   <section class="view" id="v-analysis" hidden></section>
-  <section class="view" id="v-routine" hidden></section>
-  <section class="view" id="v-midround" hidden></section>
-  <section class="view" id="v-progress" hidden></section>
   <section class="view" id="v-team" hidden></section>
   <section class="view" id="v-matches" hidden></section>
-  <section class="view" id="v-maps" hidden></section>
   <section class="view" id="v-players" hidden></section>
   <section class="view" id="v-pros" hidden></section>
   <section class="view" id="v-settings" hidden></section>

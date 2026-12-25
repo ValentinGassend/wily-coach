@@ -5,13 +5,40 @@ const money=x=>"$"+Math.round(x).toLocaleString("en-US");
 const RT_EN={pistol:tl("Pistol round"),eco:tl("Eco"),force:tl("Force buy"),full:tl("Full buy"),"anti-eco":tl("Anti-eco")};
 const FULL_W=new Set(["AK-47","M4A4","M4A1-S","AUG","SG 553","AWP","G3SG1","SCAR-20"]);
 const gsiFresh=()=>gsiLast&&gsiLast.age!=null&&gsiLast.age<75&&gsiLast.map;
+// 1 and 13 only: an overtime half starts with the money of a full buy (24/12: 99.6% of the base's 1,033 teams full buy at
+// rounds 25, 28..., the page called them pistol rounds)
+const pistolRound=g=>!!g&&(g.round===1||g.round===13),roundKey=g=>`${g.map}|${g.side}|${g.round}`;
+// the plan of a round is made once, with the money and the gear you have before your first purchase, then ticked off as you
+// buy (24/12): made again at each message with the money left, it said "save: buy nothing" right after the gun it had just
+// advised (361 of 1,522 real buy times). s: the state the plan is made from (money back: a refund, it is made again);
+// first: the one before anything was bought, for the ticks
+let BUY0=null;
+const buyState=g=>({money:g.money,equip:g.equip,primary:g.primary,pistol:g.pistol,armor:g.armor,helmet:g.helmet,nades:g.nades});
+function buyTrack(g){if(!g||g.round_phase!=="freezetime"||g.money==null||!g.side)return;const key=roundKey(g),B=BUY0&&BUY0.key===key?BUY0:null;
+  if(!B||g.money>=B.first.money)BUY0={key,s:buyState(g),first:buyState(g)};else if(g.money>=B.s.money)B.s=buyState(g)}
+const buy0=g=>BUY0&&g&&g.round_phase==="freezetime"&&BUY0.key===roundKey(g)?BUY0:null,atOpen=g=>{const B=buy0(g);return B?{...g,...B.s}:g},gain=g=>{const B=buy0(g);return B?(g.equip||0)-(B.first.equip||0):0},spent=g=>{const B=buy0(g);return !!B&&g.money<B.first.money};
+// what your gear says you bought: under $1,000 an eco, from $3,500 a full buy, the cuts that find the team's buy best on 891,000
+// buys of the base
+const gearType=eq=>eq>=3500?"full":eq<1000?"eco":"force",BUY_RANK={eco:0,force:1,full:2};
+// once the round runs, the buy of the buy time stays (24/12: read from the gear alone, the way to go changed as the round started
+// in 99 of 485 real rounds on Mirage). What you still get in its first seconds, while CS2 lets you buy, counts like a purchase
+// before it; under $1,000 of gear after them, nothing was bought: an eco. Page opened in the middle of a round: the gear says
+// it. Dying changes nothing. t: the type, k: the same with the half buy told apart
+let HELD=null;
+function held(g){const key=roundKey(g),eq=g.equip||0,same=HELD&&HELD.key===key,alive=g.health!==0,buying=(g.elapsed||0)<=22,f={...g,round_phase:"freezetime"};
+  if(!same||(alive&&buying&&eq>HELD.eq)){const p=buy0(f)&&typeof P==="function"&&P(),t=buy0(f)?advisedType(f):alive?gearType(eq):openType(g);HELD={key,eq,t,k:p?buyKind(p,f):t}}
+  if(alive&&!buying&&HELD.t!=="eco"&&gearType(HELD.eq)==="eco")HELD.t=HELD.k="eco";
+  return HELD}
 function buyTip(g,p){if(g.money==null||!g.side)return "";
-  if(g.round===1||g.round===13){const ps=(((p.advice.plan||{}).weapons||{}).suggestions)||[];
+  if(pistolRound(g)){const ps=(((p.advice.plan||{}).weapons||{}).suggestions)||[];
     return ps.some(s=>s.kind==="pistol_strong")?tl("Your pistol duels are a strength: take the opening."):tl("Buy together and play as a group.")}
   const full=g.side==="CT"?3900:3700,bonus=[1400,1900,2400,2900,3400][Math.min(g.losses||0,4)];
-  if(g.primary&&FULL_W.has(g.primary)){const need=g.helmet?0:(g.armor>0?350:1000);
-    return need?(g.money>=need?(g.armor>0?tl("You have the {gun}: add the helmet, then your utility.",{gun:g.primary}):tl("You have the {gun}: add kevlar + helmet, then your utility.",{gun:g.primary})):(g.armor>0?tl("You have the {gun} but not enough for the helmet ({money}): play it carefully.",{gun:g.primary,money:money(g.money)}):tl("You have the {gun} but not enough for kevlar ({money}): play it carefully.",{gun:g.primary,money:money(g.money)})))
-      :tl("You have the {gun} and your armor: finish your utility ({money}).",{gun:g.primary,money:money(g.money)})}
+  if(g.primary&&FULL_W.has(g.primary)){const x={gun:g.primary,money:money(g.money)},need=armorMiss(g)===1000&&g.armor>=WORN?armorTry(g)[0]:armorMiss(g);
+    return !need?tl("You have the {gun} and your armor: finish your utility ({money}).",x)
+      :g.money<need?(need===350?tl("You have the {gun} but not enough for the helmet ({money}): play it carefully.",x):tl("You have the {gun} but not enough for kevlar ({money}): play it carefully.",x))
+      :need===350?tl("You have the {gun}: add the helmet, then your utility.",x):need===650?tl("You have the {gun}: add kevlar, then your utility.",x):tl("You have the {gun}: add kevlar + helmet, then your utility.",x)}
+  // something is bought: the choice is made, and what it left for the next round is gone
+  if(spent(g))return advisedType(g)==="full"&&(g.equip||0)+g.money>=full?tl("With your gear, this is a full buy: complete what's missing ({money}).",{money:money(g.money)}):"";
   const pl=typeof econPlan==="function"?econPlan(p,g):null;
   if(pl&&pl.opts.length>1){const b=pl.best,alt=pl.opts.filter(o=>o!==b).sort((x,y)=>y.v-x.v)[0],N={eco:tl("Saving"),half:tl("A half buy (pistol + kevlar)"),force:tl("A force buy"),full:tl("A full buy")};
     return `${pl.close?tl("{a} and {b} win about as much over the next {n} rounds ({pa}% vs {pb}%): pick the one that keeps your next full buy.",{a:N[b.k],b:N[pl.close.k].toLowerCase(),n:pl.H,pa:b.pct,pb:pl.close.pct}):tln(pl.H,"{a} wins the most over the next round: about {pa}% of it, vs {pb}% with {b}.","{a} wins the most over the next {n} rounds: about {pa}% of them, vs {pb}% with {b}.",{a:N[b.k],pa:b.pct,pb:alt.pct,b:N[alt.k].toLowerCase()})} ${b.fullNext?tl("If you lose this round, you'll have {money} next round, enough for a full buy.",{money:money(b.lose)}):tl("If you lose this round, you'll have {money} next round, not enough for a full buy.",{money:money(b.lose)})}`}
@@ -19,7 +46,7 @@ function buyTip(g,p){if(g.money==null||!g.side)return "";
   if(g.money>=full)return tl("Full buy possible ({money}).",{money:money(g.money)});
   if(g.money+bonus>=full)return tl("Eco advised: even if you lose this round, you'll have {money} next round.",{money:money(g.money+bonus)});
   return tl("Only force if the whole team forces ({money}).",{money:money(g.money)})}
-function roundType(g){if(!g||!g.side||g.round==null)return null;if(g.round===1||g.round===13)return "pistol";if(g.money==null)return null;
+function roundType(g){if(!g||!g.side||g.round==null)return null;if(pistolRound(g))return "pistol";if(g.money==null)return null;
   const full=g.side==="CT"?3900:3700,eq=g.equip||0,total=g.money+eq;
   if((g.primary&&FULL_W.has(g.primary))||eq>=3500||total>=full)return "full";   // saved or bought rifle, or enough to buy one
   return total<2000?"eco":"force"}
@@ -69,7 +96,8 @@ function tsidePredict(TS,map,g,ev){const M=TS&&TS.maps&&TS.maps[map];if(!M||!g||
   if(g.round_phase==="over"&&halfStart(cur)===cur)return null;   // the sides swap: this team will not attack any more
   const half=[];for(let n=halfStart(cur);n<cur;n++)half.push(n);
   const rih=half.length+1,C=M.ctx;let mix,econ=null;
-  if(rih===1)mix={pistol:1};
+  if(cur>24)mix={full:1};   // overtime: the money of a full buy each round
+  else if(rih===1)mix={pistol:1};
   else if(rih===2){const w=(R[half[0]]||{}).win;mix=w?{[w==="T"?"r2_win":"r2_loss"]:1}:{r2_win:.5,r2_loss:.5}}
   else{const last=R[half[half.length-1]]||{};let losses=0;for(let i=half.length-1;i>=0;i--){if((R[half[i]]||{}).win==="CT")losses++;else break}
     const key=last.win==="T"?"won":last.win==="CT"?(losses>=3?"lost3":"lost"+losses):null;econ=key&&TS.econ[key];
@@ -81,7 +109,7 @@ function tsidePredict(TS,map,g,ev){const M=TS&&TS.maps&&TS.maps[map];if(!M||!g||
   pA=Math.min(.97,Math.max(.03,pA));
   const main=Object.entries(mix).sort((a,b)=>b[1]-a[1])[0][0],X=C[main]||M.all,CTX=TS.ctx_fr||{};
   const why=[];
-  if(rih<=2)why.push(tl("{ctx} on {map}: A {a}%, B {b}%, no clear hit {n}% ({r} rounds in the base).",{ctx:CTX[main]||main,map:MAPN(map),a:X.A,b:X.B,n:X.none,r:X.n}));
+  if(rih<=2||cur>24)why.push(tl("{ctx} on {map}: A {a}%, B {b}%, no clear hit {n}% ({r} rounds in the base).",{ctx:CTX[main]||main,map:MAPN(map),a:X.A,b:X.B,n:X.none,r:X.n}));
   else if(econ)why.push(tl("Likely T buy given their last rounds: full buy {f}%, force {fo}%, eco {e}%. On {map}, that gives A {a}%, B {b}%.",{f:econ.full,fo:econ.force,e:econ.eco,map:MAPN(map),a:Math.round(100*pA*(1-none)),b:Math.round(100*(1-pA)*(1-none))}));
   else why.push(tl("On {map}, all situations: A {a}%, B {b}% ({r} rounds in the base).",{map:MAPN(map),a:M.all.A,b:M.all.B,r:M.n_rounds}));
   // what this team did in the half
@@ -268,24 +296,55 @@ function nadePlan(E,cash,held,maxN){const H=Object.assign({},held||{}),plan=[];l
   const want=E.order.map(o=>o.type),fl=E.order.find(o=>o.type==="flash");if(fl&&fl.strong)want.push("flash");   // a 2nd flash when they blind from your zones
   for(const t of want){if(n>=maxN)break;const o=E.order.find(x=>x.type===t),cap=t==="flash"?2:1;if(!o||(H[t]||0)>=cap||o.price>left)continue;plan.push(o);left-=o.price;H[t]=(H[t]||0)+1;n++}
   return {plan,left,n}}
+// what your money really pays (24/12: the buy card, alone on screen at the buy time, said AWP with $3,500, and counted the
+// grenades beside it at a rifle's price): the first of your kits whose weapon and missing armor fit, else the same ones
+// with less armor. A weapon already in hand costs nothing. cost: what is left pays the grenades. The auto-snipers have no
+// price here on purpose: they led on 8 map sides with 17 to 72 rounds out of tens of thousands, noise.
+// The armor, at the game's prices (24/12, read from real demos): a worn vest is paid whole again ($650 when its helmet is
+// kept, $1,000 without one), the helmet alone ($350) only on a full vest. From WORN up one life doesn't use it: it is kept
+const WORN=60,armorMiss=g=>g.helmet?(g.armor>=WORN?0:650):g.armor>=100?350:1000,ARM_L={1000:tl("kevlar + helmet"),650:tl("kevlar"),350:tl("helmet")};
+// the armor to try, the best first, down to none; a full buy has its armor. A good vest without its helmet: the whole set
+// again only when the money pays for everything
+const armorTry=(g,full)=>{const m=armorMiss(g);return g.armor>=WORN?(m===1000&&g.money<6000?[0]:[m,0]):full?[m]:[m,650,0]};
+function kitPay(p,g,kit,rt){if(!kit||(g.primary&&(rt!=="full"||FULL_W.has(g.primary))))return null;   // your gun is already there
+  const K=[kit.kit,...(kit.kits||[])].filter(Boolean).map(k=>{const t=String(expSwapTxt(p,k.key)).split(" + ").filter(x=>!/grenade/i.test(x)),w=t[0].replace(/\s*🧪$/,"");
+    return {k,w,gun:t[0],pr:w===g.pistol||w===g.primary||w==="default pistol"?0:W_PRICE[w],bare:rt==="eco"||t.includes("no kevlar")}}).filter(x=>x.pr!=null);
+  for(const arm of armorTry(g,rt==="full"))for(const x of K){const a=x.bare?0:arm;if(x.pr+a<=g.money)return {...x,arm:a,cost:x.pr+a}}
+  return null}
 // the round type the card advises (the same decision as buyTip): with money for a force but a full buy assured next
 // round even after a loss, the advice is an eco, and the kit and grenades shown follow it
 function advisedType(g){const rt=roundType(g);if(rt==null||rt==="pistol")return rt;
+  const wb=typeof wilyBuy==="function"?wilyBuy(g):null;if(wb)return wb;   // the buy your team called, said to Wily
+  if(g.round_phase&&g.round_phase!=="freezetime")return held(g).t;
+  // what you bought for yourself or got from a mate moves the plan up, never down: a rifle with its armor, or the money for a
+  // kevlar, is a full buy; an SMG, or a pistol and its armor, keep the save (a half buy) while the next full buy is assured
+  const t=openType(atOpen(g)),B=buy0(g),q=gearType(g.equip||0),h=q==="full"&&!FULL_W.has(g.primary)?"force":q,need=g.side==="CT"?3900:3700;
+  if(B&&FULL_W.has(g.primary)&&g.primary!==B.first.primary&&(g.armor>=WORN||g.money>=650))return "full";
+  // the half buy it asked for (a pistol, its kevlar) stays one: its $1,150 of gear read as a force on the last purchase
+  const me=typeof P==="function"&&P(),pl=t==="eco"&&me&&(!g.primary||(B&&g.primary===B.first.primary))?econPlan(me,atOpen(g)):null;if(pl&&pl.best&&pl.best.k==="half")return t;
+  return gain(g)>=650&&BUY_RANK[h]>BUY_RANK[t]&&(h==="full"||g.money+ECON.bonus[Math.min(g.losses||0,4)]<need)?h:t}
+function openType(g){const rt=roundType(g);if(rt==null||rt==="pistol")return rt;
   const pl=typeof econPlan==="function"&&typeof P==="function"&&P()?econPlan(P(),g):null;   // the buy that wins most over the next rounds
   if(pl&&pl.best)return pl.best.k==="half"?"eco":pl.best.k;
   if(rt!=="force")return rt;
   const full=g.side==="CT"?3900:3700,bonus=[1400,1900,2400,2900,3400][Math.min(g.losses||0,4)];
   return g.money+bonus>=full?"eco":"force"}
-function buyCard(p,g){if(g.money==null||!g.side||g.practice)return "";const rt=advisedType(g),PL=p.advice.plan||{},N=PL.nades,E=nadeCtx(p,g,N&&((N.maps||{})[g.map]||{})[g.side]).E;
-  const KB=((((PL.buys||{}).maps||{})[g.map]||{})[g.side]||{}),sk=sitKey(p,g);
-  let kit=(sk&&sk.endsWith("anti_eco")&&KB["anti-eco"])||KB[rt];
-  const pl_=typeof econPlan==="function"?econPlan(p,g):null;if(kit&&pl_&&pl_.best&&pl_.best.k==="eco")kit=Object.assign({},kit,{kit:null});   // a save: no weapon to buy
-  const C=((N||{}).payoff||{}).count||{},wr=(k,n)=>((C[k]||{})[n]||{}).win;
+// the same with the half buy (pistol and kevlar) told apart, for the buy card and the team chat
+function buyKind(p,g){const t=advisedType(g);if(t!=="eco"||(typeof wilyBuy==="function"&&wilyBuy(g)))return t;
+  if(g.round_phase&&g.round_phase!=="freezetime")return held(g).k==="half"?"half":t;
+  const pl=econPlan(p,atOpen(g)),F=(buy0(g)||g).first||g;
+  if(pl&&pl.best&&pl.best.k==="half")return "half";
+  // on a save, an armor or a gun that is not the one it named: a half buy
+  const W=buyGun(p,atOpen(g),"eco",{},{});return g.armor>(F.armor||0)||(g.primary&&g.primary!==F.primary&&!(W&&W.w===g.primary))?"half":t}
+function buyCard(p,g){if(g.money==null||!g.side||g.practice)return "";const {kind,rt,kit,W,have,gun,arm}=buyPick(p,g),N=(p.advice.plan||{}).nades,E=nadeCtx(p,g,N&&((N.maps||{})[g.map]||{})[g.side]).E;
+  // what is left to buy, in the big card's words; with the base's reasons when its best kit is that buy
+  const C=((N||{}).payoff||{}).count||{},wr=(k,n)=>((C[k]||{})[n]||{}).win,pay=have||kind==="eco"?null:kitPay(p,g,kit,rt),same=pay&&(W?pay.w===W.w:!pay.pr)&&!pay.arm===!arm;
+  const what=[have||!W?"":W.l,arm?ARM_L[arm]:""].filter(Boolean).join(" + "),tip_=buyTip(g,p),go=buyGo(p,g,kit),cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
   let nd="";
   if(E&&E.order.length&&rt&&rt!=="pistol"){
     if(rt==="eco")nd=`<p>${tl("<b>No utility this round.</b>")} ${wr("eco",0)!=null&&wr("eco",2)!=null?tl("In the base, an eco with 2 grenades wins {a}% of rounds vs {b}% without: not worth cutting into your next buy.",{a:wr("eco",2),b:wr("eco",0)}):tl("Keep your money for the next buy.")}</p>`;
-    else{const full=rt!=="force",maxN=full?4:2,held=g.nades||{};let cash=g.money,pre="";
-      if(full&&!(g.primary&&FULL_W.has(g.primary))){const main=(g.side==="T"?2700:2900)+(g.helmet?0:g.armor>0?350:1000);cash=Math.max(0,g.money-main);pre=tl("After your rifle and armor ({a}), you'll have {b} left.",{a:money(main),b:money(cash)})+" "}
+    else{const full=rt!=="force",maxN=full?4:2,held=g.nades||{},main=gun+arm,cash=Math.max(0,g.money-main);let pre="";
+      if(full&&gun>=1800)pre=tl("After your rifle and armor ({a}), you'll have {b} left.",{a:money(main),b:money(cash)})+" ";
       else if(!full&&!(g.armor>0))pre=tl("Weapon and kevlar first, utility after.")+" ";
       const {plan,left,n}=nadePlan(E,cash,held,maxN),cost=plan.reduce((a,o)=>a+o.price,0);
       const bonus=[1400,1900,2400,2900,3400][Math.min(g.losses||0,4)],next=left+bonus,need=g.side==="CT"?3900:3700,last=plan[plan.length-1];
@@ -296,9 +355,9 @@ function buyCard(p,g){if(g.money==null||!g.side||g.practice)return "";const rt=a
       nd=`${have?`<p class="note">${tl("You already have: {list}.",{list:esc(have)})}</p>`:""}<p>${esc(pre)}${plan.length?tl("<b>Utility, in this order:</b>"):n>=maxN?tl("<b>You already have enough utility for this round.</b>"):tl("<b>Not enough money for useful utility.</b>")}</p>
        ${plan.length?`<div class="nd-plan">${plan.map(o=>`<span style="border-color:${NADE_C[o.type]}">${nadeName(o.type,g.side)} $${o.price}</span>`).join("")}<span>${tl("total {money}",{money:money(cost)})}</span></div>`:""}
        ${where?`<ul class="big-list">${where}</ul>`:""}<p class="note">${esc(proof)}${tail}</p>`}}
-  return `<div class="tread nd"><h3><span>${tl("Buy · {type}",{type:esc(RT_EN[rt]||tl("round"))})}</span><small>${money(g.money)}</small></h3>
-   <p style="font-size:16px">${esc(buyTip(g,p))}</p>
-   ${kit&&(kit.kit||kit.zone)?`<ul class="big-list">${kit.kit?`<li class="exploit"><b>${tl("Buy: {what}",{what:esc(KIT_L(expSwapTxt(p,kit.kit.key)))})}</b><br><span class="note">${kit.kit.why.map(esc).join(" · ")}</span></li>`:""}${kit.zone?`<li class="exploit"><b>${tl("Play: {zone}",{zone:esc(kit.zone.key)})}</b><br><span class="note">${kit.zone.why.map(esc).join(" · ")}</span></li>`:""}${kit.avoid?`<li class="avoid">${tl("Avoid {zone} on this kind of round",{zone:esc(kit.avoid.key)})}</li>`:""}</ul>`:""}
+  return `<div class="tread nd"><h3><span>${tl("Buy · {type}",{type:esc(kind==="half"?cap(tl("half buy")):RT_EN[rt]||tl("round"))})}</span><small>${money(g.money)}</small></h3>
+   ${tip_?`<p style="font-size:16px">${esc(tip_)}</p>`:""}
+   ${what||go.to?`<ul class="big-list">${what?`<li class="exploit"><b>${tl("Buy: {what}",{what})}</b>${same?`<br><span class="note">${pay.k.why.map(esc).join(" · ")}</span>`:""}</li>`:""}${go.to?`<li class="exploit"><b>${tl("Play: {zone}",{zone:go.own?esc(kit.zone.key):go.to})}</b>${go.own?`<br><span class="note">${kit.zone.why.map(esc).join(" · ")}</span>`:""}</li>`:""}${go.avoid?`<li class="avoid">${tl("Avoid {zone} on this kind of round",{zone:esc(go.avoid.key)})}</li>`:""}</ul>`:""}
    ${nd}</div>`}
 function nadeLive(p,g){const N=(p.advice.plan||{}).nades,E=N&&((N.maps||{})[g.map]||{})[g.side];if(!E||g.health===0)return "";
   const w=g.bomb==="planted"?"post":g.elapsed==null?null:g.elapsed<20?"debut":g.elapsed<40?"prise":g.elapsed<70?"action":"fin";
@@ -342,23 +401,45 @@ function nadeTable(p,map,side){const N=(p.advice.plan||{}).nades,E=N&&((N.maps||
    ${N.unused_per_death!=null?`<p class="note">${tl("In your last matches, {n} grenade still in hand per death ({list}). Paste the position in the console of a practice server (sv_cheats 1).",{n:N.unused_per_death,list:(N.unused_last||[]).map(u=>`${MAPN(u.map)}: ${u.unused}`).join(", ")})}</p>`:""}`}
 
 // ---------- live bar, polling ----------
-function micBtn(){const g=gsiLast||{};if(!D.local)return "";
-  // what you hear (your teammates' voices, the game): only once every teammate said yes, for this match only (04/10)
+// 24/12, the user ("allégé les interfaces"): the bar keeps the match, what records now and "Follow the game"; the other
+// buttons are in one options menu
+function recNow(){const g=gsiLast||{};if(!D.local)return "";
+  // what you hear (your teammates' voices, the game): only once every teammate said yes, for this match only (04/10);
+  // its chip stays one click away from stopping
   const team=!g.map||g.practice?"":g.team_rec==="on"?`<button type="button" class="close teamchip on" data-team="off" title="${tl("What you hear (your teammates' voices and the game) is recorded for this match: your team agreed. Click to stop.")}">● ${tl("Team")}</button>`
-    :g.team_rec==="pending"?`<button type="button" class="close teamchip" data-team="off" title="${tl("Your team agreed: what you hear is recorded with your microphone from the start of the match. Click to cancel.")}">● ${tl("Team · at the start")}</button>`
-    :`<button type="button" class="close teamchip" data-team="on" title="${tl("My team agreed: record what I hear. Only once every teammate has said yes: their voices are recorded too (in France, art. 226-1), for this match only, to see afterwards what you did after their calls. Numpad / in game does the same (exec wily_bind once).")}">${tl("Team")} ○</button>`;
-  if(g.mic)return `${g.mic_silent?`<span class="pill weak" title="${tl("No sound for a minute")}">● ${tl("Mic silent: {link}",{link:`<a href="#settings" style="color:inherit">${tl("check the microphone")}</a>`})}</span>`:`<span class="pill weak" title="${tl("Your microphone is recorded to analyze your calls")}">● ${tl("Mic")}</span>`}${g.mic_auto?"":`<button type="button" class="close" data-mic="stop">${tl("Stop recording")}</button>`}${team}`;
-  return (g.mic_auto?"":`<button type="button" class="close" data-mic="start" title="${tl("Records your microphone to analyze your calls after the match")}">${tl("Record my calls")}</button>`)+team}
+    :g.team_rec==="pending"?`<button type="button" class="close teamchip" data-team="off" title="${tl("Your team agreed: what you hear is recorded with your microphone from the start of the match. Click to cancel.")}">● ${tl("Team · at the start")}</button>`:"";
+  return (!g.mic?"":g.mic_silent?`<span class="pill weak" title="${tl("No sound for a minute")}">● ${tl("Mic silent: {link}",{link:`<a href="#settings" style="color:inherit">${tl("check the microphone")}</a>`})}</span>`:`<span class="pill weak" title="${tl("Your microphone is recorded to analyze your calls")}">● ${tl("Mic")}</span>`)+team}
+function recBtns(){const g=gsiLast||{};if(!D.local)return "";
+  const mic=g.mic_auto?"":g.mic?`<button type="button" class="close" data-mic="stop">${tl("Stop recording")}</button>`
+    :`<button type="button" class="close" data-mic="start" title="${tl("Records your microphone to analyze your calls after the match")}">${tl("Record my calls")}</button>`;
+  const team=!g.map||g.practice?"":g.team_rec==="on"||g.team_rec==="pending"?`<button type="button" class="close" data-team="off">${g.team_rec==="on"?tl("Stop recording the team"):tl("Cancel the team recording")}</button>`
+    :`<button type="button" class="close" data-team="on" title="${tl("My team agreed: record what I hear. Only once every teammate has said yes: their voices are recorded too (in France, art. 226-1), for this match only, to see afterwards what you did after their calls. Numpad / in game does the same (exec wily_bind once).")}">${tl("Record the team")}</button><small>${tl("Only once every teammate has said yes.")}</small>`;
+  return mic+team}
+// the options menu; its state lives here: the page is drawn again at each message of the game
+let LOPT=false;
+function liveOpts(o){const focus=document.body.classList.contains("focus"),side=store("igside")!==false,rec=recBtns();
+  const b=(id,t,x="")=>`<button type="button" class="close" id="${id}"${x}>${t}</button>`;
+  return `<span class="lopt"><button type="button" class="close lopt-b" id="lopt" aria-expanded="${LOPT}" aria-controls="loptp" aria-label="${tl("Options")}" title="${tl("Options")}"><span aria-hidden="true">⋯</span></button>
+   <div class="lopt-p" id="loptp" role="group" aria-label="${tl("Options")}"${LOPT?"":" hidden"}><h4>${tl("Display")}</h4>${o.layers?layerBtns():""}${o.full?b("sidebtn",side?tl("Hide panel"):tl("Show panel"),` aria-pressed="${side}"`):""}${o.follow?b("igfull",o.full?tl("Normal view"):tl("Full map")):""}${D.local?b("fsbtn",document.fullscreenElement?tl("Exit full screen"):tl("Full screen")):""}${b("focus",focus?tl("Exit second-screen mode"):tl("Second-screen mode"))}
+    ${rec?`<h4>${tl("Recording")}</h4>${rec}`:""}</div></span>`}
+function loptSet(on,back){LOPT=on;const b=$("#lopt"),p=$("#loptp");if(b)b.setAttribute("aria-expanded",String(on));if(p)p.hidden=!on;if(back&&b)b.focus({preventScroll:true})}
+document.addEventListener("click",e=>{if(LOPT&&!(e.target.closest&&e.target.closest(".lopt")))loptSet(false)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&LOPT)loptSet(false,true)});
+// drawn again: the focus stays on the control it was on (never taken from elsewhere), the menu keeps its scroll
+function uiKeep(v){const a=document.activeElement,pn=$("#loptp",v),top=pn?pn.scrollTop:0,inP=!!(pn&&a&&pn.contains(a));let q=null;
+  if(a&&v.contains(a)){const d=[...a.attributes].find(x=>x.name.startsWith("data-"));
+    q=a.id?["#"+CSS.escape(a.id)]:d?[`[${d.name}="${CSS.escape(d.value)}"]`,...(inP?[`[${d.name}]`]:[])]:a.closest("details.rlayers")?["details.rlayers>summary"]:null}
+  return ()=>{const p2=$("#loptp",v);if(p2)p2.scrollTop=top;if(!q)return;const r=inP&&p2?p2:v;
+    const e=q.map(s=>$(s,r)).find(x=>x&&x.getClientRects().length)||(inP?$("#lopt",v):null);if(e)e.focus({preventScroll:true})}}
 // the focus of the week, small in the live bar: what you work on, never more than one line (05/10)
 function liveFocus(){const F=S.player===D.own?focusOf(P()):null;return F?`<span class="lfocus" title="${tl("Your focus of the week")}">${tl("Focus · {what}",{what:esc(F.short)})}</span>`:""}
-function liveBar(){if(!D.local)return "";const g=gsiLast,focus=document.body.classList.contains("focus");
-  const fb=`<button type="button" class="close" id="focus">${focus?tl("Exit second-screen mode"):tl("Second-screen mode")}</button>`;
+function liveBar(o){if(!D.local)return "";const g=gsiLast;
   if(gsiFresh())return `<div class="live on" role="status"><span class="dot" aria-hidden="true"></span><b>${MAPN(g.map)}</b><span>${g.side?`${g.side} · ${roleOf(g.map,g.side)==="attack"?tl("attack"):tl("defense")}`:tl("spectating")}</span>
     <span>${tl("Round {n}",{n:g.round??"—"})}${g.score_ct!=null?` · CT ${g.score_ct} - ${g.score_t} T`:""}</span>${g.money!=null?`<span>${money(g.money)}</span>`:""}${liveFocus()}
-    ${g.round_phase==="over"?`<span class="tip">${tl("5 s: why did this round go that way? Then one long exhale.")}</span>`:""}<span class="sp">${igManual?`<button type="button" class="close" id="follow">${tl("Follow the game")}</button>`:""}${micBtn()}${fb}</span></div>`;
+    ${g.round_phase==="over"?`<span class="tip">${tl("5 s: why did this round go that way? Then one long exhale.")}</span>`:""}<span class="sp">${igManual?`<button type="button" class="close" id="follow">${tl("Follow the game")}</button>`:""}${recNow()}${liveOpts(o)}</span></div>`;
   const st=gsiStatus;
   return `<div class="live"><span class="dot" aria-hidden="true"></span>${st&&st.installed?`<span>${tl("I'm ready. Start your match: I'll follow it from here.")}</span>`
-    :`<span>${tl("Pick your map and side, or {link} and I'll follow your match on my own.",{link:`<a href="#settings" style="color:var(--ct)">${tl("turn on game detection")}</a>`})}</span>`}<span class="sp">${micBtn()}${fb}</span></div>`}
+    :`<span>${tl("Pick your map and side, or {link} and I'll follow your match on my own.",{link:`<a href="#settings" style="color:var(--ct)">${tl("turn on game detection")}</a>`})}</span>`}<span class="sp">${recNow()}${liveOpts(o)}</span></div>`}
 // the training server's step-by-step drill, its four toggles live (23/10, the user: "afficher les 4 indicateurs du pas à
 // pas aussi dans la page Live"): the plugin's coach/steps_live.json through /api/train/steps, three times a second while
 // you are on it
@@ -374,7 +455,7 @@ async function stepsPoll(){if(!D.local||S.view!=="ingame"||!(gsiLast&&gsiLast.pr
   setTimeout(stepsPoll,330)}
 function stepsKick(){if(stepsRun)return;stepsRun=true;stepsPoll()}
 async function gsiPoll(){clearTimeout(gsiTimer);if(!D.local||S.view!=="ingame")return;
-  try{const g=await (await fetch("/api/gsi/state"+bgq("?"))).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{})].join("|"):"";
+  try{const g=await (await fetch("/api/gsi/state"+bgq("?"))).json();const sig=x=>x?[x.map,x.side,x.round,x.round_phase,x.money,x.bomb,x.age!=null&&x.age<75,JSON.stringify(x.hist||{}),JSON.stringify(x.nades||{}),x.health===0,x.elapsed==null?"":Math.floor(x.elapsed/5),x.pos?x.pos.map(c=>Math.round(c/100)).join(","):"",x.call?x.call.t:"",x.tdir?[x.tdir.round,x.tdir.dir,x.tdir.via,x.tdir.tempo].join(","):"",x.ping?x.ping.t:"",x.wily?x.wily.t:"",JSON.stringify(x.wily_match||{}),x.round_phase==="freezetime"?[x.primary,x.pistol,x.armor,x.helmet].join(","):""].join("|"):"";
     const before=sig(gsiLast)+(gsiLast&&gsiLast.mic);gsiLast=g&&Object.keys(g).length?g:null;
     if(gsiLast&&gsiLast.practice)stepsKick();
     if(gsiLast&&S.player&&D.players[S.player]&&typeof liveLog==="function")liveLog(D.players[S.player],gsiLast);   // checked after the match
@@ -459,7 +540,8 @@ function tPlanLive(p,g){const TS=(p.advice.plan||{}).tside,M=TS&&TS.maps&&TS.map
 // the other side's money, read from the rounds of the half: right after a lost pistol they're on eco; after that, the
 // base's table of buys by losses in a row (TS.econ) gives eco / force / full
 function enemyBuy(p,g){const TS=(p.advice.plan||{}).tside,R=((g.hist||{}).rounds)||{},E=(TS||{}).econ||{};
-  if(g.round==null||!g.side)return null;const hs=halfStart(g.round);if(g.round===hs)return {pistol:1};
+  if(g.round==null||!g.side)return null;const hs=halfStart(g.round);if(pistolRound(g))return {pistol:1};
+  if(g.round>24)return {eco:0,force:0,full:1};   // overtime: 96 to 99.8% of the base's teams full buy, each round
   let streak=0,last=null;
   for(let n=g.round-1;n>=hs;n--){const w=(R[n]||{}).win;if(!w)break;if(last===null)last=w;if(w===g.side)streak++;else break}
   if(last===null)return null;
@@ -507,7 +589,7 @@ function nowPanel(p,g,following,opt){const noBuy=opt&&opt.noBuy;
      ${M?`<span class="mini">${tl("Ts on {map}: pistol round A {pa}% / B {pb}%, full buys A {fa}% / B {fb}%.",{map:MAPN(S.map),pa:(M.ctx.pistol||M.all).A,pb:(M.ctx.pistol||M.all).B,fa:(M.ctx.full||M.all).A,fb:(M.ctx.full||M.all).B})}</span>`:""}</div>`}
   const ph=g.round_phase,ct=g.side==="CT",ev=evFor(g),out=[];
   if(g.practice)return `<div id="steps-live">${stepsCard()}</div><div class="now-empty"><b>${tl("Practice server")}</b><span class="mini">${tl("More money or a longer round than a real match allows: the live advice (buys, T read) and the automatic recording are off here. The radar, your positions and grenades still work: pick them below.")}</span></div>`;
-  if(ph==="freezetime"){if(!noBuy)out.push(buyCard(p,g));if(ct&&(g.round===1||g.round===13))out.push(pistolCT(p,g));out.push(situationCard(p,g));if(ct)out.push(tsideLive(p,g));else out.push(vDir(p,g)||tPlanLive(p,g))}
+  if(ph==="freezetime"){if(!noBuy)out.push(buyCard(p,g));if(ct&&pistolRound(g))out.push(pistolCT(p,g));out.push(situationCard(p,g));if(ct)out.push(tsideLive(p,g));else out.push(vDir(p,g)||tPlanLive(p,g))}
   else if(ph==="live"){
     if(g.bomb==="planted"){const site=ev.site||((typeof autoSite==="function"&&autoSite(p,g))||{}).site||null;
       if(site)out.push(retakeCard(p,g,site));
@@ -549,40 +631,46 @@ function renderIngame(){
   let tab=store("igtab")||"plan";if(!TABS.some(t=>t[0]===tab))tab="plan";
   const cols=planColumns(p,m,R0);
   const body={plan:()=>cols.html,buys:()=>S.map?buyRows(p,S.map,S.side,following?roundType(gsiLast):null):"",nades:()=>S.map?nadeTable(p,S.map,S.side)+clipsBlock(S.map,S.side)+bookBlock(p,S.map,S.side):"",t:()=>S.map?tsideTable(p,S.map):""}[tab]();
-  const radarHTML=liveR?radarShell(layerBtns()+levelBtns({levels:LVs},S.level)):m?radarShell(levelBtns(m,S.level)):R0?radarShell((R0.levels||[]).length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${R0.levels.map(l=>`<button type="button" data-blevel="${l.key}">${esc(l.name)}</button>`).join("")}</div>`:""):`<div class="empty">${tl("No radar for this map yet.")}</div>`;
+  const radarHTML=liveR?radarShell(levelBtns({levels:LVs},S.level)):m?radarShell(levelBtns(m,S.level)):R0?radarShell((R0.levels||[]).length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${R0.levels.map(l=>`<button type="button" data-blevel="${l.key}">${esc(tl(l.name))}</button>`).join("")}</div>`:""):`<div class="empty">${tl("No radar for this map yet.")}</div>`;
   const full=!!(following&&store("igfull")!==false),tkey=gsiLast?`${gsiLast.map}|${gsiLast.round}`:"";
   document.body.classList.toggle("igfull",full);
-  if(full){const ph=gsiLast.round_phase,buy=ph==="freezetime"&&igToastOff!==tkey?buyVisual(p,gsiLast):"";
-    const side=store("igside")!==false,toast=buy?`<div class="ig-toast" role="status" aria-live="polite"><button type="button" class="close tx" id="toastx" aria-label="${tl("Hide the buy advice")}">✕</button>${buy}</div>`:"";
-    v.innerHTML=`<div class="ig-full${side?"":" noside"}">
+  const opt={full,follow:following,layers:liveR},keep=uiKeep(v),side=store("igside")!==false;
+  // the buy time (24/12, "je n'ai pas eu le temps de lire" on the second screen): what to buy alone, in big; ✕ or the
+  // start of the round brings the usual column back. What Wily just understood or asks stays under it: it waits for an answer
+  if(following)buyTrack(gsiLast);
+  const bt=following&&gsiLast.round_phase==="freezetime"&&gsiLast.map_phase!=="warmup",buyV=bt&&igToastOff!==tkey?buyVisual(p,gsiLast):"";
+  if(bt&&!buyV&&gsiLast.money!=null&&gsiLast.side&&!gsiLast.practice)buyPick(p,gsiLast);   // closed with ✕: the plan still follows the money
+  const under=buyV?[vWily(gsiLast),vWilyFocus(p,gsiLast),vReset(p,gsiLast,true)].filter(Boolean):[];   // your order and its answer, the reset: they are for now
+  const buy=buyV?`<div class="ig-toast${under.length?" tight":""}" role="status" aria-live="polite"><button type="button" class="close tx" id="toastx" aria-label="${tl("Hide the buy advice")}">✕</button>${buyV}</div>${under.length?`<div class="vz">${under.join("")}</div>`:""}`:"";
+  if(full)v.innerHTML=`<div class="ig-full${side?"":" noside"}${buy?" buying":""}">
+     <div class="ig-hud">${liveBar(opt)}</div>
      <div class="ig-map">${radarHTML}</div>
-     <div class="ig-hud">${liveBar()}<span class="hudbtns"><button type="button" class="close" id="sidebtn" aria-pressed="${side}">${side?"◀ "+tl("Hide panel"):"▶ "+tl("Show panel")}</button><button type="button" class="close" id="fsbtn">${document.fullscreenElement?tl("Exit full screen"):IC("maximize")+" "+tl("Full screen")}</button><button type="button" class="close" id="igfull">${tl("Normal view")}</button></span></div>
-     ${side?"":toast}
-     <div class="now ig-side" id="now">${side?toast:""}${nowVisual(p,gsiLast,following)}</div></div>`}
-  else if(D.local&&!(live&&gsiLast&&gsiLast.map))v.innerHTML=`${missNote(p)}${igWaiting()}`;   // no match: no map to browse (07/10, Prepare has the sheets), no status bar
-  else v.innerHTML=`${liveBar()}
+     ${side||!buy?"":`<div class="ig-buy">${buy}</div>`}
+     <div class="now ig-side" id="now">${side?buy||nowVisual(p,gsiLast,following):""}</div></div>`;
+  else if(D.local&&!(live&&gsiLast&&gsiLast.map)){LOPT=false;v.innerHTML=`${missNote(p)}${igWaiting()}`}   // no match: no map to browse (07/10, Prepare has the sheets), no status bar
+  else v.innerHTML=`${liveBar(opt)}
    ${following?"":missNote(p)}
    ${following&&focus?"":`<div class="ig-top">
     <div class="chips" role="group" aria-label="${tl("Map")}">${maps.map((x,i)=>`${chipSep(maps,i,y=>y.map)}<button type="button" data-map="${x.map}" aria-pressed="${x.map===S.map}">${MAPN(x.map)}<small>${x.n||tl("base")}</small></button>`).join("")}${S.map&&!maps.some(x=>x.map===S.map)?`<button type="button" aria-pressed="true">${MAPN(S.map)}<small>0</small></button>`:""}</div>
     <div class="btns side big" role="group" aria-label="${tl("Side")}"><button type="button" data-side="T" aria-pressed="${S.side==="T"}">T · ${(S.map?roleOf(S.map,"T"):"attack")==="attack"?tl("attack"):tl("defense")}</button><button type="button" data-side="CT" aria-pressed="${S.side==="CT"}">CT · ${(S.map?roleOf(S.map,"CT"):"defense")==="attack"?tl("attack"):tl("defense")}</button></div>
-    ${D.local?"":`<button type="button" class="close" id="focus">${focus?tl("Exit second-screen mode"):tl("Second-screen mode")}</button>`}
+    ${D.local?"":liveOpts(opt)}
    </div>`}
-   ${following?`<div class="ig-fullbtn"><button type="button" class="close" id="igfull">${IC("maximize")} ${tl("Full map")}</button></div>`:""}
-   <div class="ig2"><div class="now" id="now">${nowPanel(p,gsiLast,following)}</div>
+   <div class="ig2"><div class="now" id="now">${buy||nowPanel(p,gsiLast,following)}</div>
     <div class="igcol ig-radar">${radarHTML}</div></div>
    ${tabs(v,tl("Map guide"),TABS,tab)}
    <div class="tabpanel" role="tabpanel">${body}</div>`;
-  copyBtn(v);
+  keep();copyBtn(v);
   {const nw=$("#now",v);if(nw&&typeof slotMeasure==="function")slotMeasure(nw)}   // the panel's slots keep their room (none while waiting for a match)
-  const fbt=$("#igfull",v);if(fbt)fbt.onclick=()=>{store("igfull",!full);renderIngame()};
-  const fsb=$("#fsbtn",v);if(fsb)fsb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}renderIngame()};
-  const sbt=$("#sidebtn",v);if(sbt)sbt.onclick=()=>{store("igside",store("igside")===false);renderIngame()};
-  const tx=$("#toastx",v);if(tx)tx.onclick=()=>{igToastOff=tkey;tx.parentElement.remove()};
+  const lo=$("#lopt",v);if(lo)lo.onclick=()=>loptSet(!LOPT);
+  const fbt=$("#igfull",v);if(fbt)fbt.onclick=()=>{LOPT=false;store("igfull",!full);renderIngame()};   // the layout changes: the menu closes
+  const fsb=$("#fsbtn",v);if(fsb)fsb.onclick=async()=>{LOPT=false;try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){}renderIngame()};
+  const sbt=$("#sidebtn",v);if(sbt)sbt.onclick=()=>{LOPT=false;store("igside",store("igside")===false);renderIngame()};
+  const tx=$("#toastx",v);if(tx)tx.onclick=()=>{igToastOff=tkey;renderIngame()};
   $$("[data-tab]",v).forEach(b=>b.onclick=()=>{store("igtab",b.dataset.tab.split(":")[1]);renderIngame()});
   $$("[data-map]",v).forEach(b=>b.onclick=()=>{S.map=b.dataset.map;S.level=null;igManual=true;store("map",S.map);renderIngame()});
   $$("[data-side]",v).forEach(b=>b.onclick=()=>{S.side=b.dataset.side;igManual=true;store("side",S.side);renderIngame()});
   $$("[data-level]",v).forEach(b=>b.onclick=()=>{S.level=b.dataset.level;renderIngame()});
-  const fb=$("#focus",v);if(fb)fb.onclick=()=>{document.body.classList.toggle("focus");store("focus",document.body.classList.contains("focus"));renderIngame()};
+  const fb=$("#focus",v);if(fb)fb.onclick=()=>{LOPT=false;document.body.classList.toggle("focus");store("focus",document.body.classList.contains("focus"));renderIngame()};
   const fl=$("#follow",v);if(fl)fl.onclick=()=>{igManual=false;renderIngame()};
   const post=async body=>{try{const g=await api("/api/gsi/site",body);if(g&&g.map)gsiLast=Object.assign(gsiLast||{},{hist:g.hist})}catch(e){}};
   const mark=async(n,site,extra)=>{await post(Object.assign({round:n,site},extra||{}));renderIngame()};
@@ -596,8 +684,8 @@ function renderIngame(){
   $$("[data-lone]",v).forEach(b=>b.onclick=async()=>{await post({round:+b.dataset.lone,lone:b.getAttribute("aria-pressed")==="true"?null:true});renderIngame()});
   $$("[data-evsite]",v).forEach(b=>b.onclick=()=>{const s=b.dataset.evsite,on=igEv.site===s;igEv.site=on?null:s;
     if(following&&gsiLast.side==="CT"&&gsiLast.round)mark(gsiLast.round,on?null:s,{site_t:on?null:el_()});else renderIngame()});   // also marks the round for the history
-  $$("[data-mic]",v).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api("/api/voice/"+b.dataset.mic,{sid:p.steamid});gsiLast=Object.assign(gsiLast||{},{mic:b.dataset.mic==="start"});renderIngame()}catch(e){b.textContent=e.message}});
-  $$("[data-team]",v).forEach(b=>b.onclick=async()=>{b.disabled=true;try{const t=(await api("/api/voice/team",{on:b.dataset.team==="on"})).team||{};gsiLast=Object.assign(gsiLast||{},{team_rec:t.on?"on":t.pending?"pending":null});renderIngame()}catch(e){b.textContent=e.message}});
+  $$("[data-mic]",v).forEach(b=>b.onclick=async()=>{if(b.ariaBusy)return;b.ariaBusy="true";try{await api("/api/voice/"+b.dataset.mic,{sid:p.steamid});gsiLast=Object.assign(gsiLast||{},{mic:b.dataset.mic==="start"});renderIngame()}catch(e){b.ariaBusy=null;b.textContent=e.message}});
+  $$("[data-team]",v).forEach(b=>b.onclick=async()=>{if(b.ariaBusy)return;b.ariaBusy="true";try{const t=(await api("/api/voice/team",{on:b.dataset.team==="on"})).team||{};gsiLast=Object.assign(gsiLast||{},{team_rec:t.on?"on":t.pending?"pending":null});renderIngame()}catch(e){b.ariaBusy=null;b.textContent=e.message}});
   if(!$(".radar-box",v))return;   // waiting for a match: no radar on screen
   // radar: your data, or the base's positions; plant spots when the bomb site is known
   const plantSpots=()=>{const TS=PL.tside,M=TS&&TS.maps&&TS.maps[S.map],site=following&&(igEv.site||null);if(!M||!site||!(M.evidence||{}).plants)return [];
@@ -605,7 +693,7 @@ function renderIngame(){
   if(liveR){const draw=()=>{const box=$(".radar-box",v);if(!box||S.view!=="ingame")return;
       const gR=following&&gsiLast&&gsiLast.map_phase==="warmup"&&typeof briefState==="function"?briefState(gsiLast):gsiLast;
       liveRadar(box,p,S.map,S.level,gR,{side:S.side,layers:liveLayers(),following,site:following?(igEv.site||((typeof autoSite==="function"&&autoSite(p,gsiLast))||{}).site||null):null})};
-    if(D.viewboxes[S.map])draw();else loadRadar(S.map).then(draw);
+    if(D.viewboxes[S.map]){draw();keep()}else loadRadar(S.map).then(draw);
     $$("[data-rlayer]",v).forEach(b=>b.onclick=()=>{const k=b.dataset.rlayer,L=liveLayers();store("rlayers6",L.includes(k)?L.filter(x=>x!==k):[...L,k]);renderIngame()});   // the key liveLayers reads
     const ra=$("[data-rlayer-auto]",v);if(ra)ra.onclick=()=>{store("rlayers6",RLAYERS.map(x=>x[0]));renderIngame()};
     const rd=$("details.rlayers",v);if(rd)rd.ontoggle=()=>{RL_OPEN=rd.open}}

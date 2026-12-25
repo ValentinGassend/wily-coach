@@ -9,7 +9,8 @@ const ALIAS={partie:"ingame",avant:"prepare",bilan:"review",matchs:"matches",car
 // your account on the right of the bar (05/10), its menu (07/10, the user: "juste un espace favoris quand je clique sur
 // mon profil, avec les autres profils que j'ai mis en favoris, à la place d'une répétition des onglets de la nav; mets
 // aussi les paramètres et le bouton update"): you and your favorite profiles, a player or a match to open, your
-// update, the settings. Nothing the bar's three moments already give.
+// update, the settings. Nothing the bar's three moments already give. 24/12, the user: "Les 4": the update and the
+// search are in the bar itself; the menu keeps the favorites, the import and the settings.
 let ACCT=null;   // your Steam avatar when the profile has none (/api/account: the public profile, kept a day)
 const avatarHtml=(av,nm,cls="av")=>av?`<img class="${cls}" src="${esc(av)}" alt="" width="22" height="22">`:`<span class="${cls} ini" aria-hidden="true">${esc(String(nm||"?").trim().charAt(0).toUpperCase())}</span>`;
 function acctUpdate(){const ac=$("#acct"),ab=$("#acctbtn"),am=$("#acctmenu");if(!ac)return;
@@ -18,7 +19,7 @@ function acctUpdate(){const ac=$("#acct"),ab=$("#acctbtn"),am=$("#acctmenu");if(
   const av=mi?((me&&((me.advice||{}).steam||{}).avatar)||mi.avatar||(ACCT&&ACCT.avatar)):null,nm=(me&&me.name)||(mi&&mi.name)||tl("Menu");
   if(mi&&!av&&ACCT===null){ACCT={};fetch("/api/account").then(r=>r.json()).then(j=>{ACCT=j||{};if(ACCT.avatar)acctUpdate()}).catch(()=>{})}
   ab.innerHTML=`${mi?avatarHtml(av,nm):`<span class="av ini" aria-hidden="true">${IC("menu")}</span>`}<span class="an">${esc(nm)}</span><span class="caret" aria-hidden="true">▾</span>`;
-  ab.title=mi?tl("{name}: your favorites, open a player, update, settings",{name:nm}):tl("Menu");ab.setAttribute("aria-label",ab.title);
+  ab.title=mi?tl("{name}: your favorites, import demos, settings",{name:nm}):tl("Menu");ab.setAttribute("aria-label",ab.title);
   const im=$("img.av",ab);if(im)im.onerror=()=>{const sp=document.createElement("span");sp.className="av ini";sp.setAttribute("aria-hidden","true");sp.textContent=String(nm).trim().charAt(0).toUpperCase();im.replaceWith(sp)};   // an avatar that doesn't load: your initial
   favRender();
   ab.onclick=e=>{e.stopPropagation();langClose();const open=am.hidden;am.hidden=!open;ab.setAttribute("aria-expanded",String(open));if(open){const f=$("a,input",am);if(f)f.focus()}};
@@ -31,7 +32,7 @@ function favSeed(){if(store("favs")!==null||!D.local||!D.own)return;store("favs"
     if(m.size){store("favs",[...m]);favRender()}}).catch(()=>{})}
 function favRender(){const box=$("#favlist");if(!box)return;favSeed();const I=IDX(),list=[...(D.own&&I[D.own]?[D.own]:[]),...favs().filter(s=>I[s]&&s!==D.own)];
   box.innerHTML=list.map(s=>{const e=I[s];return `<a href="#" data-fav="${s}" ${s===S.player?'aria-current="true"':""}>${avatarHtml(e.avatar,e.name)}<span>${esc(e.name)}${s===D.own?` <small>${tl("you")}</small>`:""}</span></a>`}).join("")
-    +(list.length<2?`<span class="none">${tl("Open a player below, then click ☆ in the bar to keep them here.")}</span>`:"");
+    +(list.length<2?`<span class="none">${tl("Open a player with the search at the top of the page, then click ☆ to keep them here.")}</span>`:"");
   $$("img.av",box).forEach(im=>im.onerror=()=>{const sp=document.createElement("span");sp.className="av ini";sp.setAttribute("aria-hidden","true");sp.textContent=(im.closest("a").textContent||"?").trim().charAt(0).toUpperCase();im.replaceWith(sp)});   // an avatar gone: the initial
   $$("[data-fav]",box).forEach(a=>a.onclick=e=>{e.preventDefault();acctClose();const s=a.dataset.fav;if(s===S.player)return;
     S.view=s===D.own?"review":(["profile","matches","maps","analysis","midround","progress","routine"].includes(S.view)?S.view:"profile");setPlayer(s)})}
@@ -62,8 +63,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){const am=$("#acctme
 function focusOf(p){const A=p&&p.advice;if(!A)return null;const F=(A.plan||{}).focus;if(F&&F.short)return F;
   const r=(A.rules||[])[0];return r?{id:r.id,title:r.title,short:r.short||r.title,do:(r.do||[]).slice(0,2),drills:(r.drills||[]).slice(0,2),others:(A.rules||[]).slice(1,6).map(x=>({id:x.id,short:x.short||x.title}))}:null}
 // your profile in tabs (07/10, the user: "plein de liens différents qui redirigent vers plein de choses"): one row, the
-// same on each of its pages, instead of cards that each led somewhere else
-const PTABS=[["profile",tl("Overview")],["maps",tl("Maps")],["analysis",tl("Reads")],["midround",tl("Mid-round")],["progress",tl("Weapons & buys")],["routine",tl("Habits")]];
+// same on each of its pages, instead of cards that each led somewhere else. Two since 24/12: the maps, the weapons, the
+// mid-round and the habits are folds of Details (PFOLDS)
+const PTABS=[["profile",tl("Overview")],["analysis",tl("Details")]];
 // the Live button as a camera's REC (07/10, the user: "met le bouton live beaucoup plus visible et met le en rouge avec
 // un point à côté quand il détecte une game live et qu'il est actif"): red with a blinking dot while Wily follows a match
 // (CS2 sends its state, a map is loaded, not the training server), a plain pill otherwise. A peek at the game state every
@@ -88,17 +90,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D.local)l
 function navUpdate(view){const g=GROUP[view]||view;
   $$("nav a, .gear, .livebtn").forEach(a=>{if(a.dataset.view===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     if(D.local&&typeof viewPath==="function"){a.setAttribute("href",viewPath(a.dataset.view));a.dataset.go=a.dataset.view}});   // real addresses (07/10)
-  const sn=$("#subnav"),items=SUB[g],inProf=PTABS.some(([k])=>k===view);sn.hidden=!items;
+  const sn=$("#subnav"),items=SUB[g],page=viewPage(view),inProf=PTABS.some(([k])=>k===page);sn.hidden=!items;
   const hr=k=>D.local&&typeof viewPath==="function"?`href="${viewPath(k)}" data-go="${k}"`:`href="#${k}"`;
   if(items)sn.innerHTML=`<div class="sn-row">${items.map(([k,t])=>`<a ${hr(k)} ${k===view||(k==="profile"&&inProf)?'aria-current="page"':""}>${t}</a>`).join("")}</div>`
-    +(inProf?`<div class="sn-row sn-2" aria-label="${tl("Your profile")}">${PTABS.map(([k,t])=>`<a ${hr(k)} ${k===view?'aria-current="page"':""}>${t}</a>`).join("")}</div>`:"");
+    +(inProf?`<div class="sn-row sn-2" aria-label="${tl("Your profile")}">${PTABS.map(([k,t])=>`<a ${hr(k)} ${k===page?'aria-current="page"':""}>${t}</a>`).join("")}</div>`:"");
   // another profile on screen: said by the views, with the way back to yours (yours: the account on the right says it)
   const w=$("#whochip"),p=S.player&&D.players[S.player],other=!!(p&&D.own&&S.player!==D.own);
   const fav=other&&D.local&&favs().includes(S.player);
   w.innerHTML=p&&PLAYER_VIEWS.includes(view)&&(other||!D.local||!D.own)?`${(other?tl("Viewing: {name}",{name:`<b>${esc(p.name)}</b>`}):tl("Profile: {name}",{name:`<b>${esc(p.name)}</b>`}))}${other&&D.local?` <button type="button" id="favme" class="fav" aria-pressed="${fav}" title="${fav?tl("In your favorites: click to remove"):tl("Add to your favorites (your menu, top right)")}">${fav?"★":"☆"}</button>`:""}${other&&IDX()[D.own]?` <button type="button" id="backme" title="${tl("Back to my profile")}">${tl("back to mine")}</button>`:""}`:"";
   const bm=$("#backme");if(bm)bm.onclick=()=>{S.view="review";setPlayer(D.own)};
   const fm=$("#favme");if(fm)fm.onclick=()=>favToggle(S.player);
-  acctUpdate();langUpdate();
+  acctUpdate();langUpdate();searchFold();
   document.body.classList.toggle("ingame",view==="ingame")}
 // ---------- the setup guide (08/10, the user: "une façon beaucoup plus simple d'installer l'app"): a player's first
 // launch in three steps instead of Settings to explore: the Steam account of this PC, CS2 connected (game detection and
@@ -162,4 +164,6 @@ function welcome(v){const own=D.own,sn=$("#subnav");if(sn)sn.hidden=true;   // n
   $("#w-form",v).onsubmit=e=>{e.preventDefault();const q=$("#w-q",v).value.trim();if(!q)return;$("#q").value=q;$("#search").requestSubmit()}}
 
 // the bar's height for what sticks under it (a profile page has a second row)
-try{new ResizeObserver(()=>{const b=$(".bar");if(b)document.documentElement.style.setProperty("--bar-h",b.offsetHeight+"px")}).observe($(".bar"))}catch(e){}
+try{new ResizeObserver(()=>{const b=$(".bar");if(b)document.documentElement.style.setProperty("--bar-h",b.offsetHeight+"px")}).observe($(".bar"));
+  // --job-h: the room of the message panel stuck under the bar, 0 without one
+  new ResizeObserver(()=>{const h=$("#job").offsetHeight;document.documentElement.style.setProperty("--job-h",(h?h+8:0)+"px")}).observe($("#job"))}catch(e){}

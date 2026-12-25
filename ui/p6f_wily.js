@@ -14,7 +14,7 @@ function wilyAck(w){return wilyAckIn(w,LANG)||wilyAckIn(w,"en")||w.ack||""}
 function vWily(g){const w=wilyOf(g);if(!w)return "";const age=Date.now()/1000-(w.t||0);if(age>25&&!w.ask)return "";
   return `<div class="vwily"><b>${IC("mic")} WILY</b><span>${esc(wilyAck(w))}</span>${w.ask?`<div class="vask"><em>${esc(ASK_Q(LANG)[w.ask.q]||w.ask.q)}</em>${w.ask.opts.map(o=>`<span class="vchip"><small>${{A:"1",MID:"2",B:"3"}[o]||""}</small> ${o==="MID"?tl("mid"):o}</span>`).join("")}</div>`:""}</div>`}
 // your buy and theirs said to Wily ("Wily force-buy", "Wily anti-éco"): the odds of the round follow them
-function wilyBuy(g){const w=wilyOf(g);return w&&w.buy?w.buy:null}
+function wilyBuy(g){const w=wilyOf(g);return w&&w.buy&&(w.buy!=="pistol"||pistolRound(g))?w.buy:null}
 function enemyBuyW(p,g){const w=wilyOf(g);if(w&&w.their==="eco")return {eco:1,force:0,full:0};return enemyBuy(p,g)}
 const WPN={m4a1_silencer:"M4A1-S",m4a1:"M4A4",ak47:"AK-47",awp:"AWP",deagle:"Deagle",mp9:"MP9",fiveseven:"Five-SeveN",usp_silencer:"USP-S",glock:"Glock",
   revolver:"R8",famas:"FAMAS",galilar:"Galil",aug:"AUG",sg556:"SG 553",ssg08:"Scout",mac10:"MAC-10",mp7:"MP7",ump45:"UMP-45",p90:"P90",mag7:"MAG-7",
@@ -61,5 +61,5 @@ function vWilyFocus(p,g){const w=wilyOf(g),f=w&&w.focus;if(!f)return null;const 
 function wilyRadar(p,g,level,Lnades,Ltop,legend){const w=wilyOf(g),f=w&&w.focus;if(!f)return;const TD=tdirsOf(g.map);if(!TD)return;
   const arcs=L=>L.forEach(u=>{if(!u.from_px||!u.to_px||(u.level&&level&&u.level!==level))return;nadeArc(Lnades,u.from_px[0],u.from_px[1],u.to_px[0],u.to_px[1],u.type);nadeIcon(Ltop,u.type,u.to_px[0],u.to_px[1],`${NSHORT[u.type]||u.type} ${u.from} → ${u.to}`)});
   if(f.k==="counter"&&g.side==="CT"){const D_=(TD.defense||{})[f.site];if(!D_)return;arcs((D_.util||[]).filter(u=>u.edge>0).slice(0,3));
-    (D_.spots||[]).slice(0,3).forEach(s=>{if(s.level&&level&&s.level!==level)return;mkMark(Ltop,{px:s.px},true)});legend.push(`<span>${SW.star}${tl("where the CTs kill the rushes on {site}; the arcs: their grenades that hold it",{site:esc(f.site)})}</span>`)}
-  if(f.k==="fakedef"&&g.side==="CT"){arcs(fakeDefList(TD,f));legend.push(`<span>${tl("grenades onto {site}'s ways in, from the closest to where you play",{site:esc(f.site)})}</span>`)}}
+    (D_.spots||[]).slice(0,3).forEach(s=>{if(s.level&&level&&s.level!==level)return;mkMark(Ltop,{px:s.px,tip:`${tl("where rushes die")}${s.zone?" · "+vShort(s.zone):""}`},true)});legend.push(leg(SW.star,tl("where rushes die"),tl("where the CTs kill the rushes on {site}; the arcs: their grenades that hold it",{site:esc(f.site)})))}
+  if(f.k==="fakedef"&&g.side==="CT"){arcs(fakeDefList(TD,f));legend.push(leg(SW.nade,tl("your grenades"),tl("grenades onto {site}'s ways in, from the closest to where you play",{site:esc(f.site)})))}}

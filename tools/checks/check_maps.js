@@ -2,7 +2,7 @@
 // the key moments of a match on both sides (pistol, round 2 eco, eco and force against a full buy, full buys, live,
 // after the plant, anti-eco, warm-up brief, last round of a half) and checks what must always hold.
 // Usage: node checks/check_maps.js [template.html] [steamid] [lang]      exit code 1 when a check fails
-// lang (13/10): the page in that language, with its catalog (i18n/<lang>.json); English by default
+// lang (13/10): the page in that language, with its catalog (resources/i18n/<lang>.json); English by default
 const fs = require("fs"), vm = require("vm"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const tpl = fs.readFileSync(process.argv[2] || path.join(ROOT, "templates", "app_template.html"), "utf8");
@@ -10,7 +10,7 @@ const tpl = fs.readFileSync(process.argv[2] || path.join(ROOT, "templates", "app
 const settings = (() => { try { return fs.readFileSync(path.join(ROOT, "out", "settings.json"), "utf8") } catch (e) { return "" } })();
 const sid = process.argv[3] || ((settings.match(/"own_steamid"\s*:\s*"?(\d+)/) || [])[1] || "");
 const lang = process.argv[4] || "en";
-const cat = lang === "en" ? {} : JSON.parse(fs.readFileSync(path.join(ROOT, "i18n", `${lang}.json`), "utf8"));
+const cat = lang === "en" ? {} : JSON.parse(fs.readFileSync(path.join(ROOT, "resources", "i18n", `${lang}.json`), "utf8"));
 const player = JSON.parse(fs.readFileSync(path.join(ROOT, "out", "site", "players", `${sid}.json`), "utf8"));
 const data = { index: [], players: {}, viewboxes: {}, radars: {}, lang, L: cat, LV: lang === "en" ? {} : { [lang]: cat } };
 const js = [...tpl.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n")

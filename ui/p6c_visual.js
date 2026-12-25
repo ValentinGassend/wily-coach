@@ -78,7 +78,7 @@ function vPathCurve(p,g){const W=typeof winsRank==="function"?winsRank(p,g):null
   const hz=(UW&&UW.hits)||{},act=hz.active,aft=hz.spent||hz.kept,into=act&&aft&&aft[1]-act[1]>=5?vRule(IC("triangle-alert"),tl("into their utility {site}",{site:site1}),act[1],aft[1]):"";
   return vHead(rows.length>1?tl("ON THE SITE AT · ROUNDS WON · PATHS 1-{n}",{n:rows.length}):tl("ON THE SITE AT · ROUNDS WON · PATH 1"))+svg+(ub.length?`<div class="vleg">${ub.map(u=>`<span><i style="background:${u.type==="molotov"?"var(--molotov)":"var(--smoke)"}"></i>${u.type==="molotov"?NSHORT.molotov:NSHORT.smoke} ${esc(vShort(u.land||"?"))} ${clock(u.t)}-${clock(u.end)}</span>`).join("")}</div>`:"")+into}
 // the other team's economy as weights over the kinds of round of the base: their pistol, eco or force ("low"), full
-function econW(p,g){if(g.round===halfStart(g.round))return {pistol:1};const eb=enemyBuy(p,g)||{},lo=(eb.eco||0)+(eb.force||0),fu=eb.full||0,s=lo+fu;
+function econW(p,g){if(pistolRound(g))return {pistol:1};const eb=enemyBuy(p,g)||{},lo=(eb.eco||0)+(eb.force||0),fu=eb.full||0,s=lo+fu;
   return s>0?{low:lo/s,full:fu/s}:{full:1}}
 // CT: when the Ts are on each site for their buy (A and B, share of rounds around each moment, game clock), their
 // smokes and mollies on that side before they come, the moment to throw the one you held (green:
@@ -190,7 +190,7 @@ function vMates(g){const M=g.mates||{},prev=(g.round||0)-1;if(prev<1||halfStart(
 // once its moment is past, the line fades
 // this match: the zones you called in the first 40 s of the rounds of this half, the ones seen in 2 rounds or more (the
 // other team's habit: "they retake the banana every round"), share of the rounds of the half
-function vEarlyMatch(g){const H=g.hist||{},Mk=H.marks||{},R=H.rounds||{},hs=halfStart(g.round||1),n=[];
+function vEarlyMatch(g){if(g.side!=="T"||isHostage(g.map))return "";const H=g.hist||{},Mk=H.marks||{},R=H.rounds||{},hs=halfStart(g.round||1),n=[];
   for(let r=hs;r<(g.round||0);r++)if((R[r]||{}).side===g.side||!(R[r]||{}).side)n.push(r);if(n.length<3)return "";
   const c={};n.forEach(r=>((Mk[r]||{}).early||[]).forEach(z=>c[z]=(c[z]||0)+1));
   const top=Object.entries(c).filter(([,k])=>k>=2).sort((a,b)=>b[1]-a[1]).slice(0,2);if(!top.length)return "";
@@ -208,15 +208,21 @@ function resetWhy(g){if(g.round_phase!=="freezetime"||!g.hist)return null;const 
   const C=typeof P==="function"&&P()?(((P().advice||{}).plan||{}).carry):null,last=C&&C.last;
   const carry=last&&last.kind==="bad"&&g.round>=2&&g.round<=5&&halfStart(g.round)===1&&Date.now()-Date.parse(last.end)<3*3600e3&&C.bad.adr_first<C.bad.adr_rest-5;
   return frus?{k:"frus",early}:bad(prev)&&bad(prev-1)?{k:"bad",early}:doubt?{k:"doubt",early}:carry?{k:"carry",early:true,C}:null}
-// the simple plan of the round: T, path 1 and when to be on the site; CT, your spot of the buy card
-function simplePlan(p,g){if(g.side==="T"){const W=typeof winsRank==="function"?winsRank(p,g):null,r=W&&W.rows[0];if(!r)return null;
+// the simple plan of the round: T, the way of the buy card (without the ways' data, path 1) and when to be on the site; CT, your
+// spot of the buy card
+function simplePlan(p,g){if(g.side==="T"){const D_=typeof dirRank==="function"?dirRank(p,g,tdirsOf(g.map)):null,d=D_&&D_.rows[0];
+    if(d){const t=d.timing||{},tm=D_.sel.tempo?null:(pistolRound(g)&&t.pistol)||t.other,win=tm&&tm.win-tm.mean>=3;
+      return {head:DL(d.label),lo:win?tm.lo:null,hi:win?tm.hi:null,at:!win&&!D_.sel.tempo?d.hit_med??null:null}}
+    const W=typeof winsRank==="function"?winsRank(p,g):null,r=W&&W.rows[0];if(!r)return null;
     const ps=pathShort(p,g,r),pts=(r.route||{}).pts,end=pts&&pts[pts.length-1],tm=r.timing,win=tm&&tm.win-tm.mean>=3;
-    return {head:ps.head,ps,via:ps.via,lo:win?tm.lo:null,hi:win?tm.hi:null,at:!win&&end&&end[3]!=null?end[3]:null}}
-  const KB=(((((p.advice.plan||{}).buys||{}).maps||{})[g.map]||{})[g.side]||{}),k=KB[advisedType(g)]||KB.full||{};
+    return {head:ps.head,via:ps.via,lo:win?tm.lo:null,hi:win?tm.hi:null,at:!win&&end&&end[3]!=null?end[3]:null}}
+  const KB=(((((p.advice.plan||{}).buys||{}).maps||{})[g.map]||{})[g.side]||{}),sk=sitKey(p,g),k=(sk&&sk.endsWith("anti_eco")&&KB["anti-eco"])||KB[advisedType(g)]||KB.full||{};
   return k.zone?{spot:k.zone.key}:null}
-function vReset(p,g){const w=resetWhy(g);if(!w)return "";
+function vReset(p,g,card){const w=resetWhy(g);if(!w)return "";   // card: the buy card above says where to go
   if(w.k==="doubt"){const sp=simplePlan(p,g);if(!sp)return "";
-    return `<div class="vreset plan"><b>${tl("PLAN")}</b><span>${sp.spot?`${IC("map-pin")} ${vShort(sp.spot)} · ${tl("molly for their arrival")}`:`${esc(sp.head)}${sp.via?" "+tl("via {way}",{way:esc(sp.via)}):""} · ${sp.lo!=null?tl("on site {a}-{b}",{a:clock(sp.lo),b:clock(sp.hi)}):sp.at!=null?tl("on site ~{t}",{t:clock(sp.at)}):""}`}</span></div>`}
+    const L=[card?"":sp.spot?`${IC("map-pin")} ${vShort(sp.spot)}`:esc(sp.head)+(sp.via?" "+tl("via {way}",{way:esc(sp.via)}):""),
+      sp.spot?tl("molly for their arrival"):sp.lo!=null?tl("on site {a}-{b}",{a:clock(sp.lo),b:clock(sp.hi)}):sp.at!=null?tl("on site ~{t}",{t:clock(sp.at)}):""].filter(Boolean);
+    return L.length?`<div class="vreset plan"><b>${tl("PLAN")}</b><span>${L.join(" · ")}</span></div>`:""}
   if(w.k==="carry")return `<div class="vreset"><b>${tl("CALM START")}</b><span>${IC("users")} ${tl("play the trade")} · ✕ ${tl("no dry peek before {t}",{t:clock(30)})}</span><small>${tl("after a bad game · ADR rounds 2-5 {a} vs {b} later",{a:w.C.bad.adr_first,b:w.C.bad.adr_rest})}</small></div>`;
   const MS=(p.advice.plan||{}).mood,A_=MS&&MS.after,O_=MS&&MS.other;   // what a tilt costs you: rounds won first, else damage
   const data=A_&&O_?(O_.won-A_.won>=3?`<small>${tl("after a tilt · won {a}% vs {b}%",{a:A_.won,b:O_.won})}</small>`:O_.adr-A_.adr>=5?`<small>${tl("after a tilt · ADR {a} vs {b}",{a:A_.adr,b:O_.adr})}</small>`:""):"";
@@ -348,7 +354,7 @@ function vPeekTimes(g,el){const H=g.hist||{},Mk=H.marks||{},R=H.rounds||{},hs=ha
   return `<div class="vchips">${out.slice(0,3).map(o=>`<span class="vchip warn">⏱ ${vShort(o.z)} ~${clock(o.t)} ×${o.n}</span>`).join("")}</div>`}
 // the round after this one, at the round's end: the buy the money calls for (the only look ahead of the panel, 05/10)
 function nextBuy(p,g){if(!g||g.round==null||!g.side||g.practice)return null;const n=g.round+1;
-  if(n===halfStart(n))return tl("pistol round");
+  if(pistolRound({round:n}))return tl("pistol round");
   const pl=econPlan(p,Object.assign({},g,{round:n,round_phase:"freezetime"}));
   return pl&&pl.best?({eco:tl("eco"),half:tl("half buy"),force:tl("force buy"),full:tl("full buy")}[pl.best.k]||esc(pl.best.k)):null}
 function vInfo(g){const a=deadAgo(g);return a!=null&&a>=2.5&&a<=9&&!calledSince(g,a)?`<div class="vbig warn"><b>${IC("megaphone")} ${tl("INFO")}</b><span>${tl("where · how many · how hurt")}</span></div>`:""}
@@ -356,20 +362,27 @@ const expOn=(p,t)=>(((((p||{}).advice||{}).plan||{}).experiments||{}).experiment
 // the panel's slots, top to bottom. One slot per kind of info: the ones that never show together share it (before the
 // plant your site, after it the retake; T plant timer / bomb down / CT rotation), the ones that can show together have
 // their own (a call understood and "l'info")
-const SLOTS=["call","info","alert","reset","key","focus","read","play","hold","book","peek","early","eco","evid","tchips"];
-// the height each slot reached in this phase (buy time, live, end), for this map and side: kept the whole half, so after
-// a round nothing moves any more
+const SLOTS=["call","info","alert","reset","key","focus","read","play","hold","book","peek","evid","tchips","early","eco"];
+// the height each slot reached in this phase of this round (buy time, live, bomb down, end): nothing moves when a block
+// comes or goes
 const SLOTH={key:"",h:{}};
 const SLOT_EMPTY={call:IC("mic")+" "+tl("call"),info:IC("megaphone")+" "+tl("info"),alert:IC("bomb")+" "+tl("bomb · rotation")};   // a reserved slot waiting: a faint frame
-function slotted(g,P){const k=`${g.map}|${g.side}|${g.round_phase}`;if(SLOTH.key!==k){SLOTH.key=k;SLOTH.h={}}
+function slotted(g,P){const k=`${g.map}|${g.side}|${g.round}|${g.round_phase}|${g.bomb==="planted"}`;if(SLOTH.key!==k){SLOTH.key=k;SLOTH.h={}}
   // live: the alerts keep their room from the start of the round (a call when the mic listens, l'info while alive)
-  const R=g.round_phase==="live"?{alert:68,info:68,call:g.mic?40:0}:{};
-  return SLOTS.map(s=>{const html=(P[s]||[]).filter(Boolean).join(""),mh=Math.max(SLOTH.h[s]||0,R[s]||0);
+  // (hostage maps have no alert); the first seconds' two lines are the last ones and leave nothing behind
+  const live=g.round_phase==="live",big=typeof innerHeight==="number"&&innerHeight<=800?58:68,R=live?{alert:isHostage(g.map)?0:big,info:big,call:g.mic?40:0}:{};   // the height of a .vbig
+  const HT=SLOTS.map(s=>(P[s]||[]).filter(Boolean).join("")),last=SLOTS.reduce((a,s,i)=>HT[i]||R[s]?i:a,-1);   // under the last block there is nothing to hold in place
+  return SLOTS.map((s,i)=>{const html=HT[i],mh=i>last||(live&&(s==="early"||s==="eco"))?0:i===last&&html?R[s]||0:Math.max(SLOTH.h[s]||0,R[s]||0);
     if(!html&&!mh)return "";
-    return `<div class="vslot${html?"":" wait"}" data-slot="${s}" style="min-height:${mh}px">${html?`<div class="vslot-in">${html}</div>`:SLOT_EMPTY[s]?`<span>${SLOT_EMPTY[s]}</span>`:""}</div>`}).join("")}
+    return `<div class="vslot${html?"":SLOT_EMPTY[s]?" wait":" hole"}" data-slot="${s}" style="min-height:${mh}px">${html?`<div class="vslot-in">${html}</div>`:SLOT_EMPTY[s]?`<span>${SLOT_EMPTY[s]}</span>`:""}</div>`}).join("")}
 // after the page is drawn: each slot's height in this phase (its room for the next draws)
-function slotMeasure(root){(root?root.querySelectorAll(".vslot:not(.wait)"):[]).forEach(el=>{const s=el.dataset.slot,h=el.firstElementChild?el.firstElementChild.offsetHeight:0;
-  if(h>(SLOTH.h[s]||0))SLOTH.h[s]=h})}
+function slotMeasure(root){if(document.fonts&&document.fonts.status==="loading")return;   // the next draw measures
+  (root?root.querySelectorAll(".vslot:not(.wait,.hole)"):[]).forEach(el=>{const s=el.dataset.slot,h=el.firstElementChild?el.firstElementChild.offsetHeight:0;
+  if(h>(SLOTH.h[s]||0))SLOTH.h[s]=h});
+  const c=root&&root.closest(".ig-side");if(!c||c.scrollHeight<=c.clientHeight+2)return;   // too tall for the window: the rooms kept go first
+  root.querySelectorAll(".vslot:not(.wait)").forEach(el=>{const h=el.firstElementChild?el.firstElementChild.offsetHeight:0;SLOTH.h[el.dataset.slot]=h;if(h)el.style.minHeight=h+"px";else el.remove()})}
+// their eco: the spots to clear when the map draws some; without any (cs_office, cs_italy, de_vertigo...) the fact alone, once the round runs (the list of CT pushes says it already)
+const vEcoWarn=(p,g,live)=>{if(!antiEco(p,g))return "";const n=ecoSpots(p,g,g.map).length,un=live&&(g.side==="CT"||isHostage(g.map)||tdirsOf(g.map));return n||un?`<span class="vchip bad">! ${n?tl("eco kill spots on the map: clear them, no close duel"):tl("THEIR ECO")}</span>`:""};
 function nowVisual(p,g,following){
   if(!following)return nowPanel(p,g,following,{noBuy:true});
   if(g.practice)return `<div id="steps-live">${typeof stepsCard==="function"?stepsCard():""}</div><div class="vz"><div class="vsit"><span>${tl("PRACTICE")}</span></div></div>`;
@@ -379,7 +392,7 @@ function nowVisual(p,g,following){
   put("call",vWily(g));   // what Wily understood (06/10)
   const WF=vWilyFocus(p,g);   // the order's card (stuff, fake, post-plant, cover, counter, fake defense, retake): the round's main card
   if(ph==="freezetime"){put("reset",vReset(p,g));put("key",vKey(p,g));
-    if(typeof antiEco==="function"&&antiEco(p,g))put("eco",`<span class="vchip bad">! ${tl("eco kill spots on the map: clear them, no close duel")}</span>`);
+    put("eco",vEcoWarn(p,g));
     // CT, a site said (numpad 1 or 3, 07/10): its card has its arrival curve and its stuff, the timeline and the book go
     const CD=ct&&!WF?vCTDir(p,g,r):"",CDs=!!CD&&tdirSel(g).dir!=="MID",CTL=ct&&r&&!CDs?vCTline(p,g,r):"";
     if(ct)put("focus",WF||CD||vMySite(p,g,!!CTL));
@@ -388,7 +401,8 @@ function nowVisual(p,g,following){
     const HM=isHostage(g.map);if(HM)put("focus",ct?(vFocus(p,g)||vHostRoutes(p,g,false)):vHostRoutes(p,g,true));
     if(!ct&&!HM&&!tdirsLoading(g.map)){const DV=WF||vDir(p,g);put("focus",DV||vFocus(p,g)||vPathCurve(p,g)||vTimeline(p,g));if(!DV)put("book",vBook(p,g,null));put("early",vEarlyMatch(g));   // the way's card has its stuff: no second list
       if(!tdirsOf(g.map)){put("play",vPush(p,g));put("hold",vPushAns(p,g,false));put("tchips",vTchips(p,g))}}}   // the ways' grenades in the card; the CT pushes on the map only (06/10)
-  else if(ph==="live"){const el=g.elapsed||0,planted=g.bomb==="planted",dead=deadAgo(g)!=null;put("call",vCall(g));   // dead (05/10): what helps to call stays, your own path and spot go
+  else if(ph==="live"){const el=g.elapsed||0,planted=g.bomb==="planted",dead=deadAgo(g)!=null;put("call",vCall(g));
+    if(el<20&&!planted&&!dead)put("eco",vEcoWarn(p,g,true)),put("early",vEarlyMatch(g));   // the buy card was alone in the column (24/12): what it hid is still read as the round starts   // dead (05/10): what helps to call stays, your own path and spot go
     put("info",vInfo(g)||(dead&&!planted?`<div class="vsit dead"><span>${tl("YOU'RE OUT")}</span><b>${tl("call what your teammate can't see")}</b></div>`:""));
     if(planted){const left=g.phase_left!=null?g.phase_left:Math.max(0,40-(g.since_plant||0)),as=typeof autoSite==="function"?autoSite(p,g):null;
       put("alert",`<div class="vbig ${ct?"bad":"good"}"><b>${IC("bomb")} ${Math.ceil(left)}s</b><span>${ct?tl("retake together"):tl("hold the bomb")}${as?" · "+(as.said?tl("{site} site, you said it",{site:as.site}):tl("{site} site, {p}% sure",{site:as.site,p:as.p})):" · "+tl("numpad 7 A / 9 B")}</span></div>`);
@@ -405,7 +419,7 @@ function nowVisual(p,g,following){
         if(el<75&&!dead&&!CDs)put("hold",CTL||(el<60?vHold(p,g,r):""));
         (r.sev||[]).slice(0,2).forEach(ev=>put("evid",`<span class="vchip ${ev.fight?"bad":""}">● ${esc(ev.t)}</span>`))}}
     else{const TDm=tdirsOf(g.map)||tdirsLoading(g.map);put("read",vOpen(g));put("peek",vPeekTimes(g,el));if(!dead&&!tdirsLoading(g.map))put("focus",WF||vDir(p,g)||vFocus(p,g)||vPathCurve(p,g)||vTimeline(p,g));
-      put("play",(el<45&&!dead&&!TDm&&vPush(p,g))||vFights(TS&&TS.maps&&TS.maps[g.map],g,null));if(!dead&&!TDm)put("hold",el<50?vPushAns(p,g,true):"");
+      put("play",(el<45&&!dead&&!TDm&&vPush(p,g))||vFights(TS&&TS.maps&&TS.maps[g.map],g,null));if(!dead&&!TDm)put("hold",el<50?vPushAns(p,g,el>=20):"");
       const left=g.phase_left!=null?g.phase_left:Math.max(0,RLEN()-el);
       if(left<=45)put("alert",`<div class="vbig bad"><b>${tl("PLANT")} ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,"0")}</b><span>${left>20?tl("commit now"):tl("plant or save")}</span></div>`);
       else if(!dead&&!TDm)put("tchips",vTchips(p,g))}}
@@ -424,33 +438,60 @@ function nadeCtx(p,g,E){if(!E||!E.order||!E.order.length)return {E,chip:""};
     return {E:re(rush?["molotov","smoke"]:["smoke","molotov"]),chip}}   // against a full buy, the hold card says when
   const ae=typeof antiEco==="function"&&antiEco(p,g);
   return {E:ae||(ew.low||0)>=.6?re(["flash","molotov"]):E,chip:""}}
-function buyVisual(p,g){if(g.money==null||!g.side||g.practice)return "";const rt=advisedType(g),PL=p.advice.plan||{},N=PL.nades,NC=nadeCtx(p,g,N&&((N.maps||{})[g.map]||{})[g.side]),E=NC.E;
-  const KB=((((PL.buys||{}).maps||{})[g.map]||{})[g.side]||{}),sk=sitKey(p,g),kit=(sk&&sk.endsWith("anti_eco")&&KB["anti-eco"])||KB[rt]||{};
-  const full=g.side==="CT"?3900:3700,bonus=[1400,1900,2400,2900,3400][Math.min(g.losses||0,4)];
-  const haveRifle=g.primary&&FULL_W.has(g.primary),tags=[];
-  const plan=typeof econPlan==="function"?econPlan(p,g):null,bk=plan&&plan.best?plan.best.k:null;
-  const ae=typeof antiEco==="function"&&antiEco(p,g);
-  const wb=typeof wilyBuy==="function"?wilyBuy(g):null;
-  const BT={force:tl("FORCE"),eco:tl("ECO · SAVE"),full:tl("FULL BUY"),pistol:tl("PISTOL"),half:tl("HALF BUY")};
-  const RT=wb?(BT[wb]+" "+IC("mic")):ae&&bk!=="eco"?tl("ANTI-ECO"):(bk?BT[bk]:BT[rt])||tl("BUY");
+// the weapon the card says to buy, chosen with the money of the opening: {w: its name (null: any rifle), l: its label, pr: its
+// price, bare: its kit goes without kevlar}; null: none
+function buyGun(p,g,kind,KB,kit){const o=atOpen(g),v=o.armor>=WORN?0:650,ks=keySit(p,g),kw=ks?keyWeapons(p,g,ks):null;
+  const K=w=>({w:w.w,l:`${IC("key-round")} ${esc(W_SHORT[w.w]||w.w.toUpperCase())}${w.exp?" "+IC("flask-conical"):""}`,pr:W_PRICE[w.w]||0}),X=x=>x&&{w:x.w==="default pistol"?o.pistol:x.w,l:esc(KIT_L(x.gun)),pr:x.pr,bare:x.bare&&kind!=="half"};
   // a key round: the card's weapon (the same as the key-round card of the panel), never another one
-  const ks=typeof keySit==="function"?keySit(p,g):null,kw=ks?keyWeapons(p,g,ks):null,kp=kw&&kw.list.find(w=>!DEF_PISTOL.has(w.w)&&(W_PRICE[w.w]??99999)<=(ks==="force_full"?g.money:kw.budget));
-  if(ks==="pistol"){const top=kw&&kw.list[0];tags.push(top&&!DEF_PISTOL.has(top.w)?`<span class="vtag">${IC("key-round")} ${esc(W_SHORT[top.w]||top.w.toUpperCase())}</span>`:`<span class="vtag">${tl("kevlar")}</span>`)}
-  else if(ks&&kp&&!haveRifle)tags.push(`<span class="vtag">${IC("key-round")} ${esc(W_SHORT[kp.w]||kp.w.toUpperCase())}${kp.exp?" "+IC("flask-conical"):""}</span>`,...(ks==="force_full"?[`<span class="vtag">${tl("kevlar")}</span>`]:[]));
-  else if(bk==="eco")tags.push(`<span class="vtag">${tl("save: buy nothing")}</span>`);   // the plan says save: no weapon to tempt you
-  else if(g.side==="CT"&&rt==="full"&&!haveRifle&&expOn(p,"full_rifle_ct"))tags.push(`<span class="vtag">M4 ${IC("flask-conical")}</span><span class="vtag">${tl("kevlar + helmet")}</span>`);   // the experiment: no MAG-7 on a full buy
-  else if(kit.kit&&!haveRifle)tags.push(...String(expSwapTxt(p,kit.kit.key)).split(" + ").filter(x=>!/grenade/i.test(x)).map(x=>`<span class="vtag">${esc(KIT_L(x))}</span>`));
-  else if(rt==="full"&&!haveRifle)tags.push(`<span class="vtag">${tl("rifle")}</span><span class="vtag">${tl("kevlar + helmet")}</span>`);
-  if(haveRifle)tags.push(`<span class="vtag got">${esc(g.primary)} ✓</span>`);
-  let nd="",left=g.money;
-  if(E&&E.order&&E.order.length&&rt!=="pistol"&&rt!=="eco"){const maxN=rt==="full"?4:2,main=rt==="full"&&!haveRifle?(g.side==="T"?2700:2900)+(g.helmet?0:g.armor>0?350:1000):0;
-    const r=nadePlan(E,Math.max(0,g.money-main),g.nades||{},maxN);left=r.left;
-    nd=r.plan.length?`<div class="vnades">${r.plan.map(o=>`<span class="vnade now" style="--c:${NADE_C[o.type]||"#ccc"}"><i>${vLetter[o.type]}</i><small>$${o.price}</small></span>`).join("")}</div>`:""}
-  const next=(rt==="eco"?g.money:left)+bonus,okNext=next>=full;
-  const said=typeof tdirSel==="function"&&!!tdirSel(g).dir;   // a site said (numpad 1-3): its card replaces the usual spot
-  const T_=g.side==="T",spot=!T_&&!said&&kit.zone?`<span class="vchip">${IC("map-pin")} ${vShort(kit.zone.key)}</span>`:"",avoid=!T_&&!said&&kit.avoid?`<span class="vchip bad">✕ ${vShort(kit.avoid.key)}</span>`:"";
-  const awp=sk&&sk.endsWith("anti_eco")?`<span class="vchip bad">✕ AWP</span>`:"";
+  if(ks==="pistol"){const t=kw.list[0];return t&&!DEF_PISTOL.has(t.w)&&W_PRICE[t.w]<=o.money?K(t):null}
+  // with a kevlar beside it: in the base a force against a full buy wins 33 to 38% of its rounds with a rifle and a kevlar, 29 to
+  // 34% with an AWP without one (24/12)
+  const k=kw&&[v,kind==="half"?v:0].map(x=>kw.list.find(w=>!DEF_PISTOL.has(w.w)&&(W_PRICE[w.w]??99999)<=(ks==="force_full"?o.money:kw.budget)-(kind==="eco"?0:x))).find(Boolean);if(k)return K(k);
+  if(kind==="eco")return null;   // the plan says save: no weapon to tempt you
+  if(kind==="half"){const xs=[kit.kit,...(kit.kits||[])].filter(Boolean).map(x=>kitPay(p,{...o,money:o.money-v},{kit:x},"eco"));return X(xs.find(x=>x&&x.pr>0&&x.pr<=500))||null}
+  if(g.side==="CT"&&kind==="full"&&o.money>=2900&&expOn(p,"full_rifle_ct"))return {w:null,l:"M4 "+IC("flask-conical"),pr:2900};   // the experiment: no MAG-7 on a full buy
+  const x=kitPay(p,o,kit,kind),any=g.side==="T"?2700:2900;
+  return x?X(x):kind!=="full"?null:o.money>=any?{w:null,l:tl("rifle"),pr:any}:X(kitPay(p,o,KB.force,"force"))||null}   // a full buy your team called, with a force buy's money
+// the buy of the round, one decision for the big card, the card under it, the map and the weapon list (24/12: each named its own
+// gun): its kind, the base's kit for it, W the gun advised, have the one in your hands that does it, gun and arm what is left to
+// pay for them. When the money went elsewhere (a drop for a mate), the plan is made again with what is left
+function buyPick(p,g,again){const kind=buyKind(p,g),rt=kind==="half"?"eco":kind,KB=(((((p.advice.plan||{}).buys||{}).maps||{})[g.map]||{})[g.side]||{}),sk=sitKey(p,g),kit=(sk&&sk.endsWith("anti_eco")&&KB["anti-eco"])||KB[rt]||{};
+  const W=buyGun(p,g,kind,KB,kit),B0=buy0(g),pis=g.pistol&&!DEF_PISTOL.has(g.pistol)?g.pistol:null;
+  // your weapon is there: the one advised, the one you just bought (an MP9, a Scout with a full buy's money: 48 players out of 52
+  // kept it), or another that does this buy (a rifle for a full buy, any gun for a force, a pistol below)
+  const have=g.primary&&(rt!=="full"||FULL_W.has(g.primary)||(W&&W.w===g.primary)||(B0&&g.primary!==B0.first.primary))?g.primary:W&&W.w&&W.w===g.pistol?g.pistol:pis&&(!W||W.pr<=700||(kind!=="full"&&kind!=="force"))?pis:null;   // 700: the advice is a pistol, yours does
+  if(W&&!have&&W.pr>g.money&&B0&&!again){B0.s=buyState(g);return buyPick(p,g,true)}
+  const gun=W&&!have?W.pr:0,arm=kind==="eco"||(W&&W.bare)||(kind==="half"&&g.armor>=WORN)?0:armorTry(g).find(x=>x>0&&x<=(kind==="half"?Math.min(650,g.money-gun):g.money-gun))||0;
+  return {kind,rt,sk,kit,W,have,gun,arm,B0}}
+// the gun the card of the buy time speaks of (yours when it says to keep it); null: no card
+const cardGun=(p,g)=>{if(g.round_phase!=="freezetime"||g.money==null||g.practice)return null;const {W}=buyPick(p,g);return (W&&W.w)||g.pistol||null};
+// where to go, for both cards (24/12: the big one is alone in the column at the buy time, so it says it for both sides): what you
+// said (numpad 1-3, 7 / 9) first; T, the way in that wins most this round, the map's number 1; else your usual spot (own: the
+// kit's, its reasons go with it). avoid: the spot to leave
+function buyGo(p,g,kit){const sel=typeof tdirSel==="function"?tdirSel(g):{},said=!!sel.dir,T_=g.side==="T",HM=typeof isHostage==="function"&&isHostage(g.map),z=kit.zone?{to:vShort(kit.zone.key),own:true}:{to:""};
+  const go=()=>{if(HM){const n={A:1,MID:2,B:3}[sel.dir]||focusN(g),H=n?hostageRank(p,g):null,r=H&&H.rows.find(x=>x.rank===n);return r?{to:vShort(r.route.zones.slice(-2).join(" > "))}:z}
+    if(T_){const D_=dirRank(p,g,tdirsOf(g.map)),d=D_&&D_.rows[0];if(d)return {to:esc(DL(d.label))};
+      if(!said){const W=winsRank(p,g),n=focusN(g),r=W&&(W.rows.find(x=>x.rank===n)||W.rows[0]);if(r){const ps=pathShort(p,g,r);return {to:esc(ps.head+(ps.via?" "+tl("via {way}",{way:ps.via}):""))}}}}
+    return said?{to:sel.dir==="MID"?esc(midName(g.map)):tl("{site} site",{site:sel.dir})}:z};
+  return {...go(),tempo:sel.tempo,avoid:(HM||!T_)&&!said&&kit.avoid||null}}
+function buyVisual(p,g){if(g.money==null||!g.side||g.practice)return "";const {kind,rt,sk,kit,W,have,gun,arm,B0}=buyPick(p,g),N=(p.advice.plan||{}).nades,E=nadeCtx(p,g,N&&((N.maps||{})[g.map]||{})[g.side]).E;
+  const tags=[],tag=x=>`<span class="vtag">${x}</span>`,got=x=>`<span class="vtag got">${x} ✓</span>`;
+  const BT={force:tl("FORCE"),eco:tl("ECO · SAVE"),full:tl("FULL BUY"),pistol:tl("PISTOL"),half:tl("HALF BUY")},ae=typeof antiEco==="function"&&antiEco(p,g);
+  const RT=typeof wilyBuy==="function"&&wilyBuy(g)?BT[kind]+" "+IC("mic"):ae?tl("ANTI-ECO"):BT[kind]||tl("BUY");
+  // the weapon, then the armor (what you bought gets its ✓, then what the money left still pays), then the grenades with the rest
+  const F=B0?B0.first:g,v_=g.armor>(F.armor||0),h_=!!g.helmet&&!F.helmet;
+  if(have)tags.push(got(esc(have)));else if(W)tags.push(tag(W.l));
+  if(v_||h_)tags.push(got(ARM_L[v_?h_?1000:650:350]));
+  if(kind==="eco"&&!W)tags.push(tag(tl("save: buy nothing")));
+  else if(W&&W.bare&&!(g.armor>=WORN))tags.push(tag(tl("no kevlar")));
+  else if(arm)tags.push(tag(ARM_L[arm]));
+  let nd="";
+  if(E&&E.order&&E.order.length&&rt!=="pistol"&&rt!=="eco"){const by=[];
+    nadePlan(E,Math.max(0,g.money-gun-arm),g.nades||{},rt==="full"?4:2).plan.forEach(o=>{const s=by.find(x=>x.type===o.type);if(s){s.n++;s.price+=o.price}else by.push({type:o.type,n:1,price:o.price})});   // one line per grenade, its full name and its price
+    nd=by.length?`<ul class="vbn">${by.map(o=>`<li style="--c:${NADE_C[o.type]||"#ccc"}"><i aria-hidden="true">${vLetter[o.type]}</i><b>${esc(nadeName(o.type,g.side))}${o.n>1?` ×${o.n}`:""}</b><small>$${o.price}</small></li>`).join("")}</ul>`:""}
+  const go=buyGo(p,g,kit),spot=go.to?`<span class="vchip">${IC("map-pin")} ${go.to}${go.tempo?" · "+TEMPO_EN[go.tempo]:""}</span>`:"",avoid=go.avoid?`<span class="vchip bad">✕ ${vShort(go.avoid.key)}</span>`:"";
+  const awp=sk&&sk.endsWith("anti_eco")&&g.primary!=="AWP"&&!(W&&W.w==="AWP")?`<span class="vchip bad">✕ AWP</span>`:"";
   const tc=typeof theirCash==="function"?theirCash(g):null,eb=(typeof enemyBuyW==="function"?enemyBuyW(p,g):enemyBuy(p,g))||{},ebk=["full","force","eco"].filter(k=>(eb[k]||0)>=.5)[0]||(tc&&tc.buy);
-  const them=tc?`<div class="vthem"><span>${tl("THEM")}</span><b>~${money(tc.cash)}</b>${ebk&&ebk!=="pistol"?`<em class="${ebk==="full"?"bad":ebk==="eco"?"good":"warn"}">${{full:tl("FULL BUY"),force:tl("FORCE"),eco:tl("ECO")}[ebk]}</em>`:""}</div>`:"";
+  const them=tc?`<div class="vthem"><span>${tl("THEM")}</span>${ebk==="full"&&tc.buy==="eco"?"":`<b>~${money(tc.cash)}</b>`}${ebk&&ebk!=="pistol"?`<em class="${ebk==="full"?"bad":ebk==="eco"?"good":"warn"}">${{full:tl("FULL BUY"),force:tl("FORCE"),eco:tl("ECO")}[ebk]}</em>`:""}</div>`:"";
   return `<div class="vbuy"><div class="vbuy-h"><b>${RT}</b><span>${money(g.money)}</span></div>
     ${them}${tags.length?`<div class="vtags">${tags.join("")}</div>`:""}${nd}${spot||avoid||awp?`<div class="vchips">${spot}${avoid}${awp}</div>`:""}</div>`}

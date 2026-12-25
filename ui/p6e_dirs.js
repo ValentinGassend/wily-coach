@@ -28,7 +28,7 @@ const keyAsk=(q,keys)=>`<div class="vkeyask"><span>${q}</span>${keys.map(([k,l])
 const lgt=p=>Math.log(p/(1-p)),sgm=x=>1/(1+Math.exp(-x)),clp=p=>Math.min(.97,Math.max(.03,p));
 const shrinkTo=(nw,p0,k)=>nw&&nw[0]?(nw[1]+k*p0)/(nw[0]+k):p0;   // few rounds: closer to the way's own mean
 // your buy this round in the base's words (the T table: pistol, eco, force, full)
-function myBuyKey(g){const wb=typeof wilyBuy==="function"?wilyBuy(g):null;if(wb)return wb;if(g.round===halfStart(g.round))return "pistol";const rt=advisedType(g);return rt==="anti-eco"?"full":rt||"full"}
+function myBuyKey(g){const wb=typeof wilyBuy==="function"?wilyBuy(g):null;if(wb)return wb;if(pistolRound(g))return "pistol";const rt=advisedType(g);return rt==="anti-eco"?"full":rt||"full"}
 // a way's chance this round: its rounds won, moved by the two buys (theirs: the likely ones, weighted) and by the tempo
 function dirOdds(p,g,d,tempo){const p0=clp(d.win/100),tb=myBuyKey(g);let pE=p0;
   if(tb==="pistol")pE=shrinkTo((d.econ||{})["pistol|pistol"],p0,15);
@@ -52,7 +52,7 @@ function dirRank(p,g,TD){if(!TD)return null;const sel=tdirSel(g),lb=(w,n)=>{cons
 // rounds won by the moment the Ts get on the site (at equal numbers, like the plays' curves), moved like its odds this
 // round; x is the game clock, the tempo picked is shaded, the dashed line is now; under it, the same read at 1:25,
 // 1:10, 0:45 and 0:10 (and now), the best one in green
-function vDirCurve(p,g,r,P){const T_=r.timing||{},TM=(g.round===halfStart(g.round)&&T_.pistol)||T_.other||T_.pistol;
+function vDirCurve(p,g,r,P){const T_=r.timing||{},TM=(pistolRound(g)&&T_.pistol)||T_.other||T_.pistol;
   if(!TM||!TM.curve||TM.curve.length<3)return "";const L=RLEN(),W=300,H=46,x=t=>6+(W-12)*Math.min(1,Math.max(0,t/L)),sh=r.shift||0;
   const pts=TM.curve.map(([t,w])=>[t,Math.round(100*sgm(lgt(clp(w/100))+sh))]),lo=Math.min(...pts.map(q=>q[1]))-3,hi=Math.max(...pts.map(q=>q[1]))+3,y=w=>H-4-(H-8)*(w-lo)/Math.max(1,hi-lo);
   const sel=tdirSel(g),band=sel.tempo==="rush"?[0,30]:sel.tempo==="slow"?[60,L]:sel.tempo==="control"?[35,L]:null;
@@ -178,7 +178,7 @@ function vDir(p,g,opt){if(g.side!=="T"||isHostage(g.map))return "";const more=op
   const mx=Math.max(...R.rows.map(r=>r.wr),1);
   const late=live&&el>(sel.tempo==="slow"||sel.tempo==="control"?95:Math.max(50,(top.hit_med||35)+15));   // the stuff stays until the way's usual hit (a slow round: until 0:20)
   const way=(top.routes||[]).flatMap(r=>r.pts||[]),dn=comboDir(top,sel);   // the way you take (a split: both): the place you throw from is on it first
-  const SP=dead||(!more&&late)?null:stuffPlan(p,g,"T",dn,sel.tempo,way,more||2),stuff=SP?vStuff(SP,`${tl("UTILITY")} · ${dirName(dn,g.map)}${sel.tempo?` · ${TEMPO_EN[sel.tempo]}`:""}`):"";
+  const SP=dead||(!more&&late)?null:stuffPlan(p,g,"T",dn,sel.tempo,way,more||2),stuff=SP?vStuff(SP,`${tl("UTILITY")}${dn===sel.dir?"":` · ${dirName(dn,g.map)}`}`):"";
   return `<div class="vdir"><div class="vdir-h">${head}</div>${dead?"":vDirBest(p,g,TD)}${ask}<div class="vrows">${R.rows.map((r,i)=>`<div class="vrow" style="--c:${r.col}${i?`;opacity:${[1,.82,.68][i]}`:""}"><span>${i===0?"★ ":""}${esc(DL(r.label))}</span><i><u style="width:${Math.max(4,Math.round(100*r.wr/mx))}%"></u></i><b>${r.wr}%</b></div>`).join("")}</div>
     ${dead?"":vDirCurve(p,g,top,SP)}${stuff}</div>`}
 // CT (07/10, the user: "en CT, quand je fais 1, 2 ou 3, tu me donnes le pourcentage de chance que les terroristes
@@ -219,7 +219,7 @@ function vCTDir(p,g,r){if(g.side!=="CT"||isHostage(g.map))return "";const sel=td
   const ask=dead||el>15||sel.tempo||!sel.dir?"":keyAsk(tl("THEIR TEMPO?"),[["4",tl("anti-rush")],["5",tl("slow")],["6",tl("control")]]);
   const SP=dead?null:ctDirStuff(p,g,site);
   const curve=site==="MID"||dead?"":vArrive(p,g,site,sel.tempo,r,SP);   // mid: both sites' arrivals stay on the CT timeline
-  const st=SP?vStuff(SP,`${tl("UTILITY")} · ${site==="MID"?esc(mn.toUpperCase()):site}${sel.tempo?` · ${CT_TEMPO[sel.tempo]}`:""}`):"";
+  const st=SP?vStuff(SP,tl("UTILITY")):"";
   const b=live?null:ctBoostPick(p,g,site);
   const bo=b?`<div class="vchips"><span class="vchip good">⤴ ${tl("BOOST {place}",{place:esc(vShort(b.place||"?"))})} ✓ <small>${tln(b.kills,"trained · {n} kill up there in the base","trained · {n} kills up there in the base")}</small></span></div>`:"";
   return `<div class="vdir ct"><div class="vdir-h">${head}</div>${ask}${curve}${st}${bo}</div>`}

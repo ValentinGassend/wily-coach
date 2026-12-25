@@ -13,13 +13,14 @@ function econTW(SI){const f=(k,d)=>{const x=SI&&SI[k];return x&&x.t_win!=null?x.
   const tw=(t,c)=>t==="half"?tw("eco",c)+.45*(tw("force",c)-tw("eco",c)):c==="half"?tw(t,"eco")+.45*(tw(t,"force")-tw(t,"eco")):B[t][c];
   return tw}
 // what you can buy with this money: cost, kill reward expected, whether it is a rifle you can keep
-function econOpts(side,m,hasR,armor,helmet){const T=side==="T",rifle=T?2700:2900,arm=helmet?0:armor>0?350:1000,o=[{k:"eco",c:0,kill:90}];
-  if(m>=1150)o.push({k:"half",c:1150,kill:120});
-  const fc=T?(m>=2450?2450:1700):(m>=2700?2700:1900);if(m>=fc)o.push({k:"force",c:fc,kill:fc<=1900?360:180});
-  const full=(hasR?0:rifle)+arm+(T?0:400);if(m>=full)o.push({k:"full",c:full+Math.min(600,m-full),kill:210});
+function econOpts(side,m,hasR,armor,helmet){const T=side==="T",rifle=T?2700:2900,vest=armor>=WORN,v=vest?0:650,o=[{k:"eco",c:0,kill:90}];
+  if(m>=500+v)o.push({k:"half",c:500+v,kill:120});
+  const big=(T?1800:1950)+v,smg=(T?1050:1250)+v,fc=m>=big?big:smg;if(m>=fc)o.push({k:"force",c:fc,kill:fc===smg?360:180});
+  // a rifle and its armor kept: nothing more is needed; the rifle kept alone: a kevlar is enough (24/12)
+  const miss=vest?0:armorMiss({armor,helmet}),full=(hasR?0:rifle)+(hasR&&m<miss?Math.min(650,miss):miss)+(T||hasR?0:400);if(m>=full)o.push({k:"full",c:full+Math.min(600,m-full),kill:210});
   return o}
 // the other side's buy: right after a lost pistol they save, after a won pistol they upgrade; then the base's table
-function econEnemy(E,es,r,hs,ePistolWon){if(r===hs+1)return ePistolWon?{eco:0,force:.7,full:.3}:{eco:.9,force:.1,full:0};
+function econEnemy(E,es,r,hs,ePistolWon){if(hs>24)return {eco:0,force:0,full:1};if(r===hs+1)return ePistolWon?{eco:0,force:.7,full:.3}:{eco:.9,force:.1,full:0};
   const x=es<=0?E.won:E["lost"+Math.min(es,3)];return x?{eco:x.eco/100,force:x.force/100,full:x.full/100}:{eco:.1,force:.3,full:.6}}
 // the other side's losses in a row (0 when they won the last round), from the rounds of the half
 function enemyStreak(g){const R=((g.hist||{}).rounds)||{},hs=halfStart(g.round);let es=0,last=null;
@@ -116,9 +117,10 @@ function vWins(p,g){const W=winsRank(p,g);if(!W||!W.rows.length)return "";const 
 // ---------- key rounds: pistol, eco or force-buy against a full buy (the rounds pros prepare) ----------
 // What each weapon does there (every map of the base together), the spots that pay on this map for your weapon's family
 // (close range, long range, default pistols), and for the T side a plant spot that wins more than the usual ones
+// (24/12: the prices charged in this month's demos)
 const W_PRICE={"Tec-9":500,"Five-SeveN":500,"CZ75-Auto":500,"P250":300,"Desert Eagle":700,"Dual Berettas":300,"R8 Revolver":600,"MAC-10":1050,
-  "MP9":1250,"MP7":1500,"UMP-45":1200,"P90":2350,"PP-Bizon":1400,"MP5-SD":1500,"XM1014":2000,"MAG-7":1300,"Nova":1050,"Sawed-Off":1100,"SSG 08":1700,
-  "Galil AR":1800,"FAMAS":2050,"AK-47":2700,"M4A1-S":2900,"M4A4":3100,"AWP":4750,"AUG":3300,"SG 553":3000,"Glock-18":0,"USP-S":0,"P2000":0};
+  "MP9":1250,"MP7":1400,"UMP-45":1200,"P90":2350,"PP-Bizon":1300,"MP5-SD":1400,"XM1014":2000,"MAG-7":1300,"Nova":1050,"Sawed-Off":1100,"SSG 08":1700,
+  "Galil AR":1800,"FAMAS":1950,"AK-47":2700,"M4A1-S":2900,"M4A4":2900,"AWP":4750,"AUG":3300,"SG 553":3000,"Glock-18":0,"USP-S":0,"P2000":0};
 const W_GRP=w=>["Tec-9","Five-SeveN","CZ75-Auto","Dual Berettas","MAC-10","MP9","MP7","UMP-45","P90","PP-Bizon","MP5-SD","XM1014","MAG-7","Nova","Sawed-Off"].includes(w)?"close":
   ["Desert Eagle","R8 Revolver","SSG 08","AK-47","M4A1-S","M4A4","Galil AR","FAMAS","AWP","AUG","SG 553"].includes(w)?"long":"default";
 const W_SHORT={"Desert Eagle":"DEAGLE","Five-SeveN":"FIVE-7","CZ75-Auto":"CZ","SSG 08":"SCOUT","XM1014":"XM","Galil AR":"GALIL","Dual Berettas":"DUALIES",
@@ -130,19 +132,21 @@ const KEY_L={pistol:tl("PISTOL ROUND"),eco_full:tl("ECO vs FULL"),force_full:tl(
 const KEY_LOW={pistol:tl("pistol round"),eco_full:tl("eco vs full"),force_full:tl("force vs full"),eco_force:tl("eco vs SMG")};
 // the key situation of this round: the pistol round, or your eco / force-buy (what you hold once bought, else the advice)
 // against a full buy
-function keySit(p,g){if(!g||!g.side||g.round==null||g.practice)return null;if(g.round===halfStart(g.round))return "pistol";
+function keySit(p,g){if(!g||!g.side||g.round==null||g.practice)return null;if(pistolRound(g))return "pistol";
   const eb=enemyBuy(p,g)||{},full=(eb.full||0)>=.5,frc=(eb.force||0)>=.5;if(!full&&!frc)return null;
-  const pr=g.primary,pi=g.pistol;let mine=null;
-  if(pr)mine=FULL_W.has(pr)?"full":"force";else if(pi&&!DEF_PISTOL.has(pi))mine="eco";
-  if(!mine)mine=advisedType(g);
+  const pr=g.primary,pi=g.pistol,adv=advisedType(g);let mine=null;
+  // while buying, the plan says it: a pistol or an SMG in hand doesn't make a key round of a full buy (24/12)
+  if(g.round_phase==="freezetime")mine=adv==="eco"&&atOpen(g).primary?"force":adv;
+  else if(pr)mine=FULL_W.has(pr)?"full":"force";else if(pi&&!DEF_PISTOL.has(pi))mine=adv==="force"?"force":"eco";
+  if(!mine)mine=adv;
   if(!full)return mine==="eco"?"eco_force":null;   // their SMGs and upgrades after a won pistol
   return mine==="eco"?"eco_full":mine==="force"?"force_full":null}
 // the weapons to look at: yours, and while buying the ones you can pay without losing your next buy
 function keyWeapons(p,g,k){const W=((((p.advice.plan||{}).tside||{}).setplay_w||{})[g.side]||{})[k]||[],mine=g.primary||(g.pistol&&!DEF_PISTOL.has(g.pistol)?g.pistol:null);
-  let budget=g.money||0;
-  if(k==="eco_full"||k==="eco_force"){const need=g.side==="T"?3700:3900;budget=Math.max(0,(g.money||0)+ECON.bonus[Math.min(g.losses||0,4)]-need)}   // an eco keeps the next full buy
+  let budget=atOpen(g).money||0;
+  if(k==="eco_full"||k==="eco_force"){const need=g.side==="T"?3700:3900;budget=Math.max(0,budget+ECON.bonus[Math.min(g.losses||0,4)]-need)}   // an eco keeps the next full buy
   const buying=g.round_phase==="freezetime";
-  const ok=w=>w.w===mine||(buying&&canBuy(g.side,w.w)&&(W_PRICE[w.w]??99999)<=budget+(mine?W_PRICE[mine]||0:0));
+  const ok=w=>w.w===mine||(buying&&canBuy(g.side,w.w)&&(W_PRICE[w.w]??99999)<=budget);
   const lbw=w=>{const z=1.28,p=w.win/100,n=w.n||1;return (p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)};
   const by=k==="pistol"?(a,b)=>lbw(b)-lbw(a):(a,b)=>b.adr-a.adr;   // pistol: kevlar and the round count most; eco / force: what a weapon does
   const list=W.filter(ok).sort(by).slice(0,4);
@@ -151,11 +155,11 @@ function keyWeapons(p,g,k){const W=((((p.advice.plan||{}).tside||{}).setplay_w||
   if(mine&&!list.some(w=>w.w===mine)){const m=W.find(w=>w.w===mine);if(m)list.push(m)}
   return {list,mine,budget}}
 function vKey(p,g){const k=keySit(p,g);if(!k)return "";const M=(((p.advice.plan||{}).tside||{}).maps||{})[g.map]||{},SP=((M.setplays||{})[g.side]||{})[k];
-  const {list,mine,budget}=keyWeapons(p,g,k),pis=k==="pistol",val=w=>pis?w.win:w.adr,mx=Math.max(...list.map(val).filter(v=>v!=null),1);
-  const rows=list.map((w,i)=>`<div class="vrow${w.w===mine?" best":""}" style="--c:${w.w===mine?"var(--good)":"var(--flash)"}${w.w===mine||!i?"":";opacity:.7"}"><span>${w.w===mine?"✓ ":""}${esc(W_SHORT[w.w]||w.w.toUpperCase())}${w.exp?" "+IC("flask-conical"):""}</span><i><u style="width:${val(w)==null?0:Math.max(4,Math.round(100*val(w)/mx))}%"></u></i><b>${val(w)==null?tl("test"):pis?w.win+"%":w.adr}</b><small>${w.exp&&val(w)==null?tl("your experiment"):pis?tl("{n} dmg",{n:w.adr}):tl("{p}% won",{p:w.win})}</small></div>`).join("");
+  const {list,mine,budget}=keyWeapons(p,g,k),cg=cardGun(p,g),top=mine||(list.some(w=>w.w===cg)?cg:(list[0]||{}).w),pis=k==="pistol",val=w=>pis?w.win:w.adr,mx=Math.max(...list.map(val).filter(v=>v!=null),1);
+  const rows=list.map(w=>`<div class="vrow${w.w===mine?" best":""}" style="--c:${w.w===mine?"var(--good)":"var(--flash)"}${w.w===top?"":";opacity:.7"}"><span>${w.w===mine?"✓ ":""}${esc(W_SHORT[w.w]||w.w.toUpperCase())}${w.exp?" "+IC("flask-conical"):""}</span><i><u style="width:${val(w)==null?0:Math.max(4,Math.round(100*val(w)/mx))}%"></u></i><b>${val(w)==null?tl("test"):pis?w.win+"%":w.adr}</b><small>${w.exp&&val(w)==null?tl("your experiment"):pis?tl("{n} dmg",{n:w.adr}):tl("{p}% won",{p:w.win})}</small></div>`).join("");
   const dup=(typeof sitKey==="function"&&!!sitKey(p,g))||(pis&&g.side==="CT");   // the situation card above has the header and its %
   return `<div class="vsit key"><span>${IC("key-round")} ${dup?tl("WEAPONS"):KEY_L[k]}</span>${SP&&SP.n>=15&&!dup?`<b class="${vTone(SP.win)}">${SP.win}%</b>`:""}</div>
-    ${rows?`<div class="vhead">${pis?tl("ROUNDS WON"):tl("DAMAGE / ROUND")} · ${(k==="eco_full"||k==="eco_force")&&g.round_phase==="freezetime"?tl("budget {m}",{m:kMoney(budget)}):tl("base, every map")}</div><div class="vrows">${rows}</div>`:""}`}
+    ${rows?`<div class="vhead">${pis?tl("ROUNDS WON"):tl("DAMAGE / ROUND")} · ${(k==="eco_full"||k==="eco_force")&&g.round_phase==="freezetime"&&!spent(g)?tl("budget {m}",{m:kMoney(budget)}):tl("base, every map")}</div><div class="vrows">${rows}</div>`:""}`}
 // the spots of a key round for a weapon family: this situation's, else every weapon in it, else the same family in the
 // other "against a full buy" situation (an eco and a force-buy hold the same angles with the same weapons)
 function keySpots(p,g,map,k,grp){const M=(((p.advice.plan||{}).tside||{}).maps||{})[map]||{},S_=(M.setplays||{})[g.side]||{},a=S_[k]||{};
@@ -165,7 +169,7 @@ function keySpots(p,g,map,k,grp){const M=(((p.advice.plan||{}).tside||{}).maps||
     o&&(o.spots||[]).length?o.spots:pi&&((pi.groups||{})[grp]||[]).length?pi.groups[grp]:pi&&(pi.spots||[]).length?pi.spots:[]}
 // on the radar: the spots that pay for your weapon's family in this kind of round, and (T) a plant that wins more
 function keyRadar(p,g,map,level,lay,top,legend,here){const k=keySit(p,g);if(!k)return;const M=(((p.advice.plan||{}).tside||{}).maps||{})[map]||{};
-  const SP=((M.setplays||{})[g.side]||{})[k];if(!SP)return;const {list,mine}=keyWeapons(p,g,k),w=mine||(list[0]||{}).w,grp=w?W_GRP(w):"default";
+  const SP=((M.setplays||{})[g.side]||{})[k];if(!SP)return;const {list,mine}=keyWeapons(p,g,k),w=mine||cardGun(p,g)||(list[0]||{}).w,grp=w?W_GRP(w):"default";
   const sp=keySpots(p,g,map,k,grp).filter(here).slice(0,3),lab=W_SHORT[w]||(w||"").toUpperCase();
   sp.forEach(z=>{const [x,y]=z.px,gg=el("g",{},top);
     obstacle(top,x,y,22,24);el("path",{d:`M${x} ${y-11}L${x+10} ${y-5}L${x+10} ${y+5}L${x} ${y+11}L${x-10} ${y+5}L${x-10} ${y-5}Z`,style:"fill:var(--good);fill-opacity:.85;stroke:#0b0f14;stroke-width:1.6"},gg);
@@ -173,7 +177,7 @@ function keyRadar(p,g,map,level,lay,top,legend,here){const k=keySit(p,g);if(!k)r
     tip(gg,(grp==="close"?tl("{zone}: {k} kills for {d} deaths with a close-range weapon in {kind} rounds, around {t}",{zone:z.zone||tl("Spot"),k:z.k,d:z.d,kind:KEY_LOW[k],t:clock(z.t_med)})
       :grp==="long"?tl("{zone}: {k} kills for {d} deaths with a long-range weapon in {kind} rounds, around {t}",{zone:z.zone||tl("Spot"),k:z.k,d:z.d,kind:KEY_LOW[k],t:clock(z.t_med)})
       :tl("{zone}: {k} kills for {d} deaths with a default pistol in {kind} rounds, around {t}",{zone:z.zone||tl("Spot"),k:z.k,d:z.d,kind:KEY_LOW[k],t:clock(z.t_med)}))+(z.surprise?" — "+tl("rarely played: a surprise"):""))});
-  if(sp.length)legend.push(`<span>${SW.key}${tl("{kind}: spots that pay with your {weapon} (★ = rarely played, a surprise)",{kind:KEY_LOW[k],weapon:esc(lab||tl("weapon"))})}</span>`);
+  if(sp.length)legend.push(leg(SW.key,tl("spots for your {weapon}",{weapon:esc(lab||tl("weapon"))}),tl("{kind}: spots that pay with your {weapon} (★ = rarely played, a surprise)",{kind:KEY_LOW[k],weapon:esc(lab||tl("weapon"))})));
   if(g.side==="T"){const W_=winsRank(p,g),r1=W_&&W_.rows[0],site=r1?(r1.k.match(/[AB]$/)||r1.k.match(/^[AB]/)||[])[0]:null,PL=site&&((M.evidence||{}).plants||{})[site];
     if(PL&&PL.spots&&PL.spots.length){const base=PL.t_win??50,best=PL.spots.slice().sort((a,b)=>(b.t_win*b.n+base*10)/(b.n+10)-(a.t_win*a.n+base*10)/(a.n+10))[0];
       if(best&&here(best)&&best.t_win>base){const [x,y]=best.px,gg=el("g",{},top);
@@ -181,7 +185,7 @@ function keyRadar(p,g,map,level,lay,top,legend,here){const k=keySit(p,g);if(!k)r
         el("text",{x,y:y+4,"text-anchor":"middle",class:"c4t"},gg).textContent="C4";
         qLabel(top,x,y,15,`★ ${best.t_win}%`,"kwt",4);
         tip(gg,tl("Plant here on {site}: the Ts win {w}% after it ({p}% of plants), vs {b}% on the site",{site,w:best.t_win,p:best.share,b:base}));
-        legend.push(`<span>${SW.c4}${tl("a plant on site {site} that wins more than the usual ones",{site})}</span>`)}}}}
+        legend.push(leg(SW.c4,tl("better plant spot"),tl("a plant on site {site} that wins more than the usual ones",{site})))}}}}
 
 // ---------- the bomb site after the plant, without a click: the read before the plant and when it went down ----------
 // CT: the A / B read of the round at the plant time; T: your path 1's site. Then the plant time against each site's
@@ -213,19 +217,19 @@ function postplantRadar(p,g,map,level,top,legend,here,site,ct){const PP=((((((p.
     obstacle(top,x,y,24,24);el("circle",{cx:x,cy:y,r:11,style:`fill:${c};fill-opacity:.25;stroke:${c};stroke-width:2.6`},gg);
     qLabel(top,x,y,12,ct?tl("check"):i?tl("hold"):"★ "+tl("hold"),"kwt",3);
     tip(gg,ct?tl("{zone}: Ts hold here after a plant on {site} ({n} times): check it on the retake",{zone:h.zone||tl("Spot"),site,n:h.n}):tl("{zone} after the plant on {site}: {w}% of rounds won from here ({n} times), {b}% on average",{zone:h.zone||tl("Hold"),site,w:h.win,n:h.n,b:PP.base}))});
-  if(hs.length)legend.push(ct?`<span>${SW.spot}${tl("retake: where the Ts hold after a plant there (check them)")}</span>`:`<span>${SW.spot}${tl("after the plant: where the Ts hold in the rounds they win")}</span>`)}
+  if(hs.length)legend.push(ct?leg(SW.spot.replace("var(--good)","var(--bad)"),tl("where the Ts are"),tl("retake: where the Ts hold after a plant there (check them)")):leg(SW.spot,tl("where to hold"),tl("after the plant: where the Ts hold in the rounds they win")))}
 // anti-eco (your full buy against their eco): the spots their ecos kill from, read from their side of the key rounds
-const antiEco=(p,g)=>{if(!g||g.round==null||g.round===halfStart(g.round))return false;const eb=enemyBuy(p,g)||{};return (eb.eco||0)>=.6&&advisedType(g)!=="eco"};   // your buy against their eco
+const antiEco=(p,g)=>{if(!g||g.round==null||pistolRound(g))return false;const eb=enemyBuy(p,g)||{};return (eb.eco||0)>=.6&&advisedType(g)!=="eco"};   // your buy against their eco
+const ecoSpots=(p,g,map)=>{const S_=(((((p.advice.plan||{}).tside||{}).maps||{})[map]||{}).setplays||{})[g.side==="T"?"CT":"T"]||{};
+  return ["eco_full","eco_force"].flatMap(k=>{const a=S_[k]||{};return [...(a.spots||[]),...Object.values(a.groups||{}).flat()]})};
 function antiEcoRadar(p,g,map,level,top,legend,here){if(!antiEco(p,g))return;
-  const other=g.side==="T"?"CT":"T",S_=(((((p.advice.plan||{}).tside||{}).maps||{})[map]||{}).setplays||{})[other]||{};
-  const all=[];["eco_full","eco_force"].forEach(k=>{const a=S_[k]||{};[...(a.spots||[]),...Object.values(a.groups||{}).flat()].forEach(z=>all.push(z))});
-  const pick=[];all.sort((a,b)=>b.k-a.k).forEach(z=>{if(here(z)&&!pick.some(q=>q.level===z.level&&Math.hypot(q.px[0]-z.px[0],q.px[1]-z.px[1])<50))pick.push(z)});
+  const pick=[];ecoSpots(p,g,map).sort((a,b)=>b.k-a.k).forEach(z=>{if(here(z)&&!pick.some(q=>q.level===z.level&&Math.hypot(q.px[0]-z.px[0],q.px[1]-z.px[1])<50))pick.push(z)});
   pick.slice(0,4).forEach(z=>{const [x,y]=z.px,gg=el("g",{},top);
     obstacle(top,x,y,24,22);el("path",{d:`M${x} ${y-12}L${x+11} ${y+8}L${x-11} ${y+8}Z`,style:"fill:var(--warn);stroke:#0b0f14;stroke-width:1.6"},gg);
     el("text",{x,y:y+6,"text-anchor":"middle",class:"pbt"},gg).textContent="!";
     qLabel(top,x,y,12,tl("eco"),"kwt",2,"fill:#ffd9a0");
     tip(gg,tl("{zone}: their ecos kill from here ({k} kills for {d} deaths in the base): clear it or avoid the close angle",{zone:z.zone||tl("Spot"),k:z.k,d:z.d}))});
-  if(pick.length)legend.push(`<span>${SW.eco}${tl("anti-eco: where their ecos kill from (clear it, don't take the close duel)")}</span>`)}
+  if(pick.length)legend.push(leg(SW.eco,tl("eco kill spots"),tl("anti-eco: where their ecos kill from (clear it, don't take the close duel)")))}
 // the 60-second brief while the map loads (warmup): the round of a full buy against a full buy for your side, and the
 // key rounds in one line each
 function briefState(g){const T=g.side==="T";return Object.assign({},g,{round:4,round_phase:"freezetime",map_phase:"live",money:6000,primary:T?"AK-47":"M4A1-S",pistol:null,armor:100,helmet:true,nades:T?{smoke:1,flash:1,molotov:1}:{smoke:1,flash:1,molotov:1},hist:{rounds:{}},losses:0,elapsed:null,bomb:null})}
@@ -272,7 +276,7 @@ function liveLog(p,g){if(!D.local||!g||!g.map||g.round==null||g.practice||!g.sid
     if(g.side==="CT"&&b!=="plant"){const r=tsidePredict(TS,g.map,g,evFor(g));if(r){const PLs=r.live?tsidePlays(TS,g.map,g,evFor(g),r):null;const R0=r.raw||r;body.read={A:R0.A,B:R0.B,none:R0.none,rush:PLs?Math.round(100*PLs.rush):R0.rush}}}
     if(g.side==="T"&&b==="fz"){const W=winsRank(p,g);if(W)body.paths=W.rows.slice(0,3).map(x=>({k:x.k,wr:x.wr0??x.wr}))}
     if(g.side==="T"&&typeof dirRank==="function"&&tdirsOf(g.map)){const DR=dirRank(p,g,tdirsOf(g.map));if(DR){body.dirs=DR.rows.map(x=>({k:x.k,wr:x.wr}));if(DR.sel.dir||DR.sel.tempo)body.sel={dir:DR.sel.dir,tempo:DR.sel.tempo}}}   // 06/10: the ways shown
-    if(b==="fz"){const pl=econPlan(p,g);body.buy=pl&&pl.best?pl.best.k:advisedType(g);body.key=keySit(p,g)}
+    if(b==="fz"){const o=atOpen(g),pl=econPlan(p,o);body.buy=pl&&pl.best?pl.best.k:openType(o);body.key=keySit(p,g)}
     if(b==="plant"){const as=autoSite(p,g);if(as){body.site=as.site;if(!as.said)body.p_site=as.p0??as.p}}
   }catch(e){}
   fetch("/api/live/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(()=>{})}
@@ -293,7 +297,7 @@ function calPath(wr){const c=CAL(),d=c&&c.path_d;if(!d)return wr;return Math.rou
 // for the CTs' buy this round ----------
 const PUSH_L={pistol:tl("PISTOL"),eco:tl("THEIR ECO"),force:tl("THEIR FORCE"),full:tl("THEIR FULL BUY"),anti_eco:tl("YOUR ECO vs FULL")};
 function ctPush(p,g){const M=(((p.advice.plan||{}).tside||{}).maps||{})[g.map],CP=M&&M.ct_push;if(!CP||!g||g.side!=="T")return null;
-  let W;if(g.round===halfStart(g.round))W={pistol:1};
+  let W;if(pistolRound(g))W={pistol:1};
   else{const eb=enemyBuy(p,g)||{};W={eco:eb.eco||0,force:eb.force||0,full:eb.full||0};if(advisedType(g)==="eco"&&W.full&&CP.anti_eco){W.anti_eco=W.full;W.full=0}}
   const acc={};let ws=0;
   for(const [c,w] of Object.entries(W)){const X=CP[c];if(!X||!w)continue;ws+=w;
@@ -319,8 +323,8 @@ function pathCalls(p,g){if(!D.local||!g||!g.map||g.round==null||g.practice)retur
   const key=JSON.stringify([g.map,g.round,g.side,paths.map(x=>x.text),extra,tempo]);if(CALL_SENT.k===key)return;CALL_SENT.k=key;
   fetch("/api/coach/paths",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paths,extra,tempo})}).catch(()=>{})}
 // numpad ".": the economy plan of the round for the team chat (the buy that wins most over the next rounds, their buy)
-function ecoText(p,g){if(!g.side||g.round==null)return null;if(g.round===halfStart(g.round))return "Pistol round";
-  const pl=typeof econPlan==="function"?econPlan(p,g):null,k=pl&&pl.best?pl.best.k:advisedType(g),eb=enemyBuy(p,g)||{},ae=typeof antiEco==="function"&&antiEco(p,g);
+function ecoText(p,g){if(!g.side||g.round==null)return null;if(pistolRound(g))return "Pistol round";
+  const k=buyKind(p,g),eb=enemyBuy(p,g)||{},ae=typeof antiEco==="function"&&antiEco(p,g);
   const T={eco:"Eco: save, full buy next round",half:"Half buy: pistol and kevlar, full buy next round",force:"Force buy this round",full:ae?"Full buy, anti-eco: no AWP, play close, trade":"Full buy"}[k];
   const them=eb.full>=.6?" - they full buy":(eb.eco||0)>=.6?" - they eco":(eb.eco||0)+(eb.force||0)>=.6?" - they force or eco":"";
   return T?T+them:null}

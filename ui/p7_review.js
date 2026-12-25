@@ -2,7 +2,7 @@
 // ---------- view: review (after the session, or the next day) ----------
 // its four numbers only when one of them exists (03/11, the interface's review: four "—" for a match not analyzed yet, its
 // note above already saying so)
-function callsBlock(PL){const C=PL.calls||[];if(!C.length)return D.local&&P()&&P().steamid===D.own?`<h3>${tl("Your calls")}</h3><p class="note">${tl("No recording yet: turn on \"Your calls\" in <a href=\"#settings\" style=\"color:var(--ct)\">Settings</a>, play, and I analyze your communication after the match.")}</p>`:"";
+function callsBlock(PL){const C=PL.calls||[];if(!C.length)return "";   // 24/12: nothing recorded, no part on the page (Live offers the recording)
   const a=C[0],pct=(x,n)=>n?Math.round(100*x/n)+"%":"—";
   // each number once (07/10): its advice in its own tile, the other advice below
   // tip_k: each tip's English (the tips themselves may be translated, 13/10); an older analysis: the tips are English
@@ -109,16 +109,19 @@ function reviewMaps(R){if(!(R.maps||[]).length)return "";const ms=R.session.matc
   const sortBtns=`<div class="btns msort" role="group" aria-label="${tl("Sort the maps")}"><span class="note">${tl("Sort")}</span>${MSORT.map(([k,t])=>`<button type="button" data-msort="${k}" aria-pressed="${k===S_[0]}" title="${k===S_[0]?tl("Click again to reverse"):tl("Sort by {what}",{what:t.toLowerCase()})}">${t}${k===S_[0]?(so.up?" ↑":" ↓"):""}</button>`).join("")}</div>`;
   const side=(m,s)=>{const x=m.sides[s],pc=x.of?Math.round(100*x.won/x.of):null;
     return `<div class="mc-side"><span class="side-tag ${s}">${s}</span><div class="mc-bar"><i style="width:${pc||0}%;background:var(--${s==="T"?"t":"ct"})"></i></div><b class="num">${pc==null?"—":pc+"%"}</b><span class="note">${tl("{a}/{b} rounds",{a:x.won,b:x.of})}</span></div>`};   // 07/10: the zones to play or avoid are all-time (Profile, Maps): not repeated here
-  return `<section class="tier" id="tier2"><div class="tier-h"><b>2</b><h3>${tl("Map by map")}</h3>${itip(tl("Each map of the period: its record, rating and damage, the rounds won per side, its matches (one opens it). The zones to play or avoid there are in your Profile's map cards."))}${sortBtns}</div>
+  return `<section class="tier" id="tier2"><div class="tier-h"><b>2</b><h3>${tl("Map by map")}</h3>${itip(tl("Each map of the period: its record, rating and damage, the rounds won per side, its matches (one opens it). The zones to play or avoid there are in your Profile: Details, \"Maps and grenades\"."))}${sortBtns}</div>
    <div class="mapcards">${M.map(m=>`<article class="mapcard"><div class="mc-h"><b>${esc(MAPN(m.map))}</b><span class="res ${m.wins>m.losses?"win":m.wins<m.losses?"loss":"draw"}">${m.wins}-${m.losses}</span>
      ${rtBadge(m.rating)}<span class="note num">ADR ${m.adr}</span></div>${side(m,"T")}${side(m,"CT")}
      <div class="mc-matches">${(xs=>xs.slice(-6).reverse().map(x=>`<button type="button" class="mc-m" data-mid="${x.id}" title="${tl("Open this match")}"><span>${esc(fmtDate(x.time))}</span><span class="res ${x.result}">${x.score.me}-${x.score.them}</span>${rtBadge(x.rating)}</button>`).join("")+(xs.length>6?`<span class="note">${tl("+{n} earlier",{n:xs.length-6})}</span>`:""))(ms.filter(x=>x.map===m.map))}</div></article>`).join("")}</div></section>`}
 // the window of the Review (07/10, the user: "la dernière session exactement comme tu fais, mais un bouton pour changer
-// en last 7 days, this week, this month"): the last session first, the others computed with the plan (review_periods)
-const PER=[["session",tl("Last session")],["7d",tl("Last 7 days")],["week",tl("This week")],["month",tl("This month")],["30d",tl("Last 30 days")],["all",tl("All")]],
-  PER_NAME={session:tl("The session"),"7d":tl("The last 7 days"),week:tl("This week"),month:tl("This month"),"30d":tl("The last 30 days"),all:tl("All your matches")};
+// en last 7 days, this week, this month"): the last session first, the others computed with the plan (review_periods).
+// 24/12, the user: "Les 4": no more "This week" and "This month" (hardly used, and nearly the 7 and 30 days):
+// a choice kept from before, or an old address, gives those
+const PER=[["session",tl("Last session")],["7d",tl("Last 7 days")],["30d",tl("Last 30 days")],["all",tl("All")]],
+  PER_NAME={session:tl("The session"),"7d":tl("The last 7 days"),"30d":tl("The last 30 days"),all:tl("All your matches")};
+const perOf=k=>{k={week:"7d",month:"30d"}[k]||k;return PER.some(x=>x[0]===k)?k:"session"};
 function renderReview(){const p=P(),v=$("#v-review"),PL=p.advice.plan||{},RP=PL.review_periods||{};
-  let per=store("revper")||"session";if(per!=="session"&&!RP[per])per="session";
+  let per=perOf(store("revper"));if(per!=="session"&&!RP[per])per="session";
   const R=per==="session"?reviewOf(PL):RP[per];
   const pick=Object.keys(RP).length?`<div class="btns per-pick" role="group" aria-label="${tl("Period")}">${PER.map(([k,t])=>{const ok=k==="session"?!!reviewOf(PL):!!RP[k];
     return `<button type="button" data-per="${k}" aria-pressed="${k===per}" ${ok?"":`disabled title="${tl("Fewer than 2 analyzed matches in it")}"`}>${t}</button>`}).join("")}</div>`:"";
