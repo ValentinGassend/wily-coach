@@ -24,7 +24,7 @@ const lvlCls=l=>l==="reliable"?"reliable":l==="trend"?"trend":"";
 function contextBlock(C){
   const pf=v=>v==null?"—":v.toFixed(2),recs=C.recs||[];
   const src=Object.entries(C.sources_count||{}).map(([k,n])=>k==="demo"?tl("{n} with a demo",{n}):k==="steam"?tl("{n} from the Steam history",{n}):tl("{n} from Leetify",{n})).join(", ");
-  return `<article class="card"><h3>${tl("Your playing habits")} ${itip(`${tln(C.n,"{n} dated match","{n} dated matches")} (${src}) · ${tln(C.sessions.n,"{n} session","{n} sessions")}, ${tl("{avg} games on average, {max} at most",{avg:C.sessions.avg_games,max:C.sessions.max_games})} · ${tln(C.sessions.games_after_2_losses,"{n} game started after 2 losses in a row","{n} games started after 2 losses in a row")} · ${tln(C.journal_n,"journal: {n} entry","journal: {n} entries")}. ${tl("\"Rating\": your match rating on the HLTV 2.0 model (1.00 = the lobby's average player). Your average: {r}.",{r:pf(C.overall.perf)})}`)}</h3>
+  return `<article class="card"><h3>${tln(C.n,"{n} dated match","{n} dated matches")} ${itip(`${src} · ${tln(C.sessions.n,"{n} session","{n} sessions")}, ${tl("{avg} games on average, {max} at most",{avg:C.sessions.avg_games,max:C.sessions.max_games})} · ${tln(C.sessions.games_after_2_losses,"{n} game started after 2 losses in a row","{n} games started after 2 losses in a row")} · ${tln(C.journal_n,"journal: {n} entry","journal: {n} entries")}. ${tl("\"Rating\": your match rating on the HLTV 2.0 model (1.00 = the lobby's average player). Your average: {r}.",{r:pf(C.overall.perf)})}`)}</h3>
    ${D.local&&!(C.sources_count||{}).steam?`<p class="note">${tl("To measure your habits over your whole history, not just your demos, connect your Steam history in {link}.",{link:`<a href="#settings" style="color:var(--ct)">${tl("Settings")}</a>`})}</p>`:""}
    ${recs.length?`<ul class="pl-list">${recs.map(r=>`<li class="coach">${esc(r.text)} <span class="lvl ${lvlCls(r.level)}">${esc(LVL[r.level]||r.level)}</span></li>`).join("")}</ul>`
      :`<p>${tl("No reliable personal rule yet: it takes more matches. Until then, follow the general rules below.")}</p>`}
@@ -34,16 +34,15 @@ function contextBlock(C){
      <td class="n ${lvlCls(r.level)&&r.delta!=null?(r.delta>0?"good":"bad"):""}">${r.delta==null?"—":(r.delta>0?"+":"")+pf(r.delta)}</td>
      <td><span class="lvl ${lvlCls(r.level)}">${esc(LVL[r.level]||r.level)}</span></td></tr>`).join("")).join("")}
    </tbody></table></div>
-   ${C.partners&&C.partners.length?`<p>${tl("<b>Regular teammates</b> (on your team in at least 2 matches):")} ${C.partners.map(x=>`${esc(x.name)} ${tl("{w}W-{l}L, rating {r} over {n} games",{w:x.w,l:x.l,r:pf(x.perf),n:x.n})}`).join(" · ")}</p>`:""}
-   ${srcLinks([C.rating_source],true)}`,"rt-table")}</article>`}
+   ${C.partners&&C.partners.length?`<p>${tl("<b>Regular teammates</b> (on your team in at least 2 matches):")} ${C.partners.map(x=>`${esc(x.name)} ${tl("{w}W-{l}L, rating {r} over {n} games",{w:x.w,l:x.l,r:pf(x.perf),n:x.n})}`).join(" · ")}</p>`:""}`,"rt-table")}</article>`}
 function partyBlock(PL){const P_=PL.party;if(!P_)return "";const keys=["solo","duo","trio","quatuor","five"],cur=partySel||PL.party_mode||"solo",x=P_[cur];
   const how={solo:tl("You mostly play solo, judging by the teammates who keep showing up in your matches."),duo:tl("You mostly play as a duo, judging by the teammates who keep showing up in your matches."),
     trio:tl("You mostly play as a trio, judging by the teammates who keep showing up in your matches."),quatuor:tl("You mostly play as a 4-stack, judging by the teammates who keep showing up in your matches."),
     five:tl("You mostly play as a 5-stack, judging by the teammates who keep showing up in your matches.")};
   return `<article class="card"><h3>${tl("Depending on your group")}</h3>${PL.party_mode?`<p class="note">${how[PL.party_mode]||""}</p>`:""}
    <div class="btns" role="group" aria-label="${tl("Group size")}">${keys.map(k=>`<button type="button" data-party="${k}" aria-pressed="${k===cur}">${esc(P_[k].title)}</button>`).join("")}</div>
-   <ul>${x.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${srcLinks(x.src,true)}</article>`}
-function noPlan(v){v.innerHTML=`<div class="empty">${tl("This player's plan isn't ready yet. Run their analysis again from the search bar.")}</div>`}
+   <ul>${x.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></article>`}
+function noPlan(v){v.innerHTML=`<div class="empty">${tl("This player's plan isn't ready yet. Run their analysis again from the search at the top of the page.")}</div>`}
 // ---------- the tabs' briefs (04/10) ----------
 // mid-round: your weakest decisions against the base and the pros, your strengths, the fix or reflex to apply
 function midBrief(PL){const M=PL.mid;if(!M)return "";const wk=M.weak.filter(w=>w.id!=="note"),pb=(PL.playbook||[]).find(x=>x.prio>0);
@@ -66,9 +65,8 @@ function routineBrief(PL){const C=PL.context,ph=(PL.phases||[])[0],first=ph&&ph.
     worksNone:tl("No situation where you clearly play better yet."),fixNone:tl("No situation where you clearly play worse yet.")})}
 function renderRoutine(){
   const p=P(),v=$("#v-routine"),PL=p.advice.plan;if(!PL)return noPlan(v);
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)}</span><h2>${tl("Your habits")}</h2></div></div>
-   ${routineBrief(PL)}${anchor("rt-habits")}
-   ${PL.context?contextBlock(PL.context):`<article class="card"><h3>${tl("Your playing habits")}</h3><p class="note">${tl("No dated match for this player: habits (times, sessions, group) need demos or a Leetify history.")}</p></article>`}
+  v.innerHTML=`${routineBrief(PL)}
+   ${PL.context?contextBlock(PL.context):`<article class="card"><p class="note">${tl("No dated match for this player: habits (times, sessions, group) need demos or a Leetify history.")}</p></article>`}
    ${fold(tl("Depending on your group"),partyBlock(PL),"rt-group")}`;
   $$("[data-party]",v).forEach(b=>b.onclick=()=>{partySel=b.dataset.party;renderRoutine()});
 }
@@ -109,16 +107,16 @@ function renderMidround(){
   const R=(PL.routes||{})[midMap]||{},W=(PL.weapon_positions||{})[midMap],ws=W?Object.keys(W).sort():[];
   if(!wpSide||!ws.includes(wpSide))wpSide=ws.includes(S.side)?S.side:ws[0];
   const B=M&&M.bench,pbCard=x=>`<article class="pbc ${isBoth(x)?"":x.side}">${x.prio>0?`<span class="you">${tl("Priority for you")}</span>`:""}<span class="eyebrow">${isBoth(x)?tl("CT and T"):x.side}</span>
-     <span class="if">${tl("If {if}",{if:esc(lc(x.if))})}</span><span>→ ${esc(x.then)}</span><span class="why">${esc(x.why)}</span>${srcLinks(x.src,true)}</article>`;
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)}${B?` · ${tl("{m} matches · compared with {p} players of the base and {pro} pros",{m:B.matches,p:B.n_players,pro:B.n_pros})}`:""}</span><h2>${tl("Mid-round: movement and decisions")}</h2></div></div>
-   ${midBrief(PL)}${anchor("mr-decisions")}
+     <span class="if">${tl("If {if}",{if:esc(lc(x.if))})}</span><span>→ ${esc(x.then)}</span><span class="why">${esc(x.why)}</span></article>`;
+  v.innerHTML=`${B?`<p class="note">${tl("{m} matches · compared with {p} players of the base and {pro} pros",{m:B.matches,p:B.n_players,pro:B.n_pros})}</p>`:""}
+   ${midBrief(PL)}
    ${M?`${M.weak.length?`<div class="insights">${M.weak.map(w=>`<article class="card"><h3>${w.id==="note"?tl("What pros do"):esc(w.label[0].toUpperCase()+w.label.slice(1))}</h3>
        <p>${w.id==="note"?esc(w.text):`<span class="num">${tl("you {v}",{v:fmtU(w.you,w.unit)})}</span> · ${tl("base median {v}",{v:fmtU(w.median,w.unit)})}${w.pro!=null?` · ${tl("pros {v}",{v:fmtU(w.pro,w.unit)})}`:""}`}</p>
        ${w.fix?`<div class="fix"><h4>${tl("What to do")}</h4><p>${esc(w.fix)}</p></div>`:""}${w.percentile!=null?`<span class="note">${tl("You do better than {p}% of the players in the base.",{p:w.percentile})}</span>`:""}</article>`).join("")}</div>`:""}
      ${M.strong.length?`<div class="strengths">${M.strong.map(s=>`<span>${esc(s.text)}</span>`).join("")}</div>`:""}
      ${B?fold(tl("All your mid-round stats"),`<p class="note">${tl("The bar is your percentile in the base: further right, you do better than most; the line marks the median. \"Indicative\": neither good nor bad on its own, read it with the rest.")}</p>${midMetricRows(B)}`,"mr-all"):""}`
      :`<div class="empty">${tl("Mid-round stats need this player's demos. The reflexes below apply to everyone.")}</div>`}
-   ${anchor("mr-reflexes")}<h3>${tl("If… then…: mid-round reflexes")}</h3>
+   <h3>${tl("If… then…: mid-round reflexes")}</h3>
    <div class="btns" role="group" aria-label="${tl("Filter the reflexes")}">${[...(anyMe?[["me",tl("Priority for you")]]:[]),["all",tl("All")],["CT","CT"],["T","T"]].map(([k,t])=>`<button type="button" data-pb="${k}" aria-pressed="${pbSide===k}">${t}</button>`).join("")}</div>
    <div class="pb">${pb.slice(0,4).map(pbCard).join("")}</div>
    ${fold(tln(pb.length-4,"{n} more reflex","{n} more reflexes"),pb.length>4?`<div class="pb">${pb.slice(4).map(pbCard).join("")}</div>`:"","mr-reflexes")}
@@ -174,12 +172,12 @@ function buysBlock(B){if(!B||!B.types)return "";const T=B.types,p=P(),sw=s=>KIT_
 function renderProgress(){
   const p=P(),v=$("#v-progress"),PL=p.advice.plan;if(!PL)return noPlan(v);
   const L=PL.level,Wp=PL.weapons,K=PL.kpis||[];
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)}</span><h2>${tl("Weapons and buys")}</h2></div></div>
-   ${progBrief(PL)}
-   ${Wp?anchor("pg-weapons")+weaponsBlock(Wp):""}
-   ${PL.buys&&PL.buys.types?anchor("pg-buys"):""}${buysBlock(PL.buys)}
-   ${fold(L&&L.name?tl("At your level ({level}), work on",{level:esc(L.name)}):tl("At your level, work on"),L&&L.focus.length?`<ol>${L.focus.map(f=>`<li>${esc(f)}</li>`).join("")}</ol>${srcLinks(L.src,true)}`:"","pg-level")}
+  v.innerHTML=`${progBrief(PL)}
+   ${Wp?weaponsBlock(Wp):""}
+   ${buysBlock(PL.buys)}
+   ${fold(L&&L.name?tl("At your level ({level}), work on",{level:esc(L.name)}):tl("At your level, work on"),L&&L.focus.length?`<ol>${L.focus.map(f=>`<li>${esc(f)}</li>`).join("")}</ol>`:"","pg-level")}
    ${K.length?fold(tl("Your stats, match by match"),`<p class="note">${tl("In color: the trend of your last 3 matches against the ones before.")}</p><div class="kpis">${K.map(kpiCard).join("")}</div>`,"pg-kpis"):""}`;
+  if(!v.textContent.trim())v.innerHTML=`<div class="empty">${tl("Weapon and buy stats need this player's demos.")}</div>`;
 }
 // ---------- training: your situations played again on the local server (bots on the recorded paths) ----------
 const TRAIN={map:null,timer:null};
@@ -494,7 +492,7 @@ function micLevel(v,r){const b=$("#v-lvl",v),t=$("#v-verdict",v);if(!b||!t)retur
 const INPUT_S="font:14px var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:5px 8px";
 async function renderSettings(){
   const v=$("#v-settings");
-  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("Your demos, profile and codes stay on this PC")}</span><h2>${tl("Settings")}</h2></div>${D.local?`<button type="button" id="sg-open">${tl("Setup guide")}</button>`:""}</div>`;
+  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("Your demos, profile and codes stay on this PC")}</span><h2>${tl("Settings")}</h2></div>${D.local?`<button type="button" class="more-btn" id="sg-open">${tl("Setup guide")}</button>`:""}</div>`;
   if(!D.local){v.innerHTML=head+`<div class="empty">${tl("Settings live in the desktop app: double-click <code>Wily.bat</code>, then open Settings.")}</div>`;return}
   v.innerHTML=head+`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Reading your Steam connection…")}</div>`;
   let st;try{st=await (await fetch("/api/steam/status"+(D.own?`?sid=${D.own}`:""))).json()}catch(e){v.innerHTML=head+`<div class="empty">${tl("Wily isn't responding: restart Wily.bat and it will be back.")}</div>`;return}
@@ -537,7 +535,7 @@ async function renderSettings(){
      ${setFold("set-key",`${tl("Your own Steam API key")} <span class="note">${st.has_key?tl("saved"):tl("optional")}</span>`,`<div class="srow"><input id="st-key" type="password" autocomplete="off" spellcheck="false" aria-label="${tl("Steam API key")}" placeholder="${st.has_key?tl("saved · paste a new key to replace it"):tl("32 characters")}" style="flex:1;min-width:220px;${INPUT_S}"></div>
        <p class="note">${tl("Without one, Wily's website asks Steam for you. To use your own, create it on {link} (signed in to your Steam account). Domain name: write <code>localhost</code>.",{link:`<a href="${esc(L.key)}" target="_blank" rel="noopener" style="color:var(--ct)">steamcommunity.com/dev/apikey</a>`})}</p>`)}
      <div class="srow"><span class="btns"><button type="button" class="primary" id="st-save">${tl("Save and check")}</button><button type="button" class="primary" id="st-sync" ${s3?"":"disabled"}>${tl("Sync now")}</button></span><span class="note" id="st-msg" role="status"></span></div>
-     ${s3?setChk("st-auto",st.auto_sync,tl("Sync automatically when the app starts, then every 30 minutes"),tl("Off: \"Update my matches\" in your menu (top right) does it when you want.")+(st.friends!=null?" "+tln(st.friends,"{n} Steam friend known (used to detect your group).","{n} Steam friends known (used to detect your group)."):"")):""}`);
+     ${s3?setChk("st-auto",st.auto_sync,tl("Sync automatically when the app starts, then every 30 minutes"),tl("Off: \"Update\" in the bar does it when you want.")+(st.friends!=null?" "+tln(st.friends,"{n} Steam friend known (used to detect your group).","{n} Steam friends known (used to detect your group)."):"")):""}`);
   // 4. your calls: optional ("opt" while off), "to do" when it records and its last recording heard nothing (16/10: 10 of
   // 14 recordings at exactly 0 under a step marked done); the microphone tested here, its level shown
   const va=!!(vs&&vs.available),auto=!!(va&&vs.settings&&vs.settings.auto),rec=va?vs.recordings||[]:[];
@@ -659,7 +657,7 @@ function teamBuilder(){
   const q=teamQ.toLowerCase(),res=q?D.index.filter(e=>!teamSel.includes(e.steamid)&&!e.minimal&&(e.name.toLowerCase().includes(q)||e.steamid.includes(q))).slice(0,8):[];
   const sug=(teamSug||[]).filter(s=>!teamSel.includes(s.steamid));
   return `<article class="card"><h3>${tl("Build the team")}</h3>
-   <p class="note">${tl("You and 1 to 4 teammates already analyzed. To add someone new: paste their Steam link in the search bar at the top, then come back here.")}</p>
+   <p class="note">${tl("You and 1 to 4 teammates already analyzed. To add someone new: paste their Steam link in the search at the top of the page, then come back here.")}</p>
    <div class="btns" role="group" aria-label="${tl("Members")}">${chips}</div>
    ${sug.length?`<span class="lbl4" style="color:var(--muted)">${tl("Your frequent teammates")}</span><div class="btns">${sug.map(s=>`<button type="button" data-add="${s.steamid}" ${s.analyzed&&teamSel.length<5?"":"disabled"} title="${s.analyzed?"":tl("Not analyzed yet")}">${esc(s.name)} <span class="note">${tln(s.together,"{n} match together","{n} matches together")}</span></button>`).join("")}</div>`:""}
    <div class="btns" style="align-items:center"><input id="tq" type="search" value="${esc(teamQ)}" placeholder="${tl("Find an analyzed player (name, SteamID)")}" aria-label="${tl("Find a player")}" style="font:14px var(--f-body);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:6px 10px;min-width:260px"></div>
@@ -706,7 +704,7 @@ function teamPlanView(host){
   ${maps.length?`<h3>${tl("Game plan per map")}</h3>
   <div class="chips" role="group" aria-label="${tl("Map")}">${maps.map(m=>`<button type="button" data-tmap="${m}" aria-pressed="${m===teamMap}">${MAPN(m)}</button>`).join("")}</div>
   <div class="btns side big" role="group" aria-label="${tl("Side")}"><button type="button" data-tside="CT" aria-pressed="${teamSide==="CT"}">CT · ${tl("setup")}</button><button type="button" data-tside="T" aria-pressed="${teamSide==="T"}">T · ${tl("plays")}</button></div>
-  <div class="stage">${radarShell((P.levels||[]).length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${P.levels.map(l=>`<button type="button" data-tlevel="${l.key}" aria-pressed="${l.key===(teamLevel||P.levels[0].key)}">${esc(l.name)}</button>`).join("")}</div>`:"")}
+  <div class="stage">${radarShell((P.levels||[]).length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${P.levels.map(l=>`<button type="button" data-tlevel="${l.key}" aria-pressed="${l.key===(teamLevel||P.levels[0].key)}">${esc(tl(l.name))}</button>`).join("")}</div>`:"")}
    <div style="display:grid;gap:14px;min-width:0" id="tside"></div></div>
   <div id="tplays"></div>
   <div class="insights" id="tcalls"></div>`:`<div class="empty">${tl("No map in common with detailed data: play a few matches together, then create the plan again.")}</div>`}

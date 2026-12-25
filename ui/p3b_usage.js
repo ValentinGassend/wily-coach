@@ -4,10 +4,12 @@
 // page closes; it adds them up per day and sends a finished day, anonymous, to the coach's site (usage.py).
 const USE={view:null,views:{},actions:{},errors:0,live:0,seenErrs:0};
 const useOn=()=>D.local&&D.role==="client"&&!!(D.usage&&D.usage.on);
-function usageView(v){if(!useOn()||!v)return;if(v!==USE.view){USE.view=v;const x=USE.views[v]||(USE.views[v]={visits:0,seconds:0});x.visits++}}
+// back: from a part of a page to the page itself, not a new visit
+function usageView(v,back){if(!useOn()||!v)return;if(v!==USE.view){USE.view=v;const x=USE.views[v]||(USE.views[v]={visits:0,seconds:0});if(!back)x.visits++}}
 function usageKey(el){
   let k=el.id&&!/\d{5,}/.test(el.id)?"#"+el.id:"";
-  if(!k)for(const a of el.attributes){if(!a.name.startsWith("data-"))continue;const val=a.value;
+  const nm=el.tagName==="SUMMARY"&&el.parentElement&&el.parentElement.dataset.fold?el.parentElement:el;   // a fold goes by its details' name (24/12): which ones are opened
+  if(!k)for(const a of nm.attributes){if(!a.name.startsWith("data-"))continue;const val=a.value;
     k=`[${a.name.slice(5)}${/^[a-z0-9_-]{1,24}$/i.test(val)&&!/\d{5,}/.test(val)?"="+val:""}]`;break}
   if(!k&&el.tagName==="A"){const h=el.getAttribute("href")||"";k=/^https?:/i.test(h)?"a:external":"a:"+h.replace(/\d{5,}/g,"#").replace(/[^A-Za-z0-9_.:#=\/-]/g,"").slice(0,30)}
   if(!k)k=el.tagName.toLowerCase()+(typeof el.className==="string"&&el.className?"."+el.className.split(/\s+/)[0]:"");
@@ -32,7 +34,8 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // the first time: what is counted, and the switch (Settings has it too)
 // (10/10: the anonymized matches too, on by default on a player's copy; "Turn both off" stops both)
 function usageNotice(){const n=$("#usage-note");if(!n||!D.local||D.role!=="client"||!D.usage||D.usage.noticed)return;
-  n.hidden=false;
-  const done=async on=>{n.hidden=true;try{const r=await api("/api/usage/set",{noticed:true,...(on===false?{on:false}:{})});D.usage={on:r.on,noticed:true};
+  const room=()=>{document.body.style.paddingBottom=n.hidden?"":n.offsetHeight+24+"px"};   // the page scrolls clear of the notice
+  n.hidden=false;room();addEventListener("resize",room);
+  const done=async on=>{n.hidden=true;room();try{const r=await api("/api/usage/set",{noticed:true,...(on===false?{on:false}:{})});D.usage={on:r.on,noticed:true};
     if(on===false)await api("/api/contrib/set",{on:false})}catch(e){}};
   $("#un-ok",n).onclick=()=>done();$("#un-off",n).onclick=()=>done(false);$("#un-more",n).onclick=()=>{done();go("settings")}}

@@ -867,7 +867,7 @@ def build(ids, owner=None):
     M = [member(i) for i in ids]
     missing = [ids[i] for i, m in enumerate(M) if m is None]
     if missing:
-        raise ValueError("These players are not analyzed yet: " + ", ".join(missing) + ". Run their analysis first from the search bar.")
+        raise ValueError("These players are not analyzed yet: " + ", ".join(missing) + ". Run their analysis first from the search at the top of the page.")
     meta = map_meta()
     troles, missing_roles, awp_ok = t_roles(M)
     pool, picks, work = map_pool(M, meta)

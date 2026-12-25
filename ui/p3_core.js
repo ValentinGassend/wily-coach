@@ -65,7 +65,8 @@ const itip=(html,r)=>html?`<span class="itip${r?" r":""}" tabindex="0" aria-labe
 // a block one click away (07/10, the user: "il y a trop d'infos sur tout et dans tous les sens"): each tab shows its
 // essentials, the rest folded under a line that says what is inside
 const FOLD_OPEN=new Set();
-const fold=(title,html,id)=>html&&String(html).trim()?`<details class="fold"${id?` data-fold="${id}"${FOLD_OPEN.has(id)?" open":""}`:""}><summary>${title}</summary><div class="fold-b">${html}</div></details>`:"";
+const fold=(title,html,id)=>{if(!html||!String(html).trim())return "";const h=/^pf-/.test(id||"")?"h2":"h3";   // a heading, for a screen reader's list of them
+  return `<details class="fold"${id?` data-fold="${id}"${FOLD_OPEN.has(id)?" open":""}`:""}><summary><${h}>${title}</${h}></summary><div class="fold-b">${html}</div></details>`};
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold){if(d.open)FOLD_OPEN.add(d.dataset.fold);else FOLD_OPEN.delete(d.dataset.fold)}},true);
 function press(scope,sel,b){$$(sel,scope).forEach(x=>x.setAttribute("aria-pressed",x===b))}
 function copyBtn(root){$$(".cmd button",root).forEach(b=>b.onclick=e=>{e.stopPropagation();const code=$("code",b.parentNode);
@@ -175,7 +176,7 @@ function lineupCard(l,i){
   return `<article class="lu" data-type="${l.type}" data-i="${i}" tabindex="0"><div class="top"><span class="ty">${TYPE[l.type]} · ${tln(l.uses,"{n} throw","{n} throws")}</span><span class="pill">${clock(l.t)}</span></div>
     <div class="route">${esc(l.from_zone)} → ${esc(nTo(l,S.cmap)||"?")}</div><div class="meta">${esc(HOWL(l.how))} · ${res}</div>
     <div class="cmd"><code>${esc(l.setpos)}</code><button type="button">${tl("Copy")}</button></div></article>`}
-function levelBtns(m,cur){const lv=(m.levels||[]);return lv.length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${lv.map(l=>`<button type="button" data-level="${l.key}" aria-pressed="${l.key===cur}">${esc(l.name)}</button>`).join("")}</div>`:""}
+function levelBtns(m,cur){const lv=(m.levels||[]);return lv.length>1?`<div class="btns" role="group" aria-label="${tl("Level")}">${lv.map(l=>`<button type="button" data-level="${l.key}" aria-pressed="${l.key===cur}">${esc(tl(l.name))}</button>`).join("")}</div>`:""}
 
 // ---------- view: full analysis ----------
 function findings(list){return (list||[]).map((f,i)=>`<article class="finding ${f.level||(i<2?"high":"mid")}"><div class="rank">${i+1}</div><div class="body">
@@ -204,7 +205,8 @@ const cls=(v,good,bad,higher=true)=>v==null?"":(higher?(v>=good?"good":v<=bad?"b
 // nearly every match red on grenades, where the whole base is). Fixed thresholds only without base data.
 function qcls(v,k,fb){if(v==null)return "";const m=(((P().advice||{}).bench||{}).metrics||{})[k];
   if(!m||m.p25==null||m.p75==null)return fb;return m.higher_better?(v>=m.p75?"good":v<=m.p25?"bad":""):(v<=m.p25?"good":v>=m.p75?"bad":"")}
-function trendRows(ms,selIdx){return ms.map((m,i)=>{const s=m.sum,nr=typeof m.rounds==="number"?m.rounds:(m.per_round||[]).length,
+// the rows of these matches (their indexes in ms): the list shows a part of them (24/12)
+function trendRows(ms,idx,selIdx){return idx.map(i=>{const m=ms[i],s=m.sum,nr=typeof m.rounds==="number"?m.rounds:(m.per_round||[]).length,
   n24=s.nades_unused!=null&&nr?s.nades_unused*24/nr:null;return `<tr class="click" data-i="${i}" tabindex="0" aria-selected="${i===selIdx}">
   <td>${fmtDate(m.time)}</td><td>${MAPN(m.map)}</td><td>${esc(m.mode)}</td><td><span class="res ${m.result}">${m.score.me}-${m.score.them}</span></td>
   <td class="n">${nr&&s.kast!=null&&s.adr!=null?rtBadge(rating2(s.kills,s.deaths,s.assists,s.adr,s.kast,nr)):"—"}</td>
@@ -237,7 +239,6 @@ function archCard(p){const A=p.advice.archetype;if(!A)return "";
       ${A.peers.map(x=>`<tr><td class="wrap">${esc(x.label)}</td><td class="n">${esc(x.you)}</td><td class="n">${esc(x.peers)}</td><td class="n">${esc(x.best)}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">${tl("{n} players in the base have this archetype. \"The best\": the quarter with the most kills per round.",{n:A.n_peers})}</p>`:""}
     <div class="fix"><h4>${tl("To play this role well")}</h4><ol>${A.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>
-    <div class="srcs"><span class="note">${tl("Sources:")}</span>${A.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("")}</div>
   </article>`}
 function proCard(x,metric,label){return `<div class="pro"><div class="top"><b>${esc(x.name)}</b><span class="sim">${x[metric]}%</span></div>
   <span class="note">${esc(x.team||"")}${x.role_name?` · ${esc(x.role_name)}`:""}</span>
@@ -266,13 +267,13 @@ function deepCard(p){const X=p.deep;if(!X)return "";const r=X.reaction,a=X.preai
 function midCard(p){const M0=(p.advice.plan||{}).mid;if(!M0)return "";const own=x=>!(READ_MID.has(x.id)&&readsOf().all),M={weak:M0.weak.filter(own),strong:M0.strong.filter(own)};
   if(!M.weak.length&&!M.strong.length)return "";
   return `<article class="card"><h3>${tl("Mid-round at a glance")}</h3><ul>${M.weak.slice(0,3).map(w=>`<li>${esc(w.text)}${w.fix?` <b>${esc(w.fix)}</b>`:""}</li>`).join("")}${M.strong.slice(0,2).map(s=>`<li class="good">${esc(s.text)}</li>`).join("")}</ul>
-   <p><a href="#midround" style="color:var(--ct)">${tl("Rotation routes, positions by weapon and reflexes: Mid-round tab")}</a></p></article>`}
+   <p><a href="#midround" style="color:var(--ct)">${tl("Rotation routes, positions by weapon and reflexes: Mid-round")}</a></p></article>`}
 // a teammate's whole history (their matches without you too): their Steam history code, given by them
 async function fillFollow(p){const box=$("#follow-card");if(!box)return;let st;
   try{st=await (await fetch(`/api/steam/status?sid=${p.steamid}`)).json()}catch(e){box.querySelector(".note").textContent=tl("Wily's local server isn't responding.");return}
   const inp="font:14px var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:5px 8px";
   box.innerHTML=`<h3>${tl("Follow {name}'s matches",{name:esc(p.name)})} ${st.has_auth?`<span class="pill" style="color:var(--good)">${tl("on")}</span>`:""}</h3>
-   <p>${tl("Only the matches already on this PC are analyzed for {name}: the ones you played together. To find <b>every match {name} plays, even without you</b>, they can give you two codes from {link} (signed in to <b>their own</b> account): their authentication code, and the code of one of their matches. For a single match, they can also send you its share code (CSGO-…): paste it in the search bar.",{name:esc(p.name),link:`<a href="${esc((st.links||{}).auth||"https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128")}" target="_blank" rel="noopener" style="color:var(--ct)">${tl("Steam's CS2 help page")}</a>`})}</p>
+   <p>${tl("Only the matches already on this PC are analyzed for {name}: the ones you played together. To find <b>every match {name} plays, even without you</b>, they can give you two codes from {link} (signed in to <b>their own</b> account): their authentication code, and the code of one of their matches. For a single match, they can also send you its share code (CSGO-…): paste it in the search at the top of the page.",{name:esc(p.name),link:`<a href="${esc((st.links||{}).auth||"https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128")}" target="_blank" rel="noopener" style="color:var(--ct)">${tl("Steam's CS2 help page")}</a>`})}</p>
    <div class="row"><input id="fo-auth" type="password" autocomplete="off" spellcheck="false" placeholder="${st.has_auth?tl("already saved"):tl("Their authentication code XXXX-XXXXX-XXXX")}" style="width:270px;${inp}">
      <input id="fo-known" type="text" autocomplete="off" spellcheck="false" placeholder="${tl("Code of one of their matches CSGO-…")}" style="flex:1;min-width:240px;${inp}"></div>
    <div class="row"><button type="button" class="primary" id="fo-save">${tl("Save and check")}</button>
@@ -309,8 +310,10 @@ function matchReads(m){const R=m.reads;if(!R)return "";const M=readsOf().meta||{
     return `<li class="${t}"><span class="rd-t">${esc((M[k]||{}).title||k)}</span><span class="rd-v"><b>${x.value}</b> ${READ_LINE[k](x)}${ref&&ref.median!=null?`<span class="note"> · ${tl("base {v}",{v:pc0(ref.median)})}</span>`:""}</span>${rchips(x.rounds)}</li>`});
   const sp=Object.entries(R.spots||{}).filter(([k,c])=>c>=2).slice(0,2).map(([k,c])=>`<li><span class="rd-t">${tl("Death spot")}</span><span class="rd-v">${tl("<b>{n}</b> deaths at {place}",{n:c,place:esc(k)})}</span></li>`);
   if(!rows.length&&!sp.length)return "";
-  return `<section class="mreads"><h3>${tl("Analyst reads")} ${itip(tl("What a team's analyst would point at in this demo. A round opens it in the 2D replay below; \"base\" is the base's median player."))}</h3><ul class="rd-list">${rows.join("")}${sp.join("")}</ul></section>`}
-// one read over several matches: you against the base, higher ranks and pros, the fix, where it happened, the sources
+  const nr=new Set(READ_IDS.flatMap(k=>(R[k]&&R[k].of&&R[k].rounds)||[])).size;
+  return fold([tl("Analyst reads"),tln(rows.length+sp.length,"{n} point","{n} points"),nr?tln(nr,"{n} round to rewatch","{n} rounds to rewatch"):""].filter(Boolean).join(" · "),
+    `<p class="note">${tl("What a team's analyst would point at in this demo. A round opens it in the 2D replay; \"base\" is the base's median player.")}</p><ul class="rd-list">${rows.join("")}${sp.join("")}</ul>`,"m-reads")}
+// one read over several matches: you against the base, higher ranks and pros, the fix, where it happened
 function readCard(i,M,bench,foldWhere){const mt=M[i.id]||{},ref=i.ref||{},hb=mt.higher_better,pct=i.pct;
   if(i.id==="spot")return `<article class="rd-card sev-medium"><div class="rd-h"><span class="tag">${tl("habit")}</span><h4>${tl("You keep dying at {place} ({map})",{place:esc(i.place),map:esc(MAPN(i.map))})}</h4></div>
     <p class="fix">${tl("<b class=\"num\">{n}</b> of your {of} deaths on {map}: the enemies can expect you there. Change the angle or the timing.",{n:i.value,of:i.of,map:esc(MAPN(i.map))})}</p></article>`;
@@ -324,13 +327,20 @@ function readCard(i,M,bench,foldWhere){const mt=M[i.id]||{},ref=i.ref||{},hb=mt.
    <p class="what">${esc(mt.what||"")}${hb?` ${tl("(higher is better)")}`:""}.</p>
    ${i.severity&&i.severity!=="positive"&&mt.fix?`<p class="fix"><b>${tl("Fix")}</b> ${esc(mt.fix)}</p>`:""}
    ${(i.where||[]).length?(w=>foldWhere?`<details class="rd-where"><summary>${tln(i.where.length,"Where it happened ({n} match)","Where it happened ({n} matches)")}</summary>${w}</details>`:w)(`<div class="where">${i.where.map(x=>`<span><span class="note">${esc(fmtDate(x.time).split(",").slice(0,2).join(","))} · ${esc(MAPN(x.map))}</span>${rchips(x.rounds.slice(0,6),x.id)}</span>`).join("")}</div>`):""}
-   ${(mt.src||[]).length?`<p class="src">${tl("Sources:")} ${mt.src.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(" · ")}</p>`:""}</article>`}
+  </article>`}
 function readsSection(p,set,title,note){if(!set||!set.matches||!(set.items||[]).length)return "";const M=readsOf().meta||{};
   return `<h3>${title} ${itip(`${note} ${tl("On each bar, the black tick is the base median and the gold one the pros.")}`)}</h3><div class="rd-cards">${set.items.map(i=>readCard(i,M,p.advice.bench,true)).join("")}</div>`}
 // a round button (R7): the match's 2D replay at that round (another match: opened first)
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-goround]");if(!b)return;const n=+b.dataset.goround,mid=b.dataset.mid,p=P();if(!p)return;
   if(mid&&(S.view!=="matches"||((p.matches[S.match]||{}).id!==mid))){const i=p.matches.findIndex(x=>x.id===mid);if(i<0)return;S.match=i;S.mpin=true;S.goRound=n;go("matches");return}
-  const rb=$(`#v-matches .rp-rounds [data-rn="${n}"]`);if(rb){rb.click();rb.closest(".radar-box").scrollIntoView({behavior:"smooth",block:"center"})}else S.goRound=n});
+  showRound(n)});
+// that round picked in the strip and brought on screen, the replay under it; a replay still loading takes it when it is there
+// (S.goRound); without a replay, the strip shows which round it is
+function showRound(n){const st=$("#m-rounds");if(!st||st.hasAttribute("aria-busy")){S.goRound=n;return}
+  const c=$(`[data-rn="${n}"]`,st);if(!c)return;
+  $$("[aria-current]",st).forEach(x=>x.removeAttribute("aria-current"));
+  if(c.tagName==="BUTTON"){c.click();c.focus({preventScroll:true})}else c.setAttribute("aria-current","true");
+  st.scrollIntoView({behavior:"smooth",block:"start"})}
 // ---------- the analyst's brief on top of each tab (04/10): the essentials first, the detail after ----------
 // 05/10: what works here and what costs you here; the page's next step is folded into the second card ("to try
 // here"): the one priority of the app is the focus of the week. BRIEF_CAP collects the briefs for the Profile.
@@ -365,22 +375,46 @@ function mapBrief(p,m){const ms=p.matches.filter(x=>x.map===m.map),w=ms.filter(x
     fix:[w<l?rec:null,...zs.filter(z=>z.verdict==="avoid").slice(0,2).map(zl)],
     next:g?tl("Learn this {side} grenade: {nade}",{side:g.side,nade:`${TYPE[g.type]} ${esc(g.from)} → ${esc(nTo(g,m.map)||"?")} <span class="note">(${tln(g.pro_uses,"{n} pro throw","{n} pro throws")})</span>`}):(note&&note.plan&&note.plan[0])||null,
     nextLabel:tl("Next time on {map}",{map:esc(MAPN(m.map))})})}
+// ---------- Details (24/12, the user: "Les 4", the lighter screens: four of the profile's six tabs were opened on 5 % of the
+// days, less than a minute each): the reads, then those four pages folded under their titles, drawn when opened. Each
+// keeps its view's name: the address, the title and the usage counters' page while you are in it ----------
+const PFOLDS={maps:[tl("Maps and grenades"),()=>renderMaps()],progress:[tl("Weapons & buys"),()=>renderProgress()],midround:[tl("Mid-round"),()=>renderMidround()],routine:[tl("Habits"),()=>renderRoutine()]};
+const viewPage=v=>PFOLDS[v]?"analysis":v;   // the container a view is drawn in: v-analysis for the four
+const pfold=k=>$(`#v-analysis [data-fold="pf-${k}"]`);
+// the part of Details you are in now: the same history entry (back leaves Details, it doesn't close its folds one by one)
+function inPart(k){if(S.view===k)return;S.view=k;usageView(k,k==="analysis");setTitle();navQuiet++;try{syncUrl()}finally{navQuiet--}}
+function wirePfolds(){for(const [k,[,draw]] of Object.entries(PFOLDS)){const d=pfold(k);let on=d.open;if(on)draw();
+  d.ontoggle=()=>{if(d.open===on)return;on=d.open;   // a fold drawn open sends the event too
+    if(on&&!$("#v-"+k).firstChild)draw();
+    if(on)inPart(k);else if(S.view===k)inPart("analysis")}}}
+// a click in another part than the last one opened: you are in that one (before usageKey names the click: this listener is first)
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("button,a,summary,input,[tabindex]"),w=x&&x.closest(".view");if(!w||!w.closest("#v-analysis")||!$("#v-maps"))return;
+  if(!String((x.parentNode.dataset||{}).fold||"").startsWith("pf-"))inPart(w.id.slice(2))},true);
+// every article behind the reads, the role, the reflexes and the habits, once each (24/12: they were repeated under each card)
+function detailSources(p){const A=p.advice||{},PL=A.plan||{},R=PL.reads||{},by=new Map();
+  const add=l=>(l||[]).forEach(x=>{const u=x&&x.url&&x.url.replace(/\/$/,"");if(u&&!by.has(u))by.set(u,x)});
+  (((R.all||{}).items)||[]).forEach(i=>add(((R.meta||{})[i.id]||{}).src));add((A.archetype||{}).sources);(PL.playbook||[]).forEach(x=>add(x.src));
+  add((PL.level||{}).src);add([(PL.context||{}).rating_source]);Object.values(PL.party||{}).forEach(x=>add(x.src));
+  return [...by.values()]}
 function renderAnalysis(){
   const p=P(),v=$("#v-analysis"),ms=p.matches;const rec={win:0,draw:0,loss:0};ms.forEach(m=>rec[m.result]++);
-  const auto=p.advice.rules.map((r,i)=>({level:i<2?"high":"mid",title:r.title,evidence:r.why,fix:r.do,standing:r.standing,target:r.target,bench:r.bench,drills:r.drills,sources:r.sources}));
+  const auto=p.advice.rules.map((r,i)=>({level:i<2?"high":"mid",title:r.title,evidence:r.why,fix:r.do,standing:r.standing,target:r.target,bench:r.bench,drills:r.drills,sources:r.sources})),src=detailSources(p);
   v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)} · ${tln(ms.length,"{n} match analyzed","{n} matches analyzed")}</span><h2>${tl("Full analysis")}</h2></div></div>
     ${missNote(p)}
     ${analysisBrief(p,auto)}
     ${D.local&&p.steamid!==D.own?`<article class="card form" id="follow-card"><h3>${tl("Follow {name}'s matches",{name:esc(p.name)})}</h3><p class="note">${tl("Loading…")}</p></article>`:""}
-    ${anchor("an-reads")}${readsSection(p,readsOf().all,tln(ms.length,"What an analyst points at · {n} match","What an analyst points at · {n} matches"),tl("Read in your demos the way a team's analyst would, each against the base (its median player, the players ranked above you) and against pros when their demos show it. A round opens the match's 2D replay."))}
-    ${anchor("an-base")}${benchSection(p)}
-    ${anchor("an-role")}${fold((p.advice.archetype||{}).name?tl("Your role: {name} · weapons, score per role, how to play it",{name:esc(p.advice.archetype.name)}):tl("Your role · weapons, score per role, how to play it"),archCard(p))}
+    ${readsSection(p,readsOf().all,tln(ms.length,"What an analyst points at · {n} match","What an analyst points at · {n} matches"),tl("Read in your demos the way a team's analyst would, each against the base (its median player, the players ranked above you) and against pros when their demos show it. A round opens the match's 2D replay."))}
+    ${benchSection(p)}
+    ${fold((p.advice.archetype||{}).name?tl("Your role: {name} · weapons, score per role, how to play it",{name:esc(p.advice.archetype.name)}):tl("Your role · weapons, score per role, how to play it"),archCard(p))}
     ${fold(tl("Deep analysis · reaction time, crosshair placement, your zones against pros"),deepCard(p))}
-    ${anchor("an-pros")}${fold(`${tl("Pros who play like you")}${((p.advice.pros||{}).similar||[]).length?` · ${p.advice.pros.similar.slice(0,3).map(x=>esc(x.handle||x.name||"")).join(", ")}…`:""}`,prosBlock(p))}
+    ${fold(`${tl("Pros who play like you")}${((p.advice.pros||{}).similar||[]).length?` · ${p.advice.pros.similar.slice(0,3).map(x=>esc(x.handle||x.name||"")).join(", ")}…`:""}`,prosBlock(p))}
     ${fold(tl("Public profile and rankings · Premier, Competitive, ranks per map"),extrasBlock(p))}
-    ${leetBlock(p)}`;
+    ${leetBlock(p)}
+    ${Object.entries(PFOLDS).map(([k,[t]])=>fold(t,`<div class="view" id="v-${k}"></div>`,"pf-"+k)).join("")}
+    ${fold(`${tl("Sources")} <small>${src.length}</small>`,src.length?`<ul class="srclist">${src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></li>`).join("")}</ul>`:"","an-sources")}`;
   $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=+r.dataset.i;S.mpin=true;go("matches")};r.onkeydown=e=>{if(e.key==="Enter")r.click()}});
   copyBtn(v);
+  wirePfolds();
   fillFollow(p);
 }
 
@@ -391,7 +425,7 @@ const CAPS={control:[tl("Size = number of duels in the zone. Color = the side th
  open:[tl("First kill of each round, all players."),`<span><i style="background:var(--t)"></i>${tl("T opening")}</span><span><i style="background:var(--ct)"></i>${tl("CT opening")}</span>`]};
 // round by round from the demo: where the Ts went and how fast, who died where and when
 function storyBlock(m){const side={};m.per_round.forEach(r=>side[r.round]=r.side);
-  const rows=m.story.filter(s=>side[s.r]),ct=rows.filter(s=>side[s.r]==="CT"),tt=rows.filter(s=>side[s.r]==="T");
+  const rows=(m.story||[]).filter(s=>side[s.r]);if(!rows.length)return "";const ct=rows.filter(s=>side[s.r]==="CT"),tt=rows.filter(s=>side[s.r]==="T");
   const lone=s=>s.td.filter(d=>d[2]&&d[1]<(s.at??60)).length;
   const sum=(xs,who)=>{if(!xs.length)return "";const c=k=>xs.filter(s=>s.dyn===k).length,A=xs.filter(s=>s.site==="A").length,B=xs.filter(s=>s.site==="B").length,L=xs.filter(s=>lone(s)).length;
     const parts=[tln(c("rush"),"{n} rush","{n} rushes"),tln(c("exec"),"{n} execute","{n} executes"),tln(c("late"),"{n} late hit","{n} late hits")];if(c("fast"))parts.push(tln(c("fast"),"{n} fast push by 1-2 Ts","{n} fast pushes by 1-2 Ts"));if(c("none"))parts.push(tln(c("none"),"{n} round without a real attack","{n} rounds without a real attack"));
@@ -402,37 +436,55 @@ function storyBlock(m){const side={};m.per_round.forEach(r=>side[r.round]=r.side
   const att=s=>{if(s.site!=="A"&&s.site!=="B")return `<b>${tl("No clear attack")}</b>`;
     const b=[s.play_name?`<b>${esc(s.play_name)}</b>${/^Rush/.test(s.play_name)?"":` · ${esc(DYN_EN[s.dyn]||"")}`}`:`<b>${s.site} · ${esc(DYN_EN[s.dyn]||"")}</b>`];
     if(s.at!=null)b.push(`${s.in?tl("on the site at {t}",{t:clock(s.at)}):tl("stopped at {t}",{t:clock(s.at)})}${s.grp?`, ${tln(s.grp,"{n} T","{n} Ts")}`:""}`);if(s.plant)b.push(tl("bomb {t}",{t:clock(s.plant[1])}));if(s.lurk)b.push(tl("a T stayed near the other site"));if(s.bunch)b.push(tl("3 Ts down in 10 s at {place}",{place:esc(s.bunch[0])}));return b.join("<br>")};
-  return `<h3>${tl("How each round went")} ${itip(tl("From the demo: where the Ts went and how fast, who died where and when. A T killed with no teammate close by (about 25 m) and not traded is marked <i>alone</i>. Clock times as in game."))}</h3>
+  return fold(`${tl("How each round went")} · ${tln(rows.length,"{n} round","{n} rounds")} · ${tl("Who died where")}`,`<p class="note">${tl("From the demo: where the Ts went and how fast, who died where and when. A T killed with no teammate close by (about 25 m) and not traded is marked <i>alone</i>. Clock times as in game.")}</p>
    <ul class="big-list">${sum(ct,tl("The Ts you faced"))}${sum(tt,tl("Your team as T"))}</ul>
    <div class="tbl"><table class="story"><thead><tr><th>${tl("Round")}</th><th>${tl("The Ts")}</th><th>${tl("Who died where")}</th><th>${tl("Won by")}</th></tr></thead><tbody>
-   ${rows.map(s=>`<tr><td><b>${s.r}</b><br><span class="note">${tl("you {side}",{side:side[s.r]})}</span></td><td class="wrap">${att(s)}</td><td class="wrap feed">${feed(s)}</td><td>${s.tw?tl("Ts"):tl("CTs")}</td></tr>`).join("")}</tbody></table></div>`}
+   ${rows.map(s=>`<tr><td><b>${s.r}</b><br><span class="note">${tl("you {side}",{side:side[s.r]})}</span></td><td class="wrap">${att(s)}</td><td class="wrap feed">${feed(s)}</td><td>${s.tw?tl("Ts"):tl("CTs")}</td></tr>`).join("")}</tbody></table></div>`,"m-story")}
+// the strip of rounds, by round number (24/12, "allégé les interfaces": it is also the replay's round picker): a button
+// for each round the replay has (data-ri: its place there, the key the usage counters know), the others as information;
+// a round of the replay without you in it (you joined late) has its number only
+const BUY_N=x=>({eco:tl("eco"),"force/half":tl("force buy"),full:tl("full buy")})[x]||x;
+function roundStrip(m,R){const at=new Map(((R||{}).rounds||[]).map((r,i)=>[r.n,i])),mine=new Map(m.per_round.map(r=>[r.round,r]));
+  return [...new Set([...mine.keys(),...at.keys()])].sort((a,b)=>a-b).map(n=>{const r=mine.get(n),i=at.get(n),
+    say=esc(r?tl("Round {n} ({side}, {role}): {res}, {k} kill(s), {d} death(s), your buy {my} / team {team}",{n,side:r.side,role:roleOf(m.map,r.side)==="attack"?tl("attack"):tl("defense"),res:r.won?tl("won"):tl("lost"),k:r.kills,d:r.deaths,my:BUY_N(r.my_buy),team:BUY_N(r.team_buy)}):tl("Round {n}",{n})),
+    cell=`class="rd ${r?r.side:""}" title="${say}"><span>${n}</span>${r?`<span class="${r.won?"w":"l"}">${r.won?tl("W"):tl("L")}</span><span>${r.kills}-${r.deaths}</span>`:"<span>—</span>"}`;
+    return i==null?`<div data-rn="${n}" ${cell}</div>`:`<button type="button" data-ri="${i}" data-rn="${n}" aria-pressed="false" aria-label="${say}" tabindex="-1" ${cell}</button>`}).join("")}
 function renderMatches(){
   const p=P(),v=$("#v-matches"),ms=p.matches;if(S.match>=ms.length){S.match=0;S.mpin=false}
   const m=ms[S.match];
   if(!m){v.innerHTML=p.advice.leetify?`<div class="empty">${tl("No analyzed demo for this player. Here are their recent matches according to Leetify.")}</div>${leetBlock(p)}`:`<div class="empty">${tl("No analyzed match yet.")}</div>`;return}
-  const s=m.sum,md=m.map_data;const st={layer:"control",level:md.levels[0].key,side:"all"},lim=S.mall||S.match>=10?ms.length:10;
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tln(ms.length,"{n} match · pick one below","{n} matches · pick one below")}</span><h2>${tl("Matches")}</h2></div></div>
-  <div class="tbl"><table>${TREND_HEAD}<tbody>${trendRows(ms.slice(0,lim),S.match)}</tbody></table></div>${ms.length>lim?`<button type="button" class="more-btn" id="mall">${tl("All {n} matches",{n:ms.length})}</button>`:""}
-  <div class="head" id="mhead"><div style="display:grid;gap:4px"><span class="eyebrow">${fmtDate(m.time)} · ${tln(m.rounds,"{n} round","{n} rounds")} · ${RES[m.result]}${s.clutches?` · ${tl("{w}/{n} clutches won",{w:s.clutches_won,n:s.clutches})}`:""}${m.hostage?` · ${tl("hostage map: CTs attack")}`:""}</span>
-    <h2>${MAPN(m.map)} · ${esc(m.mode)}</h2></div><div class="record"><span>${m.score.me}-${m.score.them}</span></div>
-    ${D.local?`<button type="button" class="close" id="reanalyze" title="${tl("Extract this match again from its demo, then update your profile and plan (a minute or two)")}">${tl("Re-analyze this match")}</button>`:""}</div>
-  ${secNav([m.notes?["m-coach",tl("Coach")]:null,m.reads?["m-reads",tl("Analyst reads")]:null,["m-rounds",tl("Rounds")],["m-zones",tl("Zones")],["m-replay",tl("2D replay")]])}
-  ${anchor("m-coach")}${m.notes?findings(m.notes.priorities):""}
-  ${anchor("m-reads")}${matchReads(m)}
-  ${anchor("m-rounds")}${m.story&&m.story.length?storyBlock(m):""}
-  <h3>${tl("Your rounds")}</h3><div class="timeline-wrap"><div class="timeline">${m.per_round.map(r=>`<div class="rd ${r.side}" title="${tl("Round {n} ({side}, {role}): {res}, {k} kill(s), {d} death(s), your buy {my} / team {team}",{n:r.round,side:r.side,role:roleOf(m.map,r.side)==="attack"?tl("attack"):tl("defense"),res:r.won?tl("won"):tl("lost"),k:r.kills,d:r.deaths,my:r.my_buy,team:r.team_buy})}"><span>${r.round}</span><span class="${r.won?"w":"l"}">${r.won?tl("W"):tl("L")}</span><span>${r.kills}-${r.deaths}</span></div>`).join("")}</div></div>
-  ${anchor("m-zones")}<div class="stage"><div class="radar-box">
+  const s=m.sum,md=m.map_data,st={layer:"control",level:md.levels[0].key};
+  const myZ={};["T","CT"].forEach(sd=>Object.entries(md.me[sd]?.zones||{}).forEach(([k,z])=>{const o=myZ[k]||(myZ[k]={k:0,d:0});o.k+=z.kills;o.d+=z.deaths}));
+  const kd=x=>x==null?"—":x.toFixed(2),pill=x=>x==null?"":x>=1.4?` <span class="pill strong">${tl("strong")}</span>`:x<=0.75?` <span class="pill weak">${tl("weak")}</span>`:"";
+  const zs=md.zones.map(z=>({z,g:md.general[z.key]})).filter(x=>x.g&&x.g.duels).sort((a,b)=>b.g.duels-a.g.duels);
+  const zones=zs.length?`<div class="stage"><div class="radar-box">
       <div class="btns" role="group" aria-label="${tl("Layer")}">${[["control",tl("Zone control")],["mine",tl("Your kills and deaths")],["heatT",tl("Your T presence")],["heatCT",tl("Your CT presence")],["open",tl("Opening duels")]].map(([k,t])=>`<button type="button" data-layer="${k}" aria-pressed="${k==="control"}">${t}</button>`).join("")}</div>
       ${levelBtns(md,st.level)}
       <svg class="radar" viewBox="${(D.viewboxes[m.map]||[0,0,1024,1024]).join(" ")}" role="img" aria-label="${tl("Radar")}"><image x="0" y="0" width="1024" height="1024"></image><g></g></svg><div class="caption"></div></div>
-    <div style="display:grid;gap:10px;min-width:0"><h3>${tl("Zones of the match")}</h3><div class="tbl"><table><thead><tr><th>${tl("Zone")}</th><th class="n">${tl("Duels")}</th><th class="n">K/D T</th><th class="n">K/D CT</th><th class="n">${tl("You")}</th></tr></thead><tbody id="mzt"></tbody></table></div></div></div>`;
-  $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=+r.dataset.i;S.mpin=true;syncUrl();renderMatches();$("#mhead").scrollIntoView({behavior:"smooth"})};r.onkeydown=e=>{if(e.key==="Enter")r.click()}});
-  const ma=$("#mall",v);if(ma)ma.onclick=()=>{S.mall=true;renderMatches()};
+    <div class="tbl"><table><thead><tr><th>${tl("Zone")}</th><th class="n">${tl("Duels")}</th><th class="n">K/D T</th><th class="n">K/D CT</th><th class="n">${tl("You")}</th></tr></thead><tbody>${zs
+      .map(({z,g})=>`<tr><td>${esc(z.name)}</td><td class="n">${g.duels}</td><td class="n">${kd(g.T.kd)}${pill(g.T.kd)}</td><td class="n">${kd(g.CT.kd)}${pill(g.CT.kd)}</td><td class="n">${myZ[z.key]?myZ[z.key].k+"-"+myZ[z.key].d:"—"}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+  const fixes=findings((m.notes||{}).priorities),nr=m.per_round.length;
+  // 24/12, the user: "allégé les interfaces": the match first (its rounds pick the replay's, the corrections beside it),
+  // the rest folded under a line that says what is inside
+  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tln(ms.length,"{n} match · pick one below","{n} matches · pick one below")}</span><h2>${tl("Matches")}</h2></div></div>
+  <div class="tbl" id="mlist"><table>${TREND_HEAD}<tbody></tbody></table></div>${ms.length>5?`<button type="button" class="more-btn" id="mall" aria-controls="mlist"></button>`:""}
+  <div class="head" id="mhead" tabindex="-1"><div style="display:grid;gap:4px"><span class="eyebrow">${fmtDate(m.time)} · ${tln(m.rounds,"{n} round","{n} rounds")} · ${RES[m.result]}${s.clutches?` · ${tl("{w}/{n} clutches won",{w:s.clutches_won,n:s.clutches})}`:""}${m.hostage?` · ${tl("hostage map: CTs attack")}`:""}</span>
+    <h2>${MAPN(m.map)} · ${esc(m.mode)}</h2></div><div class="record"><span>${m.score.me}-${m.score.them}</span></div></div>
+  <div class="timeline" id="m-rounds" role="group" aria-label="${tl("Your rounds")}" aria-busy="true" style="--c24:${Math.min(nr,30)};--c12:${Math.min(nr,12)};--c8:${Math.min(nr,8)}">${roundStrip(m)}</div>
+  <div class="mgrid${fixes?"":" solo"}"><section id="m-replay"></section>${fixes?`<section class="m-fix" aria-label="${tl("Coach")}">${fixes}</section>`:""}</div>
+  <div>${matchReads(m)}${storyBlock(m)}${fold(`${tl("Zones of the match")} · ${tln(zs.length,"{n} zone","{n} zones")} · ${tl("Your kills and deaths")} · ${tl("Opening duels")}`,zones,"m-zones")}</div>
+  ${D.local?`<button type="button" class="more-btn" id="reanalyze" title="${tl("Extract this match again from its demo, then update your profile and plan (a minute or two)")}">${tl("Re-analyze this match")}</button>`:""}`;
+  // the list: the 5 latest; an older match on screen (a link, an address) takes the fifth row
+  const ma=$("#mall",v),list=all=>{S.mall=all;const idx=ms.map((_,i)=>i).filter(i=>all||i<(S.match<5?5:4)||i===S.match);
+    $("#mlist tbody",v).innerHTML=trendRows(ms,idx,S.match);if(ma){ma.textContent=all?tl("Close"):tl("All {n} matches",{n:ms.length});ma.setAttribute("aria-expanded",all)}
+    $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=+r.dataset.i;S.mpin=true;S.goRound=null;syncUrl();renderMatches();const h=$("#mhead");h.focus({preventScroll:true});h.scrollIntoView({behavior:all?"auto":"smooth"})};r.onkeydown=e=>{if(e.key==="Enter")r.click()}})};
+  list(!!S.mall);if(ma)ma.onclick=()=>{const all=!S.mall;list(all);if(!all)ma.scrollIntoView({block:"center"});
+    else{const r=$(`#mlist tr.click[data-i="${S.match<5?5:4}"]`,v);if(r)r.focus({preventScroll:true})}};   // on the first row that appeared
   const rb=$("#reanalyze",v);if(rb)rb.onclick=async()=>{rb.disabled=true;rb.textContent=tl("Re-analysis running…");
-    jobFrom=S.view;try{const r=await fetch("/api/reanalyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sid:p.steamid,mid:m.id})});const j=await r.json();
+    const from=S.view;try{const r=await fetch("/api/reanalyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sid:p.steamid,mid:m.id})});const j=await r.json();
       if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");rb.disabled=false;rb.textContent=tl("Re-analyze this match");if(r.status===409)poll();return}
-      poll()}catch(e){jobPanel(tl("<b>Wily's local server isn't responding.</b> Restart Wily.bat and it will be back."),"err");rb.disabled=false;rb.textContent=tl("Re-analyze this match")}};
-  const box=$(".radar-box",v),ov=$("g",box);
+      jobFrom=from;poll()}catch(e){jobPanel(tl("<b>Wily's local server isn't responding.</b> Restart Wily.bat and it will be back."),"err");rb.disabled=false;rb.textContent=tl("Re-analyze this match")}};
+  const box=$('[data-fold="m-zones"] .radar-box',v),ov=box&&$("g",box);
   function draw(){
     $("image",box).setAttribute("href",D.radars[`${m.map}:${st.level}`]||"");ov.replaceChildren();const L=st.level;
     $(".caption",box).innerHTML=`<span>${CAPS[st.layer][0]}</span>${CAPS[st.layer][1]}`;
@@ -451,50 +503,51 @@ function renderMatches(){
         const g=tip(el("g",{},ov),tl("Round {n} ({side}): died at {zone} at {t} s, killed from {kz} ({weapon})",{n:k.round,side:k.side,zone:k.zone,t:k.t,kz:k.killer_zone,weapon:k.weapon}));
         el("path",{d:`M${k.px[0]-6} ${k.px[1]-6}L${k.px[0]+6} ${k.px[1]+6}M${k.px[0]+6} ${k.px[1]-6}L${k.px[0]-6} ${k.px[1]+6}`,style:"stroke:var(--bad);stroke-width:3.5;stroke-linecap:round"},g);el("text",{x:k.px[0]+9,y:k.px[1]+4,class:"zsmall",style:"fill:#ffb3ae"},ov).textContent=k.round})}
   }
-  $$("[data-layer]",box).forEach(b=>b.onclick=()=>{st.layer=b.dataset.layer;press(box,"[data-layer]",b);draw()});
-  $$("[data-level]",box).forEach(b=>b.onclick=()=>{st.level=b.dataset.level;press(box,"[data-level]",b);draw()});
-  const myZ={};["T","CT"].forEach(sd=>Object.entries(md.me[sd]?.zones||{}).forEach(([k,z])=>{const o=myZ[k]||(myZ[k]={k:0,d:0});o.k+=z.kills;o.d+=z.deaths}));
-  const kd=x=>x==null?"—":x.toFixed(2),pill=x=>x==null?"":x>=1.4?` <span class="pill strong">${tl("strong")}</span>`:x<=0.75?` <span class="pill weak">${tl("weak")}</span>`:"";
-  $("#mzt").innerHTML=md.zones.map(z=>({z,g:md.general[z.key]})).filter(x=>x.g&&x.g.duels).sort((a,b)=>b.g.duels-a.g.duels).slice(0,16)
-    .map(({z,g})=>`<tr><td>${esc(z.name)}</td><td class="n">${g.duels}</td><td class="n">${kd(g.T.kd)}${pill(g.T.kd)}</td><td class="n">${kd(g.CT.kd)}${pill(g.CT.kd)}</td><td class="n">${myZ[z.key]?myZ[z.key].k+"-"+myZ[z.key].d:"—"}</td></tr>`).join("");
-  draw();
-  const rh=document.createElement("section");rh.id="m-replay";rh.style.cssText="display:grid;gap:10px;scroll-margin-top:150px";rh.innerHTML=`<h3>${tl("2D replay")} ${itip(tl("Every round replayed on the radar (every 0.5 s): your dot has a white ring, crosses are deaths, colored circles are grenades."))}</h3><div class="rp-host"></div>`;
-  v.appendChild(rh);replayBlock($(".rp-host",rh),p,m);
+  if(box){$$("[data-layer]",box).forEach(b=>b.onclick=()=>{st.layer=b.dataset.layer;press(box,"[data-layer]",b);draw()});
+    $$("[data-level]",box).forEach(b=>b.onclick=()=>{st.level=b.dataset.level;press(box,"[data-level]",b);draw()});draw()}
+  replayBlock($("#m-replay",v),$("#m-rounds",v),p,m);
 }
 
 // ---------- 2D replay ----------
+// the round comes from the strip above it (24/12: the replay had its own row of rounds, the same list twice)
 const RP={};
-async function replayBlock(host,p,m){
-  host.innerHTML=`<div class="radar-box"><div class="rp-rounds" role="group" aria-label="${tl("Round")}"></div>
-    <div class="rp-ctl"><button type="button" class="rp-play" style="font:600 13px var(--f-body);padding:5px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:3px;cursor:pointer">${tl("Play")}</button>
+async function replayBlock(host,strip,p,m){
+  host.innerHTML=`<div class="rp-h"><h3>${tl("2D replay")} ${itip(tl("Every round replayed on the radar (every 0.5 s): your dot has a white ring, crosses are deaths, colored circles are grenades."))}</h3><span class="note"></span></div><div class="radar-box">
+    <div class="rp-ctl"><button type="button" class="rp-play">${tl("Play")}</button>
       <input type="range" class="rp-t" min="0" max="100" step="0.5" value="0" aria-label="${tl("Round time")}"><span class="rp-time">0.0 s</span>
-      <select class="rp-speed" aria-label="${tl("Speed")}" style="font:13px var(--f-body);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:3px"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select></div>
-    <svg class="radar" viewBox="${(D.viewboxes[m.map]||[0,0,1024,1024]).join(" ")}" role="img" aria-label="${tl("2D replay")}"><image x="0" y="0" width="1024" height="1024"></image><g></g></svg>
+      <select class="rp-speed" aria-label="${tl("Speed")}"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select></div>
+    <svg class="radar" viewBox="${(D.viewboxes[m.map]||[0,0,1024,1024]).join(" ")}" role="img" aria-label="${tl("2D replay")}"><image x="0" y="0" width="1024" height="1024" href="${D.radars[`${m.map}:${m.map_data.levels[0].key}`]||""}"></image><g></g></svg>
     <div class="rp-feed"></div></div>`;
-  let R=RP[`${p.steamid}:${m.id}`];
-  if(!R){try{const r=await fetch(`replays/${p.steamid}/${m.id}.json`);R=r.ok?await r.json():null}catch(e){R=null}RP[`${p.steamid}:${m.id}`]=R}
-  if(!R){host.innerHTML=`<div class="empty">${tl("No 2D replay for this match: its demo wasn't extracted in detail.")}</div>`;return}
-  const me=R.players.findIndex(x=>x.steamid===p.steamid);const box=$(".radar-box",host),svg=$("svg",box),ov=$("g",svg),img=$("image",svg);
-  let ri=0,t=0,timer=null;const lv0=m.map_data.levels[0].key;img.setAttribute("href",D.radars[`${m.map}:${lv0}`]||"");
-  const rb=$(".rp-rounds",box);rb.innerHTML=R.rounds.map((r,i)=>{const pr=m.per_round.find(x=>x.round===r.n);return `<button type="button" class="${pr?pr.side:""}" data-ri="${i}" data-rn="${r.n}" aria-pressed="${i===0}" title="${pr?(pr.won?tl("won"):tl("lost")):""}">${r.n}</button>`}).join("");
+  const key=`${p.steamid}:${m.id}`;let R=RP[key];
+  if(!R)try{const r=await fetch(`replays/${p.steamid}/${m.id}.json`);R=r.ok?await r.json():null}catch(e){R=null}
+  await 0;   // a replay already here too: the page is drawn and back at its top (show) before a link's round moves it
+  if(!host.isConnected)return;   // another match opened meanwhile
+  strip.removeAttribute("aria-busy");const want=S.goRound;S.goRound=null;
+  if(!R||!(R.rounds||[]).length){host.parentNode.classList.add("norp");host.innerHTML=`<p class="note">${tl("No 2D replay for this match: its demo wasn't extracted in detail.")}</p>`;if(want)showRound(want);return}   // not kept: it may be made since
+  RP[key]=R;
+  const me=R.players.findIndex(x=>x.steamid===p.steamid),box=$(".radar-box",host),ov=$("g",$("svg",box));
+  let ri=0,t=0,timer=null;
+  strip.innerHTML=roundStrip(m,R);[[24,30],[12,12],[8,8]].forEach(([k,n])=>strip.style.setProperty("--c"+k,Math.min(strip.children.length,n)));strip.setAttribute("role","toolbar");const rounds=$$("[data-ri]",strip);
   const slider=$(".rp-t",box),lab=$(".rp-time",box),feed=$(".rp-feed",box);
   function frameAt(r,tt){let f=r.frames[0];for(const x of r.frames){if(x[0]<=tt)f=x;else break}return f}
-  function draw(){const r=R.rounds[ri];if(!r)return;ov.replaceChildren();const f=frameAt(r,t);
+  function draw(){const r=R.rounds[ri];if(!r)return;ov.replaceChildren();const f=frameAt(r,t),z=Math.max(1,.74/((ov.ownerSVGElement.getScreenCTM()||{}).a||.74));   // z: the names and dots kept at a readable size on a small map
     r.nades.filter(n=>n[0]<=t&&n[0]>t-15).forEach(n=>{const col=n[1]==="smoke"?"var(--smoke)":n[1]==="flash"?"var(--flash)":n[1]==="molotov"?"var(--molotov)":"var(--he)";
       el("circle",{cx:n[2],cy:n[3],r:n[1]==="smoke"?16:n[1]==="molotov"?12:8,style:`fill:${col};fill-opacity:${n[1]==="smoke"?.55:.45};stroke:${col}`},ov)});
     r.kills.filter(k=>k[0]<=t).forEach(k=>{el("path",{d:`M${k[3]-5} ${k[4]-5}L${k[3]+5} ${k[4]+5}M${k[3]+5} ${k[4]-5}L${k[3]-5} ${k[4]+5}`,style:`stroke:${k[2]===me?"#ff4d4d":"#bbb"};stroke-width:2.5;stroke-linecap:round;opacity:.9`},ov)});
-    if(f)f[1].forEach(([pi,x,y,sd])=>{const mine=pi===me;el("circle",{cx:x,cy:y,r:mine?9:6.5,style:`fill:${sd?"var(--ct)":"var(--t)"};stroke:${mine?"#fff":"#000"};stroke-width:${mine?3:1.2}`},ov);
-      el("text",{x:x+9,y:y-7,class:"pname"},ov).textContent=(R.players[pi]||{}).name||""});
+    if(f)f[1].forEach(([pi,x,y,sd])=>{const mine=pi===me;el("circle",{cx:x,cy:y,r:(mine?9:6.5)*z,style:`fill:${sd?"var(--ct)":"var(--t)"};stroke:${mine?"#fff":"#000"};stroke-width:${mine?3:1.2}`},ov);
+      el("text",{x:x+9*z,y:y-7*z,class:"pname",style:`font-size:${(10*z).toFixed(1)}px`},ov).textContent=(R.players[pi]||{}).name||""});
     lab.textContent=`${t.toFixed(1)} s`;slider.value=t;
     feed.innerHTML=r.kills.filter(k=>k[0]<=t).map(k=>`<span>${k[0].toFixed(1)} s · <b${k[1]===me?' class="good"':""}>${esc((R.players[k[1]]||{}).name||"?")}</b> → <b${k[2]===me?' class="bad"':""}>${esc((R.players[k[2]]||{}).name||"?")}</b> (${esc(k[5])})</span>`).join("")||`<span class="note">${tl("No kill yet.")}</span>`}
-  function setRound(i){ri=i;t=0;const r=R.rounds[i];slider.max=r.frames.length?r.frames[r.frames.length-1][0]:100;press(box,"[data-ri]",$(`[data-ri="${i}"]`,box));draw()}
-  $$("[data-ri]",box).forEach(b=>b.onclick=()=>{stop();setRound(+b.dataset.ri)});
+  function setRound(i){ri=i;t=0;const r=R.rounds[i],pr=m.per_round.find(x=>x.round===r.n);slider.max=r.frames.length?r.frames[r.frames.length-1][0]:100;
+    rounds.forEach(b=>{const on=+b.dataset.ri===i;b.setAttribute("aria-pressed",on);b.tabIndex=on?0:-1});   // one stop in the tab order, the arrows for the others
+    $(".rp-h .note",host).textContent=[tl("Round {n}",{n:r.n}),r.n===1||r.n===13?tl("pistol round"):pr&&pr.my_buy?tl("your buy: {type}",{type:BUY_N(pr.my_buy)}):""].filter(Boolean).join(" · ");draw()}
+  rounds.forEach((b,k)=>{b.onclick=()=>{$$("[aria-current]",strip).forEach(x=>x.removeAttribute("aria-current"));stop();setRound(+b.dataset.ri)};
+    b.onkeydown=e=>{const to={ArrowLeft:k-1,ArrowRight:k+1,Home:0,End:rounds.length-1}[e.key],x=rounds[to];if(to==null||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();if(x){x.focus();x.click()}}});
   slider.oninput=()=>{t=+slider.value;draw()};
   function stop(){clearInterval(timer);timer=null;$(".rp-play",box).textContent=tl("Play")}
   $(".rp-play",box).onclick=()=>{if(timer){stop();return}$(".rp-play",box).textContent=tl("Pause");
-    timer=setInterval(()=>{t+=0.25*(+$(".rp-speed",box).value);if(t>=+slider.max){t=+slider.max;draw();stop();return}draw()},125)};
-  setRound(0);
-  if(S.goRound){const i=R.rounds.findIndex(r=>r.n===S.goRound);S.goRound=null;if(i>=0){setRound(i);box.scrollIntoView({behavior:"smooth",block:"center"})}}
+    timer=setInterval(()=>{if(!host.isConnected)return stop();t+=0.25*(+$(".rp-speed",box).value);if(t>=+slider.max){t=+slider.max;draw();stop();return}draw()},125)};
+  setRound(0);if(want)showRound(want);
 }
 
 // ---------- view: maps and grenades ----------
@@ -518,7 +571,7 @@ function renderMaps(){
     [tl("Play the advantage"),tl("At 5v4, move up with your team to take space. Don't hold alone.")]];
   if(S.cmapSlug){const f=maps.find(x=>mapSlug(x.map)===S.cmapSlug);if(f)S.cmap=f.map;S.cmapSlug=null}   // /profile/maps/<map>
   if(!S.cmap||!maps.some(x=>x.map===S.cmap))S.cmap=maps[0]?.map;
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)} · ${tl("{a} duels compared with {b} duels of other players",{a:c.totals.my_duels,b:c.totals.others_duels})}</span><h2>${tl("Maps and grenades")}</h2></div></div>
+  v.innerHTML=`<p class="note">${tl("{a} duels compared with {b} duels of other players",{a:c.totals.my_duels,b:c.totals.others_duels})}</p>
   <div class="chips" role="group" aria-label="${tl("Map")}">${maps.map((x,i)=>`${chipSep(maps,i,y=>y.map)}<button type="button" data-cmap="${x.map}" aria-pressed="${x.map===S.cmap}">${MAPN(x.map)}<small>${x.n}</small></button>`).join("")}</div>
   <div id="cmap"></div>
   ${fold(tl("Techniques to use during the round"),`<div class="tech">${TECH.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join("")}</div>`)}

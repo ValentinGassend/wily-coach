@@ -136,10 +136,21 @@ svg.radar{display:block;width:100%;height:auto}
 .strengths span{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good);font-size:13px;padding:4px 10px;border-radius:14px}
 .stage{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:920px){.stage{grid-template-columns:1fr}}
-.timeline-wrap{overflow-x:auto}
-.timeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(30px,1fr);gap:3px}
-.rd{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--muted);padding:4px 2px;text-align:center;font-family:var(--f-mono);font-size:12px;display:grid;gap:1px}
+/* a match (24/12): its rounds, one line of 24 (an overtime goes under it), a half per line on a tablet, 8 per line on a
+   phone; they pick the round of the replay, the corrections beside it */
+.timeline{display:grid;grid-template-columns:repeat(var(--c24),minmax(0,1fr));gap:3px}
+@media (max-width:1000px){.timeline{grid-template-columns:repeat(var(--c12),minmax(0,1fr))}}
+@media (max-width:600px){.timeline{grid-template-columns:repeat(var(--c8),minmax(0,1fr))}}
+#mhead,#m-rounds{scroll-margin-top:calc(var(--bar-h,96px) + var(--job-h,0px) + 10px)} #mhead{outline:none}
+/* the keyboard: what takes the focus in the page comes under the bar and the message panel, not behind them (on the page's own
+   controls: a scroll-padding on html also moved the page for the bar's) */
+main :is(a,button,summary,input,select,textarea,[tabindex]){scroll-margin-top:calc(var(--bar-h,96px) + var(--job-h,0px) + 8px)} main .tier-nav a{scroll-margin-top:calc(var(--bar-h,96px) + var(--job-h,0px))}
+#v-settings :is(a,button,summary,input,select,textarea,[tabindex]):not(.tier-nav a){scroll-margin-top:calc(max(150px,var(--bar-h,96px) + 8px) + var(--job-h,0px))}   /* its list of parts is stuck there too */
+.rd{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--muted);padding:4px 2px;text-align:center;font-family:var(--f-mono);font-size:12px;line-height:1.35;display:grid;gap:1px}
 .rd.T{border-top-color:var(--t)} .rd.CT{border-top-color:var(--ct)}
+button.rd{color:var(--ink);border-radius:0;cursor:pointer} button.rd:hover{background:var(--chip)}
+.rd[aria-pressed="true"],.rd[aria-current]{box-shadow:0 0 0 2px var(--ink)}
+.rd:focus-visible{outline:2px solid var(--ct);outline-offset:3px}
 .rd .w{color:var(--good);font-weight:600} .rd .l{color:var(--bad);font-weight:600}
 /* cartes */
 .insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
@@ -166,6 +177,7 @@ svg.radar{display:block;width:100%;height:auto}
 .search button{font:600 14px var(--f-body);padding:6px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:3px;cursor:pointer}
 .search button:disabled{opacity:.5;cursor:progress}
 .jobpanel{max-width:1680px;margin:12px auto 0;padding-inline:16px}
+#job{position:sticky;top:calc(var(--bar-h,96px) + 8px);z-index:6}   /* the answer to a click is on screen wherever you are on the page */
 .jobpanel .in{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ct);padding:14px 16px;display:grid;gap:10px}
 .jobpanel .in.err{border-left-color:var(--bad)} .jobpanel .in.ok{border-left-color:var(--good)}
 .jobpanel .row{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
@@ -220,13 +232,18 @@ svg.radar{display:block;width:100%;height:auto}
 .zmaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .zmaps div{background:var(--bg);border:1px solid var(--line);padding:8px 10px;font-size:13px}
 .rp-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
-.rp-ctl input[type=range]{flex:1;min-width:160px}
+.rp-ctl input[type=range]{flex:1;min-width:90px}
 .rp-ctl .rp-time{font:600 13px var(--f-mono);min-width:52px;text-align:right}
-.rp-host{max-width:760px}
-.rp-rounds{display:flex;flex-wrap:wrap;gap:3px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
-.rp-rounds button{font:500 12px var(--f-mono);min-width:30px;padding:3px 5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:3px;cursor:pointer}
-.rp-rounds button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.rp-rounds button.T{border-top:3px solid var(--t)} .rp-rounds button.CT{border-top:3px solid var(--ct)}
+.mgrid{display:grid;grid-template-columns:clamp(420px,100vh - 270px,52%) minmax(0,1fr);gap:18px 22px;align-items:start}   /* the strip, the controls and the whole map on one screen */
+.mgrid>section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+#m-replay svg.radar{max-height:max(360px,100vh - 270px)}
+.mgrid.norp,.mgrid.solo{grid-template-columns:minmax(0,1fr)} .mgrid.norp .m-fix{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))} .mgrid .finding .body{align-content:start}
+@media (max-width:1000px){.mgrid{grid-template-columns:minmax(0,1fr)}#m-replay{max-width:760px}}
+.rp-h{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between}
+.rp-play{font:600 13px var(--f-body);padding:5px 12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:3px;cursor:pointer}
+.rp-speed{font:13px var(--f-body);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:3px}
+.rp-play:focus-visible,.rp-speed:focus-visible,.rp-t:focus-visible{outline:2px solid var(--ct);outline-offset:2px}
+@media (pointer:coarse){.rp-play,.rp-speed,#v-matches .btns button,#v-matches .rchip,#v-matches .more-btn{min-height:36px}#v-matches .rchip{min-width:40px}}
 .rp-feed{background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;font-size:12.5px;max-height:140px;overflow:auto;display:grid;gap:2px}
 .pname{font:600 10px var(--f-mono);fill:#fff;paint-order:stroke;stroke:#000;stroke-width:3px}
 .gauge{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}

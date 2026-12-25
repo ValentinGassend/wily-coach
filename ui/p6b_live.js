@@ -181,7 +181,7 @@ function mkMark(ov,s,mine,dim){const [x,y]=s.px,R=mine?13:9,g=el("g",{class:"mks
   el("path",{d:starPath(x,y,R,R*.42,5),style:mine?"fill:#ffd24a;stroke:#5a4100;stroke-width:1.5":"fill:#f2f5f8;stroke:#0b0f14;stroke-width:1.3"},g);
   const t=mine?(s.best>=2?`${s.best}K`:""):(s.n>=2?`×${s.n}`:"");
   obstacle(ov,x,y,2*R,2*R);if(t)qLabel(ov,x,y,R,t,"mkt"+(mine?"":" o"),mine?2:1);
-  return tip(g,mine?tl("{zone}: you got {k} kills from here in one round",{zone:s.zone,k:s.best})+(s.n>1?" "+tln(s.n,"({n} round)","({n} rounds)"):""):tl("{zone}: {n} rounds where a player got 2+ kills from here (best {best})",{zone:s.zone,n:s.n,best:s.best}))}
+  return tip(g,s.tip?s.tip:mine?tl("{zone}: you got {k} kills from here in one round",{zone:s.zone,k:s.best})+(s.n>1?" "+tln(s.n,"({n} round)","({n} rounds)"):""):tl("{zone}: {n} rounds where a player got 2+ kills from here (best {best})",{zone:s.zone,n:s.n,best:s.best}))}
 // the layers under one control (05/10): with all of them on, the map shows what fits the moment of the round (your
 // paths and their spots during the buy and the first 45 s, the key rounds' spots, the post-plant once the bomb is
 // down, the kill angles of the moment); open it between two rounds to hide some
@@ -191,6 +191,15 @@ function layerBtns(){const L=liveLayers(),H=typeof isHostage==="function"&&isHos
   return `<details class="rlayers"${RL_OPEN?" open":""}><summary title="${tl("The map shows what fits the moment of the round by itself")}">${tl("Layers")} · ${all?tl("auto"):tl("{a} of {b}",{a:ks.filter(([k])=>L.includes(k)).length,b:ks.length})}</summary>
    <div class="btns" role="group" aria-label="${tl("What the radar shows")}">${ks.map(([k,t])=>`<button type="button" data-rlayer="${k}" aria-pressed="${L.includes(k)}">${H&&HN[k]||t}</button>`).join("")}${all?"":`<button type="button" data-rlayer-auto>${tl("Auto: all, by moment")}</button>`}</div></details>`}
 
+// the map's legend (24/12, the user: "allégé les interfaces"): two to four words per symbol, the full sentence on
+// hover, on focus and on a tap. The page is drawn again at each message of the game: the one open stays open.
+let LEG_ON=null;
+const leg=(ic,short,long)=>{const k=`${short}|${long.length}`;
+  return `<button type="button" class="leg${k===LEG_ON?" on":""}" data-leg="${esc(k)}" aria-label="${esc(short+": "+long.replace(/<[^>]+>/g,""))}">${ic}<span>${short}</span><span class="leg-b" aria-hidden="true">${long}</span></button>`};
+function legShow(k){if(k===LEG_ON)return;LEG_ON=k;$$(".leg").forEach(x=>x.classList.toggle("on",x.dataset.leg===k))}
+document.addEventListener("pointerover",e=>{const l=e.target.closest&&e.target.closest(".leg");legShow(l?l.dataset.leg:null)});
+document.documentElement.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")legShow(null)});   // the mouse back on the game's screen
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;legShow(null);const a=document.activeElement;if(a&&a.classList&&a.classList.contains("leg"))a.blur()});
 function liveRadar(box,p,map,level,g,o){
   const dead=!!(o.following&&g&&typeof deadAgo==="function"&&deadAgo(g)!=null);   // dead (05/10): the enemies' layers stay, your own go
   const PL=p.advice.plan||{},TS=PL.tside,M=TS&&TS.maps&&TS.maps[map],GEO=M&&M.geo,ct=o.side==="CT",HMAP=isHostage(map),att=HMAP?ct:!ct,on=k=>o.layers.includes(k)&&!(dead&&["paths","key","spots","multi"].includes(k))&&(att?!["strong","multi","spots"].includes(k):!["paths","ctpos","danger"].includes(k))&&!(ct&&!HMAP&&["multi","spots"].includes(k));   // the attack (T, or CT on a hostage map): the enemies, not your own spots; CT: no static layer (06/10)
@@ -203,18 +212,18 @@ function liveRadar(box,p,map,level,g,o){
   // your spots: thin rings
   const SP=((PL.spots||{})[map]||{})[o.side]||[];
   if(on("spots")&&SP.length){SP.filter(here).forEach(s=>spotDisc(Lspots,s,o.side));
-    legend.push(`<span>${SW.spot}${tl("your spots (green = you win your duels there, red = you lose them)")}</span>`)}
+    legend.push(leg(SW.spot,tl("your spots"),tl("your spots (green = you win your duels there, red = you lose them)")))}
   // strong spots: where the players of your matches win most of their duels, at this moment of the round
   const CM=typeof crossMap==="function"?crossMap(p,map):null,BS=(((CM||{}).sides||{})[o.side]||{}).best_spots||[];
   if(on("strong")&&BS.length){const pick=nearT(BS.filter(here),t,15,25,2).sort((a,b)=>b.win*Math.sqrt(b.k)-a.win*Math.sqrt(a.k)).slice(0,planted?3:5);
     if(ct)pick.splice(3);   // CT: three at most (06/10: less static noise)
-    pick.forEach(s=>strongMark(Lstrong,s));if(pick.length)legend.push(`<span>${SW.shield}${t!=null?tl("strong spot now: players win most of their duels from there"):tl("strong spot: players win most of their duels from there")}</span>`)}
+    pick.forEach(s=>strongMark(Lstrong,s));if(pick.length)legend.push(leg(SW.shield,tl("strong spot"),t!=null?tl("strong spot now: players win most of their duels from there"):tl("strong spot: players win most of their duels from there")))}
   // multi-kill spots: yours (exact), and the other players' on the spots you play
   if(on("multi")){const mine=(((PL.multi||{})[map]||{})[o.side]||[]).filter(here),zones=new Set(SP.map(s=>s.name));
     const base=((((M||{}).evidence||{}).multi||{})[o.side]||[]).filter(s=>here(s)&&zones.has(s.zone)&&!mine.some(m=>Math.hypot(m.px[0]-s.px[0],m.px[1]-s.px[1])<24));
     const others=typeof keySit==="function"&&o.following&&g&&keySit(p,g)?[]:nearT(base,t,15,30,2).slice(0,4);
     others.forEach(s=>mkMark(Ltop,s,false));mine.forEach(s=>mkMark(Ltop,s,true,t!=null&&s.t_med!=null&&Math.abs(s.t_med-t)>35));
-    if(mine.length||others.length)legend.push(`<span>${SW.star}${tl("your multi-kills (2+ kills from that spot in a round)")}</span>${others.length?`<span>${SW.wstar}${tl("other players' multi-kills on your spots")}</span>`:""}`)}
+    if(mine.length||others.length)legend.push(`${leg(SW.star,tl("your multi-kills"),tl("your multi-kills (2+ kills from that spot in a round)"))}${others.length?leg(SW.wstar,tl("others' multi-kills"),tl("other players' multi-kills on your spots")):""}`)}
   // key rounds (pistol, eco or force against a full buy): the spots that pay for your weapon, a plant that wins more
   if(on("key")&&o.following&&g&&!planted&&(g.round_phase==="freezetime"||(live&&(g.elapsed||0)<45))&&typeof keyRadar==="function"){keyRadar(p,g,map,level,Lstrong,Ltop,legend,here);antiEcoRadar(p,g,map,level,Ltop,legend,here)}
   if(on("post")&&planted&&site&&typeof postplantRadar==="function")postplantRadar(p,g,map,level,Ltop,legend,here,site,ct);
@@ -223,16 +232,16 @@ function liveRadar(box,p,map,level,g,o){
   const TDR=!HMAP&&att&&o.following&&g&&typeof tdirsOf==="function"&&tdirsOf(map)?dirRank(p,g,tdirsOf(map)):null;   // 06/10: the ways in (A via Ramp...)
   const planOn=!!(TDR&&(TDR.sel.dir||TDR.sel.tempo));   // a way or a tempo said: its ways stay until the plant (09/10)
   if(TDR&&on("paths")&&!planted&&(g.round_phase==="freezetime"||(live&&((g.elapsed||0)<45||planOn)))&&TDR.rows.length){dirPaths(Lrot,Ltop,TDR,level);
-    if(!dead&&dirNades(Lnades,Ltop,TDR,level,tdirsOf(map),g,p))legend.push(`<span>${tl("the way's utility: thrown from the white dot, lands on the icon")}</span>`);
-    legend.push(`<span>${SW.tpath}${tl("the way in from the spawn, % = rounds won by it this round (your buy and theirs{tempo}); numpad 1-2-3 = A / mid / B, 4-5-6 = rush / slow / map control, minus drops them",{tempo:TDR.sel.tempo?", "+TEMPO_EN[TDR.sel.tempo].toLowerCase():""})}</span>`)}
+    if(!dead&&dirNades(Lnades,Ltop,TDR,level,tdirsOf(map),g,p))legend.push(leg(SW.nade,tl("the way's grenades"),tl("the way's utility: thrown from the white dot, lands on the icon")));
+    legend.push(leg(SW.tpath,tl("your way"),tl("the way in from the spawn, % = rounds won by it this round (your buy and theirs{tempo}); numpad 1-2-3 = A / mid / B, 4-5-6 = rush / slow / map control, minus drops them",{tempo:TDR.sel.tempo?", "+TEMPO_EN[TDR.sel.tempo].toLowerCase():""})))}
   const TDx=!HMAP&&o.following&&g&&typeof tdirsOf==="function"?tdirsOf(map):null;if(TDx)pingMark(Ltop,g,TDR,level,TDx);   // A, B or mid pressed or said: a ping
   if(TDx&&typeof wilyRadar==="function")wilyRadar(p,g,level,Lnades,Ltop,legend);   // what you asked Wily, on the map
   else if(att&&on("paths")&&o.following&&g&&!planted&&(g.round_phase==="freezetime"||(live&&(g.elapsed||0)<45))){const W0=HMAP?hostageRank(p,g):winsRank(p,g),W=W0&&FN&&W0.rows.some(r=>r.rank===FN)?{...W0,rows:W0.rows.filter(r=>r.rank===FN)}:W0;
     if(W){const seen=new Map();W.rows.slice(0,3).forEach(r=>{if(!r.route)return;const k=r.route.zones.join(">");if(seen.has(k)){seen.get(k).push(r.rank);return}seen.set(k,[r.rank]);r._k=k});
       W.rows.slice(0,3).filter(r=>r._k).reverse().forEach(r=>tPath(Lrot,Ltop,r.route.pts,r.col,seen.get(r._k),level,r.rank===1,r.wr,r.rot,r.timing));   // the play's chance this round (a route alone is biased: only the ones who got there alive count)
-      if(seen.size&&W.rows.some(r=>r.rot))legend.push(`<span>${SW.tpath}${tl("↻ ranked ahead of a better %: that one lost this half or was played too often, they read you too")}</span>`);
-      if(seen.size&&HMAP)legend.push(`<span>${SW.tpath}${tl("your way out of the spawn toward the hostages, % won = the CTs' rounds won when one takes it, \"there ~1:41\": when they get to its end (game clock); numpad 1-2-3 = {ways} (left to right from your spawn), 4-5-6 = rush / slow / map control: one line in the team chat; 7 / 9 = 1st / 2nd hostage taken (Wily only); minus drops them",{ways:esc(W.rows.slice().sort((a,b)=>a.rank-b.rank).map(r=>r.name||r.rank).join(" / "))})}</span>`);
-      else if(seen.size)legend.push(`<span>${SW.tpath}${tl("your way from the spawn, % won = rounds won by its play in this situation; \"on site 1:31-1:21\": be on the site between these times of the game clock, when this play wins the most rounds at equal numbers alive (a fast arrival in an easy round doesn't count for more; ~1:17: no moment wins more, the usual time); numpad 1-2-3 say the path in the team chat ({ctx})",{ctx:esc(RT_EN[W.rt]||W.rt)+(W.eb&&W.eb.full>=.5?" "+tl("vs their full buy"):W.eb&&W.eb.eco>=.5?" "+tl("vs their eco"):"")+", "+RUN_EN[W.run]})}</span>`)}}
+      if(seen.size&&W.rows.some(r=>r.rot))legend.push(leg(SW.tpath,tl("↻ way changed"),tl("↻ ranked ahead of a better %: that one lost this half or was played too often, they read you too")));
+      if(seen.size&&HMAP)legend.push(leg(SW.tpath,tl("your way"),tl("your way out of the spawn toward the hostages, % won = the CTs' rounds won when one takes it, \"there ~1:41\": when they get to its end (game clock); numpad 1-2-3 = {ways} (left to right from your spawn), 4-5-6 = rush / slow / map control: one line in the team chat; 7 / 9 = 1st / 2nd hostage taken (Wily only); minus drops them",{ways:esc(W.rows.slice().sort((a,b)=>a.rank-b.rank).map(r=>r.name||r.rank).join(" / "))})));
+      else if(seen.size)legend.push(leg(SW.tpath,tl("your way"),tl("your way from the spawn, % won = rounds won by its play in this situation; \"on site 1:31-1:21\": be on the site between these times of the game clock, when this play wins the most rounds at equal numbers alive (a fast arrival in an easy round doesn't count for more; ~1:17: no moment wins more, the usual time); numpad 1-2-3 say the path in the team chat ({ctx})",{ctx:esc(RT_EN[W.rt]||W.rt)+(W.eb&&W.eb.full>=.5?" "+tl("vs their full buy"):W.eb&&W.eb.eco>=.5?" "+tl("vs their eco"):"")+", "+RUN_EN[W.run]})))}}
   // T side: where the CTs stand when you get there, and the angles they kill from (! = a spot they kill a lot from for the
   // little time they spend there: the angle the Ts forget)
   // T, the first moments (buy time, then up to 1:10): CTs pushing past a neutral zone, for their buy this round: an
@@ -247,20 +256,20 @@ function liveRadar(box,p,map,level,g,o){
         el("circle",{cx:x0,cy:y0,r:4.5,style:"fill:#fff;stroke:#0b0f14;stroke-width:1.5"},gg);obstacle(Ltop,x1,y1,16,16);
         qLabel(Ltop,x1,y1,9,clock(x.t),"kwt",3);
         tip(gg,tl("{zone}: a CT pushes past it in {p}% of rounds ({buy}), around {t}; the pushing CT gets a kill {k}% of the time",{zone:x.gate||tl("Neutral zone"),p:Math.round(x.share),buy:CP.label.toLowerCase(),t:clock(x.t),k:x.kill}))});
-      legend.push(`<span>${SW.push}${tl("a CT pushing past a neutral zone (white dot: where both sides arrive at the same time), for their buy this round; the time is when, red: the push often gets a kill")}</span>`);earlyDone=true}}
+      legend.push(leg(SW.push,tl("CT pushes"),tl("a CT pushing past a neutral zone (white dot: where both sides arrive at the same time), for their buy this round; the time is when, red: the push often gets a kill")));earlyDone=true}}
   const FR=FN&&!HMAP?((winsRank(p,g)||{rows:[]}).rows.find(r=>r.rank===FN)||{}).route:null,nearF=s=>!FR||FR.pts.some(q=>Math.hypot(q[0]-s.px[0],q[1]-s.px[1])<90);   // focus: only the spots along your path
   // hostage maps, CT: where the Ts hold 20 to 40 s in, and the spots they kill CTs from (along the path you pressed)
   const HS=HMAP&&ct?((PL.hostage||{})[map]):null;
   if(HS&&o.following&&g&&(g.round_phase==="freezetime"||(live&&(g.elapsed||0)<60))){const FRh=FN?((hostageRank(p,g)||{rows:[]}).rows.find(r=>r.rank===FN)||{}).route:null,nr=s=>!FRh||FRh.pts.some(q=>Math.hypot(q[0]-s.px[0],q[1]-s.px[1])<90);
     if(on("ctpos")){const hs=(HS.holds||[]).filter(h=>here(h)&&nr(h)&&!/spawn/i.test(h.zone||"")).slice(0,6),mx=Math.max(...hs.map(h=>h.share),1);
       hs.forEach(h=>tip(el("circle",{cx:h.px[0],cy:h.px[1],r:7+9*h.share/mx,style:"fill:var(--t);fill-opacity:.32;stroke:var(--t);stroke-width:2;stroke-opacity:.8"},Lstrong),tl("{zone}: {p}% of the Ts' time 20 to 40 s in",{zone:h.zone||tl("T spot"),p:h.share})));
-      if(hs.length)legend.push(`<span>${SW.ctpos}${tl("where the Ts hold 20 to 40 s in (bigger = more often)")}</span>`)}
+      if(hs.length)legend.push(leg(SW.ctpos.replaceAll("var(--ct)","var(--t)"),tl("where the Ts are"),tl("where the Ts hold 20 to 40 s in (bigger = more often)")))}
     if(on("danger")){const ds=(HS.danger||[]).filter(h=>here(h)&&nr(h)).slice(0,5);
       ds.forEach(z=>{const gg=el("g",{},Ltop),r=8+Math.min(6,z.share/3);
         el("circle",{cx:z.px[0],cy:z.px[1],r,style:"fill:none;stroke:var(--bad);stroke-width:2.4"},gg);
         el("path",{d:`M${z.px[0]-r-4} ${z.px[1]}H${z.px[0]-r+4}M${z.px[0]+r-4} ${z.px[1]}H${z.px[0]+r+4}M${z.px[0]} ${z.px[1]-r-4}V${z.px[1]-r+4}M${z.px[0]} ${z.px[1]+r-4}V${z.px[1]+r+4}`,style:"stroke:var(--bad);stroke-width:2.4;stroke-linecap:round"},gg);
         tip(gg,tl("{zone}: {n} CTs killed from here in the first minute",{zone:z.zone||tl("T angle"),n:z.kills}))});
-      if(ds.length)legend.push(`<span>${SW.danger}${tl("spots the Ts kill CTs from in the first minute")}</span>`)}}
+      if(ds.length)legend.push(leg(SW.danger,tl("angles that kill"),tl("spots the Ts kill CTs from in the first minute")))}}
   // hostage maps, a hostage taken (numpad 7 / 9, 10/10): the way back to the rescue (CT: from where you pressed) and
   // where the Ts cut it, with when on the game clock; both sides
   const HC=HMAP&&o.following&&g&&live&&typeof hostageCarry==="function"?hostageCarry(p,g):null;
@@ -270,8 +279,8 @@ function liveRadar(box,p,map,level,g,o){
         el("circle",{cx:q[0],cy:q[1],r:10,style:"fill:none;stroke:var(--bad);stroke-width:2.6;stroke-dasharray:4 3"},gg);
         if(c.by!=null)qLabel(Ltop,q[0],q[1],10,clock(c.by),"kwt",3);
         tip(gg,tl("{zone}: {p}% of the ways back from {from} cross it, {s} s after the pick-up",{zone:c.zone,p:c.share,from:s.zone,s:Math.round(c.after)})+(c.by!=null?` (${tl("here ~{t}",{t:clock(c.by)})})`:""))})});
-    legend.push(ct?`<span>${SW.tpath}${tl("hostage {n} taken: your way back to the rescue from {zone} (~{s} s carrying), dashed: where the Ts cut it and when you get there - smoke or clear it first",{n:HC.n,zone:esc(HC.rows[0].zone),s:Math.round(HC.rows[0].s)})}</span>`
-      :`<span>${SW.tpath}${tl("hostage {n} taken: their ways back to the rescue, dashed: where to cut them, the time is when the carrier gets there - be there before",{n:HC.n})}</span>`)}
+    legend.push(ct?leg(SW.tpath,tl("your way back"),tl("hostage {n} taken: your way back to the rescue from {zone} (~{s} s carrying), dashed: where the Ts cut it and when you get there - smoke or clear it first",{n:HC.n,zone:esc(HC.rows[0].zone),s:Math.round(HC.rows[0].s)}))
+      :leg(SW.tpath,tl("their ways back"),tl("hostage {n} taken: their ways back to the rescue, dashed: where to cut them, the time is when the carrier gets there - be there before",{n:HC.n})))}
   // hostage maps, T (the defense, 10/10: as the CT of a bomb map): the CTs' ways, numpad 1-2-3 the one you play against
   // (Wily only), and along it the spots the Ts kill CTs from in the first minute
   const HT=HMAP&&!ct&&!HC?((PL.hostage||{})[map]):null;
@@ -280,12 +289,13 @@ function liveRadar(box,p,map,level,g,o){
       rows.forEach(r=>tPathLabel(Lrot,Ltop,r.route.pts,"var(--ct)",level,`${r.rank} ${r.name||""} ~${clock(r.t_end)}`.trim()));
       const ds=(HT.danger||[]).filter(h=>here(h)&&nr(h)).slice(0,4);
       ds.forEach(h=>tip(el("circle",{cx:h.px[0],cy:h.px[1],r:8+Math.min(6,h.share/3),style:"fill:var(--t);fill-opacity:.3;stroke:var(--t);stroke-width:2.4"},Lstrong),tl("{zone}: {n} CTs killed from here in the first minute",{zone:h.zone||tl("T spot"),n:h.kills})));
-      legend.push(`<span>${SW.tpath}${ds.length?tl("the CTs' ways toward the hostages (numpad 1-2-3: the one you play against, left to right from their spawn; the time: when they get to its end), filled: the spots the Ts kill CTs from in the first minute; 7 / 9 = 1st / 2nd hostage taken"):tl("the CTs' ways toward the hostages (numpad 1-2-3: the one you play against, left to right from their spawn; the time: when they get to its end); 7 / 9 = 1st / 2nd hostage taken")}</span>`)}}
+      legend.push(leg(SW.tpath.replace("#ffb347","var(--ct)"),tl("the CTs' ways"),tl("the CTs' ways toward the hostages (numpad 1-2-3: the one you play against, left to right from their spawn; the time: when they get to its end); 7 / 9 = 1st / 2nd hostage taken")));
+      if(ds.length)legend.push(leg(SW.ctpos.replaceAll("var(--ct)","var(--t)"),tl("T kill spots"),tl("spots the Ts kill CTs from in the first minute")))}}
   const CS=!ct&&M&&M.ct_spots;
   if(CS&&!earlyDone&&(on("ctpos")||on("danger"))){const tt=t==null?25:Math.max(t+15,20),wn=tt<20?"early":tt<40?"setup":tt<70?"hit":"late",W_=CS[wn]||CS.setup;
     if(W_&&on("ctpos")){const hs=W_.hold.filter(h=>here(h)&&nearF(h)&&h.zone!=="CT Spawn").slice(0,6),mx=Math.max(...hs.map(h=>h.share),1);
       hs.forEach(h=>tip(el("circle",{cx:h.px[0],cy:h.px[1],r:7+9*h.share/mx,style:"fill:var(--ct);fill-opacity:.32;stroke:var(--ct);stroke-width:2;stroke-opacity:.8"},Lstrong),tl("{zone}: {p}% of the CTs' time at this moment",{zone:h.zone||tl("CT spot"),p:h.share})));
-      if(hs.length)legend.push(`<span>${SW.ctpos}${tl("where the CTs stand when you get there (bigger = more often)")}</span>`)}
+      if(hs.length)legend.push(leg(SW.ctpos,tl("where the CTs are"),tl("where the CTs stand when you get there (bigger = more often)")))}
     if(W_&&on("danger")){const ds=W_.danger.filter(z=>here(z)&&nearF(z)).slice(0,5);
       ds.forEach(z=>{const gg=el("g",{},Ltop),r=8+Math.min(6,z.share/3);
         el("circle",{cx:z.px[0],cy:z.px[1],r,style:"fill:none;stroke:var(--bad);stroke-width:2.4"},gg);
@@ -295,7 +305,7 @@ function liveRadar(box,p,map,level,g,o){
           if(spot){const [bx,by]=spot;   // no free corner: the target stays, the "!" goes (a label is never covered)
             el("circle",{cx:bx,cy:by,r:7,style:"fill:var(--bad);stroke:#0b0f14;stroke-width:1.2"},gg);el("text",{x:bx,y:by+4,"text-anchor":"middle",class:"pbt",style:"fill:#fff"},gg).textContent="!";obstacle(Ltop,bx,by,14,14)}}
         tip(gg,tln(z.kills,"{zone}: {n} T killed from here at this moment of the round","{zone}: {n} Ts killed from here at this moment of the round",{zone:z.zone||tl("CT angle")})+(z.sneaky?" — "+tl("they kill a lot from here for the little time they spend there: check it"):""))});
-      if(ds.length)legend.push(`<span>${SW.danger}${tl("angles the CTs kill from (! = often forgotten)")}</span>`)}}
+      if(ds.length)legend.push(leg(SW.danger,tl("angles that kill"),tl("angles the CTs kill from (! = often forgotten)")))}}
   // the Ts' plays (CT): not drawn, the side panel shows the odds; they choose the grenades below
   let PLs=null;
   if(ct&&M&&M.plays&&!planted){const ev=o.following?evFor(g):{},r=o.read||(o.following?tsidePredict(TS,map,g,ev):{A:M.all.A,B:M.all.B,none:M.all.none,rush:Math.round(100*(M.rush_p??.2)),live:false});PLs=r&&tsidePlays(TS,map,o.following?g:{},ev,r)}
@@ -303,7 +313,7 @@ function liveRadar(box,p,map,level,g,o){
   if(PLT&&planted){(PLT.spots||[]).filter(s=>!s.level||s.level===level).forEach(s=>{const gg=el("g",{},Ltop);obstacle(Ltop,s.px[0],s.px[1],26,18);
       el("rect",{x:s.px[0]-13,y:s.px[1]-9,width:26,height:18,rx:3,style:"fill:var(--bad);stroke:#fff;stroke-width:1.6"},gg);
       el("text",{x:s.px[0],y:s.px[1]+4,"text-anchor":"middle",class:"c4t"},gg).textContent="C4";tip(gg,tl("Plant spot: {p}% of plants, Ts win {w}% after it",{p:s.share,w:s.t_win}))});
-    legend.push(`<span>${SW.c4}${tl("where the bomb usually is")}</span>`)}
+    legend.push(leg(SW.c4,tl("where the bomb is"),tl("where the bomb usually is")))}
   // grenades: now (live), the plan (before the round), the retake ones (after the plant)
   const landed=[];   // grenades landing on the same spot: icons side by side
   const drawNade=(x,label,title)=>{if(!x.to_px||!x.from_px)return;if(!here({px:x.to_px,level:x.land_level||x.level})&&!here({px:x.from_px,level:x.level}))return;
@@ -312,10 +322,10 @@ function liveRadar(box,p,map,level,g,o){
     nadeArc(Lnades,x.from_px[0],x.from_px[1],tx,ty,x.type);obstacle(Ltop,tx,ty,34,34);nadeIcon(Ltop,x.type,tx,ty,title);
     qTag(Ltop,tx,ty,17,label,`var(--${x.type})`,4)};
   if(on("nades")&&planted&&site&&o.following&&g&&typeof postPlan==="function"){const RX=ct&&M?rotFromDir(M,site,tdirSel(g).dir||mySite(g),map):null;
-    if(stuffArcs(Lnades,Ltop,postPlan(p,g,ct?"CT":"T",site,RX&&RX.routes[0]?RX.routes[0].pts:null),level))legend.push(`<span>${SW.nade}${ct?tl("retake grenade you hold: from the white dot to its icon"):tl("post-plant grenade you hold: from the white dot to its icon")}</span>`)}
+    if(stuffArcs(Lnades,Ltop,postPlan(p,g,ct?"CT":"T",site,RX&&RX.routes[0]?RX.routes[0].pts:null),level))legend.push(leg(SW.nade,tl("your grenades"),ct?tl("retake grenade you hold: from the white dot to its icon"):tl("post-plant grenade you hold: from the white dot to its icon")))}
   const CDs_=ct&&!planted&&o.following&&g&&typeof ctDirStuff==="function"?(tdirSel(g).dir||(typeof ctLikely==="function"?ctLikely(o.read||(M&&M.plays?tsidePredict(TS,map,g,evFor(g)):null)):null)):null;
   const CDP=CDs_?ctDirStuff(p,g,CDs_):null;   // a site said (numpad 1-3, 07/10), else the likely one (09/10): the card's stuff
-  if(CDP&&on("nades")&&stuffArcs(Lnades,Ltop,CDP,level))legend.push(`<span>${SW.nade}${tdirSel(g).dir?tl("your utility for the site you said: from the white dot to its icon"):tl("your utility for the likely site: from the white dot to its icon")}</span>`);
+  if(CDP&&on("nades")&&stuffArcs(Lnades,Ltop,CDP,level))legend.push(leg(SW.nade,tl("your grenades"),tdirSel(g).dir?tl("your utility for the site you said: from the white dot to its icon"):tl("your utility for the likely site: from the white dot to its icon")));
   if(ct&&!planted&&o.following&&g&&g.round_phase==="freezetime"&&tdirSel(g).dir&&typeof ctBoostPick==="function"){const b=ctBoostPick(p,g,tdirSel(g).dir);
     if(b&&b.px&&(!b.level||!level||b.level===level)){const gg=el("g",{},Ltop);el("circle",{cx:b.px[0],cy:b.px[1],r:11,style:"fill:var(--good);fill-opacity:.35;stroke:var(--good);stroke-width:2.4"},gg);
       el("text",{x:b.px[0],y:b.px[1]+5,"text-anchor":"middle",class:"pbt"},gg).textContent="⤴";obstacle(Ltop,b.px[0],b.px[1],24,24);
@@ -324,12 +334,12 @@ function liveRadar(box,p,map,level,g,o){
     NN.forEach(x=>drawNade(x,`${nadeName(x.type,"CT")} → ${vShort(x.to||"?")}${/jump|run/i.test(x.how||"")?` · ${String(x.how).match(/jump|run/i)[0].toLowerCase()}`:""}${x.role==="anti_rush"?" · "+tl("anti-rush"):x.role==="block"?" · "+tl("block"):x.role==="flash"?" · "+tl("as they push"):""}`,
       `${nadeName(x.type,"CT")} ${x.from} → ${x.to}: ${x.why}. ${HOWL(x.how||"")}${x.click?", "+HOWL(x.click):""}${x.yours?"":" "+tl("(from a spot you don't play)")}`));
     o.nadesOut&&o.nadesOut(NN);
-    if(NN.length)legend.push(`<span>${SW.nade}${live?tl("grenade worth throwing now: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)"):tl("grenade worth throwing this round: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)")}</span>`)}
+    if(NN.length)legend.push(leg(SW.nade,tl("your grenades"),live?tl("grenade worth throwing now: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)"):tl("grenade worth throwing this round: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)")))}
   if(att&&on("nades")&&o.following&&typeof vNadePicks==="function"&&!(TDR&&TDR.rows.length)){const NP=vNadePicks(p,g).filter(x=>x.x);   // the ways' card draws its own stuff
     NP.forEach(n=>drawNade({...n.x,type:n.type},`${nadeName(n.type,"T")} → ${vShort(n.x.to||"?")}${n.x.pop?" · pop":""}`+(/jump|run/i.test(n.x.how||"")?` · ${String(n.x.how).match(/jump|run/i)[0].toLowerCase()}`:"")+({site:" · "+tl("site {n}",{n:FN||1}),way:" · "+tl("path {n}",{n:FN||1})}[n.x.way]||""),`${nadeName(n.type,"T")} ${n.x.from} → ${n.x.to}${n.x.how?`. ${HOWL(n.x.how)}`:""}`));
     NP.filter(n=>n.alt&&n.alt.to_px&&n.alt.from_px&&here({px:n.alt.to_px,level:n.alt.land_level||n.alt.level})).forEach(n=>{const a=n.alt,gg=el("g",{style:"opacity:.45"},Lnades);   // the other good throw, faint
       nadeArc(gg,a.from_px[0],a.from_px[1],a.to_px[0],a.to_px[1],n.type);tip(el("circle",{cx:a.to_px[0],cy:a.to_px[1],r:9,style:`fill:var(--${n.type});fill-opacity:.6;stroke:#0b0f14`},gg),tl("Other {nade}: {from} → {to}",{nade:nadeName(n.type,"T"),from:a.from,to:a.to}))});
-    if(NP.length)legend.push(`<span>${SW.nade}${tl("your grenades for this moment: from the white dot to its icon")}</span>`)}
+    if(NP.length)legend.push(leg(SW.nade,tl("your grenades"),tl("your grenades for this moment: from the white dot to its icon")))}
   // after the plant: the way to the site from where you are, and where the bomb usually is
   const you=o.following&&g&&g.pos&&GEO?worldPx(GEO,g.pos):null;
   // before the plant, when the read leans hard to one site (70%+): the rotation from the other one (you may be holding it)
@@ -347,7 +357,7 @@ function liveRadar(box,p,map,level,g,o){
         else{const pts=[GEO.zones[R.from],...rt.route.map(z=>GEO.zones[z]),GEO.sites[site]].filter(Boolean).map(z=>z.px);
           if(you&&i===0&&!said)pts.unshift(you.px);if(pts.length<2)return;rotPath(Lrot,pts.map(q=>[q[0],q[1],null]),col,i===0,null);m_=pts[Math.floor(pts.length/2)]}
         tip(rtag(Ltop,m_[0],m_[1]-18,`⏱ ${rt.travel!=null?`${Math.round(rt.travel)} s · `:""}${tl("{p}% die",{p:rt.died})}`,col,"rot"),tl("From {from} to {site}: {route} ({n} rotations in the base, {p}% died on the way)",{from:R.from,site,route:rt.route.join(" > "),n:rt.n,p:rt.died}))});
-      legend.push(`<span>${SW.route}${tl("rotation to {site} from {from} (green = safe, red = players often die on the way; dashed = the other way)",{site,from:esc(R.from)})}</span>`)}}
+      legend.push(leg(SW.route,tl("rotation to {site}",{site}),tl("rotation to {site} from {from} (green = safe, red = players often die on the way; dashed = the other way)",{site,from:esc(R.from)})))}}
   cap.innerHTML=legend.join("");flushLabels(Ltop);   // the legend first: its box is known when the labels are placed
   if(you&&you.level===level){el("circle",{cx:you.px[0],cy:you.px[1],r:16,class:"you-pulse",style:"fill:none;stroke:#fff;stroke-width:2"},Ltop);
     el("circle",{cx:you.px[0],cy:you.px[1],r:7,style:"fill:#fff;stroke:#0b0f14;stroke-width:2"},Ltop)}
