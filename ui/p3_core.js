@@ -279,7 +279,7 @@ async function fillFollow(p){const box=$("#follow-card");if(!box)return;let st;
    <div class="row"><button type="button" class="primary" id="fo-save">${tl("Save and check")}</button>
      <button type="button" class="primary" id="fo-sync" ${st.has_auth?"":"disabled"}>${tl("Find their new matches")}</button>
      ${st.has_auth?`<button type="button" class="close" id="fo-forget">${tl("Stop following")}</button>`:""}<span class="note" id="fo-msg" role="status"></span></div>
-   ${st.has_auth?`<p class="note">${tl("Checked automatically when the app starts, then every 30 minutes. Last check: {date}",{date:st.last_sync?fmtDate(st.last_sync):tl("never")})}${st.pending?` · ${tl("{n} match(es) waiting (Steam must be open and CS2 closed)",{n:st.pending})}`:""}.</p>`:""}
+   ${st.has_auth?`<p class="note">${(d=>st.auto_sync?tl("Checked automatically when the app starts, then every 30 minutes. Last check: {date}",{date:d}):(s=>s[0].toUpperCase()+s.slice(1))(tl("last sync {date}",{date:d})))(st.last_sync?fmtDate(st.last_sync):tl("never"))}${st.pending?` · ${tl("{n} match(es) waiting (Steam must be open and CS2 closed)",{n:st.pending})}`:""}.</p>`:""}
    <p class="note">${tl("Their codes stay in <code>out/settings.json</code> on this PC (not versioned) and go to Steam's official API (through Wily's website when you have no key of your own: it stores nothing). Ask them first: these codes let you read their match history.")}</p>`;
   const msg=$("#fo-msg",box),sid=p.steamid;
   $("#fo-save",box).onclick=async()=>{const b=$("#fo-save",box);b.disabled=true;msg.textContent=tl("Checking with Steam…");
@@ -412,7 +412,7 @@ function renderAnalysis(){
     ${leetBlock(p)}
     ${Object.entries(PFOLDS).map(([k,[t]])=>fold(t,`<div class="view" id="v-${k}"></div>`,"pf-"+k)).join("")}
     ${fold(`${tl("Sources")} <small>${src.length}</small>`,src.length?`<ul class="srclist">${src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></li>`).join("")}</ul>`:"","an-sources")}`;
-  $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=+r.dataset.i;S.mpin=true;go("matches")};r.onkeydown=e=>{if(e.key==="Enter")r.click()}});
+  $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=Math.max(0,P().matches.findIndex(x=>x.id===ms[r.dataset.i].id));S.mpin=true;go("matches")};r.onkeydown=e=>{if(e.key==="Enter")r.click()}});
   copyBtn(v);
   wirePfolds();
   fillFollow(p);
@@ -475,11 +475,11 @@ function renderMatches(){
   <div>${matchReads(m)}${storyBlock(m)}${fold(`${tl("Zones of the match")} · ${tln(zs.length,"{n} zone","{n} zones")} · ${tl("Your kills and deaths")} · ${tl("Opening duels")}`,zones,"m-zones")}</div>
   ${D.local?`<button type="button" class="more-btn" id="reanalyze" title="${tl("Extract this match again from its demo, then update your profile and plan (a minute or two)")}">${tl("Re-analyze this match")}</button>`:""}`;
   // the list: the 5 latest; an older match on screen (a link, an address) takes the fifth row
-  const ma=$("#mall",v),list=all=>{S.mall=all;const idx=ms.map((_,i)=>i).filter(i=>all||i<(S.match<5?5:4)||i===S.match);
-    $("#mlist tbody",v).innerHTML=trendRows(ms,idx,S.match);if(ma){ma.textContent=all?tl("Close"):tl("All {n} matches",{n:ms.length});ma.setAttribute("aria-expanded",all)}
-    $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=+r.dataset.i;S.mpin=true;S.goRound=null;syncUrl();renderMatches();const h=$("#mhead");h.focus({preventScroll:true});h.scrollIntoView({behavior:all?"auto":"smooth"})};r.onkeydown=e=>{if(e.key==="Enter")r.click()}})};
+  const at=S.match,ma=$("#mall",v),list=all=>{S.mall=all;const idx=ms.map((_,i)=>i).filter(i=>all||i<(at<5?5:4)||i===at);   // at: in this list, an update may bring a longer one
+    $("#mlist tbody",v).innerHTML=trendRows(ms,idx,at);if(ma){ma.textContent=all?tl("Close"):tl("All {n} matches",{n:ms.length});ma.setAttribute("aria-expanded",all)}
+    $$("tr.click",v).forEach(r=>{r.onclick=()=>{S.match=Math.max(0,P().matches.findIndex(x=>x.id===ms[r.dataset.i].id));S.mpin=true;S.goRound=null;syncUrl();renderMatches();const h=$("#mhead");h.focus({preventScroll:true});h.scrollIntoView({behavior:all?"auto":"smooth"})};r.onkeydown=e=>{if(e.key==="Enter")r.click()}})};
   list(!!S.mall);if(ma)ma.onclick=()=>{const all=!S.mall;list(all);if(!all)ma.scrollIntoView({block:"center"});
-    else{const r=$(`#mlist tr.click[data-i="${S.match<5?5:4}"]`,v);if(r)r.focus({preventScroll:true})}};   // on the first row that appeared
+    else{const r=$(`#mlist tr.click[data-i="${at<5?5:4}"]`,v);if(r)r.focus({preventScroll:true})}};   // on the first row that appeared
   const rb=$("#reanalyze",v);if(rb)rb.onclick=async()=>{rb.disabled=true;rb.textContent=tl("Re-analysis running…");
     const from=S.view;try{const r=await fetch("/api/reanalyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sid:p.steamid,mid:m.id})});const j=await r.json();
       if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");rb.disabled=false;rb.textContent=tl("Re-analyze this match");if(r.status===409)poll();return}

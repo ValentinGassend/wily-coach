@@ -6,7 +6,10 @@ async function loadRadar(map){if(D.viewboxes[map])return;try{const r=await fetch
   Object.entries(j.levels).forEach(([k,u])=>D.radars[`${map}:${k}`]=u);D.viewboxes[map]=j.viewbox}catch(e){}}
 async function loadPlayer(id,force){if(!force&&D.players[id])return D.players[id];
   const r=await fetch(`players/${id}.json`+(force?`?t=${Date.now()}`:""));if(!r.ok)throw new Error(tl("profile not found"));
-  const p=await r.json();D.players[id]=p;const maps=new Set([...p.matches.map(m=>m.map),...((p.cross||{}).maps||[]).map(m=>m.map)]);
+  const p=await r.json(),old=id===S.player&&D.players[id],o=old&&(old.matches[S.match]||{}).id;D.players[id]=p;
+  // the match open in Matches, whatever its rank now. A newer one came while you had chosen none, or were on another page: that one
+  if(o){const keep=S.mpin&&S.view==="matches"||p.matches[0]&&p.matches[0].id===old.matches[0].id,i=keep?p.matches.findIndex(x=>x.id===o):-1;S.match=Math.max(0,i);S.mpin=S.mpin&&i>=0}
+  const maps=new Set([...p.matches.map(m=>m.map),...((p.cross||{}).maps||[]).map(m=>m.map)]);
   await Promise.all([...maps].map(loadRadar));return p}
 
 // ---------- view: players ----------
@@ -71,7 +74,8 @@ function openPro(sid){proSel=sid;go("pros")}
 
 // ---------- search ----------
 function playerOptions(){}
-function findKnown(q){const t=q.trim(),low=t.toLowerCase().replace(/\/+$/,"");const id=(t.match(/7656\d{13}/)||[])[0];const I=IDX();if(id)return I[id]?id:null;
+function findKnown(q){if(/\w{5}(-\w{5}){4}/.test(q))return null;   // a share code: to be analyzed, whoever is beside it
+  const t=q.trim(),low=t.toLowerCase().replace(/\/+$/,"");const id=(t.match(/7656\d{13}/)||[])[0];const I=IDX();if(id)return I[id]?id:null;
   const van=(low.match(/\/id\/([^\/?#]+)/)||[])[1]||(!/[\/:]/.test(low)?low:null);
   for(const e of D.index){if((e.name||"").toLowerCase()===low||(van&&(e.vanity||"").toLowerCase()===van))return e.steamid}
   return null}
@@ -106,6 +110,15 @@ function curHtml(j){const S=jobSteps(j);if(!S||!S.cur)return "";const s=S.by[S.c
 // the summary of a finished job: the new matches and the time it took
 function doneHtml(j){const S=jobSteps(j),h=S&&S.by.history,n=h&&h.note?h.note.new:null;
   return `${n!=null?`<span class="jcur">${n?tln(n,"{n} new match","{n} new matches"):tl("nothing new")}</span>`:""}${j.t0&&j.t1?`<span class="jtime">${durTxt(j.t1-j.t0)}</span>`:""}`}
+// what did not come and why, in the server's words (pipeline.tell; 24/12: "up to date" was said with Steam closed). Nothing
+// done at all: the panel says only that, in red; else a line under the result. "Try again" when asking again can work
+const whyLi=(w,bare)=>{const it=w.items.map(i=>`${i.who.length?`<code>${i.who.map(esc).join(", ")}</code> `:""}${esc(i.text)}`),t=bare||!w.title?"":`<b>${esc(w.title)}</b> `;
+  return `<li>${t}${it.length>1?`<ul>${it.map(x=>`<li>${x}</li>`).join("")}</ul>`:it.join("")}</li>`};
+const whyHtml=(j,bare)=>(j.why||[]).length?`<ul class="jwhy">${j.why.map((w,i)=>whyLi(w,bare&&!i)).join("")}</ul>`:"";
+const againBtn=j=>(j.why||[]).some(w=>w.retry)?`<button type="button" class="jopen" id="jagain">${tl("Try again")}</button>`:"";
+const stopHead=(j,logs,more)=>{const w=j.why[0],t=w.title||w.items[0].text;   // a cause without a title: it is the title
+  return `<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(t)}</b>${againBtn(j)}${more||""}${moreBtn(logs)}</div>${w.title?whyHtml(j,1):whyHtml({why:j.why.slice(1)})}`};
+function bindAgain(j,after){const b=$("#jagain");if(b)b.onclick=()=>{b.disabled=true;if(j.sid)syncNow(j.sid);else{qAsked=j.query;partialShown=null;startAnalysis(j.query,after)}}}
 const moreBtn=logs=>logs?`<button type="button" class="jmore" aria-expanded="${jobLogOpen}">${tl("Details")}</button>`:"";
 const logPre=(logs,open)=>logs?`<pre class="jlog"${open||jobLogOpen?"":" hidden"}>${logs}</pre>`:"";
 let jobHid=false;   // × on a running job (run): hidden until it is over; any other message shows
@@ -118,7 +131,7 @@ function jobPanel(html,cls,run){if(!run)jobHid=false;else if(jobHid)return;
 // demos given by hand (16/10: FACEIT's, while its download API waits for its approval): the account menu's Import, or
 // files dropped anywhere on the page. Each one sent in turn (its progress), then one analysis of them all
 const IMPORT_EXT=/\.(dem|zst|gz|bz2|xz|zip)$/i;
-let importNote="";
+let importNote="",importWait=null;   // the files refused, said at the end of the import; an import that waits for the analysis running
 function importDemos(list){
   const files=[...(list||[])].filter(f=>IMPORT_EXT.test(f.name));acctClose();
   if(!files.length){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("No demo in these files (a .dem, or FACEIT's .dem.zst).")}</b></div>`,"err");return}
@@ -130,7 +143,7 @@ function importDemos(list){
   const finish=async()=>{
     if(!ok.some(d=>d.new)){jobPanel(`<div class="jhead"><span class="jico${bad.length?" bad":""}" aria-hidden="true">${bad.length?"!":"✓"}</span><b>${ok.length?tln(ok.length,"{n} demo already here: nothing new to analyze.","{n} demos already here: nothing new to analyze."):tl("No demo imported.")}</b></div>${errs()}`,bad.length?"err":"ok");return}
     try{const r=await fetch("/api/import/run",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-      if(!r.ok){const j=await r.json().catch(()=>({}));jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error||tl("Error"))}</b></div>${errs()}`,"err");if(r.status===409)poll();return}
+      if(!r.ok){const j=await r.json().catch(()=>({}));jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error||tl("Error"))}</b></div>${errs()}`,"err");if(r.status===409){importWait=finish;poll()}return}
       importNote=errs();jobFrom=S.view;poll()}
     catch(e){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("Wily's local server isn't responding.")}</b></div>`,"err")}};
   const next=()=>{if(i>=files.length)return finish();const f=files[i];draw(f,0);
@@ -150,44 +163,66 @@ function importDemos(list){
   document.addEventListener("drop",e=>{if(!document.body.classList.contains("dropping"))return;e.preventDefault();off();importDemos(e.dataTransfer.files)})}
 // the page only switches player or view for a job you started from here and while you stayed on that view:
 // a background sync, or a job finishing while you read something else, never pulls you away
-let polling=null,partialShown=null,jobFrom=null;
+let polling=null,partialShown=null,jobFrom=null,mute=0;   // mute: how many times in a row the server didn't answer
 const mayGo=()=>jobFrom!==null&&S.view===jobFrom;
 const openBtn=(sid,name,view)=>`<button type="button" class="jopen" data-open="${sid}" data-view="${view}">${name?tl("Open {name}",{name:esc(name)}):tl("Open the profile")}</button>`;
 function bindOpen(){$$("[data-open]",$("#job")).forEach(b=>b.onclick=async()=>{delete D.players[b.dataset.open];await setPlayer(b.dataset.open,true);go(b.dataset.view)})}
+// the buttons that start an analysis, back once it is over or refused (24/12: the setup guide's stayed off after a failure)
+const startsOn=()=>["#qbtn","#nyet",D.own?"#sg-go":""].forEach(k=>{const b=k&&$(k);if(b)b.disabled=false});
+// the match page's own, apart: another one refused because this one runs must not put it back
+const reanalyzeOn=()=>{const b=$("#reanalyze");if(b){b.disabled=false;b.textContent=tl("Re-analyze this match")}};
 async function startAnalysis(q,after){
   const v=S.view,mine=()=>{jobFrom=v;afterJob=after||null};   // after: what to open once done (the match of a /match/ address)
   $("#qbtn").disabled=true;
   try{const r=await fetch("/api/analyze?q="+encodeURIComponent(q));const j=await r.json();
-    if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");$("#qbtn").disabled=false;qAsked=null;if(r.status===409){if(j.query===q)mine();poll()}return}   // refused, another one runs: that one keeps its own end
-    mine();poll()}catch(e){jobPanel(tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err");$("#qbtn").disabled=false;qAsked=null}}
+    if(!r.ok){jobPanel(`<b>${esc(j.error||tl("Error"))}</b>${j.query?` (${esc(j.query)})`:""}`,"err");startsOn();qAsked=null;if(r.status===409){if(j.query===q)mine();poll()}return}   // refused, another one runs: that one keeps its own end
+    mine();poll()}catch(e){jobPanel(tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err");startsOn();qAsked=null}}
 function poll(){clearTimeout(polling);polling=setTimeout(async()=>{
-  let j;try{j=await (await fetch("/api/job")).json()}catch(e){return poll()}
+  let j;try{j=await (await fetch("/api/job")).json()}
+  catch(e){if(++mute===4){jobHid=false;jobPanel(tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err",1)}return poll()}
+  mute=0;
   const logs=(j.log||[]).slice(-60).map(esc).join("\n");
   if(j.running){$("#updbtn").disabled=j.query==="Steam sync";
     if(j.partial&&partialShown!==j.partial&&mayGo()){partialShown=j.partial;try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.partial];await setPlayer(j.partial,true);go(j.partial===D.own?"review":"analysis");jobFrom=S.view}catch(e){}}
     const steps=Array.isArray(j.steps);
-    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${partialShown?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")?tl("Updating your matches…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc(j.query)})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`,"",1);poll();return}
-  jobHid=false;$("#qbtn").disabled=$("#updbtn").disabled=false;const go_=mayGo(),aj=afterJob;jobFrom=null;afterJob=null;
+    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${j.partial&&partialShown===j.partial?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")&&(!j.sid||String(j.sid)===String(D.own))?tl("Updating your matches…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc((IDX()[j.sid||j.query]||{}).name||j.sid||String(j.query).replace(/steam:\/\/\S*?(?=CSGO-)/gi,""))})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`,"",1);poll();return}
+  const nt=importNote;importNote="";
+  if(importWait){setTimeout(importWait);importWait=null}
+  if(!j.query){jobHid=false;startsOn();$("#updbtn").disabled=false;updFrom=jobFrom=afterJob=qAsked=null;$("#job").hidden=true;reanalyzeOn();return}   // started again meanwhile: it runs nothing
+  if(updFrom&&j.sid&&String(j.sid)!==String(D.own))updFrom=jobFrom=null;   // the update running was a teammate's: yours was not done
+  jobHid=false;startsOn();$("#updbtn").disabled=false;const go_=mayGo(),aj=afterJob;jobFrom=null;afterJob=null;
   if(!j.error&&qAsked!==null&&$("#q").value.trim()===qAsked){$("#q").value="";if(S.player)searchOpen(false)}else searchFold();qAsked=null;   // a search done: folded again; an error: its text stays to be corrected
-  if(j.error){updFrom=null;const rb=$("#reanalyze");if(rb){rb.disabled=false;rb.textContent=tl("Re-analyze this match")}
-    jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error)}</b>${moreBtn(logs)}</div>${trackHtml(j)}${logPre(logs)}`,"err");return}
+  if(j.error){updFrom=null;reanalyzeOn();
+    jobPanel(((j.why||[]).some(w=>w.blocked)?stopHead(j,logs)+logPre(logs)
+      :`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${esc(j.error)}</b>${againBtn(j)}${moreBtn(logs)}</div>${whyHtml(j)}${trackHtml(j)}${logPre(logs)}`)+nt,"err");bindAgain(j,aj);return}
   if(j.players&&j.players.length){D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();
-    const nm=((j.query||"").match(/CSGO(-[\w]{5}){5}/g)||[]).length,ps=[...j.players].sort((a,b)=>(b.steamid===D.own)-(a.steamid===D.own)),
+    for(const p of j.players)if(p.steamid!==S.player)delete D.players[p.steamid];   // made again, with this match in them
+    if(j.players.some(p=>p.steamid===S.player))await loadPlayer(S.player,true).catch(()=>{});
+    const nm=j.matches,ps=[...j.players].sort((a,b)=>(b.steamid===D.own)-(a.steamid===D.own)),
       btn=p=>`<button type="button" data-mp="${p.steamid}">${esc(p.name)}</button>`;
-    jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${nm>1?tl("{n} players analyzed in these {m} matches.",{n:j.players.length,m:nm}):tl("{n} players analyzed in this match.",{n:j.players.length})}</b>${doneHtml(j)}${moreBtn(logs)}</div><div class="btns">${ps.slice(0,10).map(btn).join("")}</div>
+    jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${nm>1?tl("{n} players analyzed in these {m} matches.",{n:j.players.length,m:nm}):tl("{n} players analyzed in this match.",{n:j.players.length})}</b>${doneHtml(j)}${againBtn(j)}${moreBtn(logs)}</div>${whyHtml(j)}<div class="btns">${ps.slice(0,10).map(btn).join("")}</div>
       ${ps.length>10?`<details><summary style="cursor:pointer" class="note">${tl("The other {n} players",{n:ps.length-10})}</summary><div class="btns">${ps.slice(10).map(btn).join("")}</div></details>`:""}${logPre(logs)}`,"ok");
-    $$("[data-mp]",$("#job")).forEach(b=>b.onclick=()=>{delete D.players[b.dataset.mp];setPlayer(b.dataset.mp,true).then(()=>go("analysis"))});
+    bindAgain(j,aj);$$("[data-mp]",$("#job")).forEach(b=>b.onclick=()=>{delete D.players[b.dataset.mp];setPlayer(b.dataset.mp,true).then(()=>go("analysis"))});
     if(aj&&go_)aj();return}
-  if(j.steamid&&j.view==="matches"){try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.steamid];   // a re-analysis: back on that match
-      if(go_){await setPlayer(j.steamid,true);const i=P().matches.findIndex(x=>x.id===j.match);S.match=i<0?0:i;S.mpin=i>=0;go("matches")}
-      jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>The match is analyzed again.</b> Profile, plan and in-game sheet updated.")}</span>${doneHtml(j)}${go_?"":openBtn(j.steamid,null,"matches")}${moreBtn(logs)}</div>${logPre(logs)}`,"ok");bindOpen()}
+  if(j.steamid&&j.view==="matches"){try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();
+      const on=go_&&S.player===j.steamid&&P()&&(P().matches[S.match]||{}).id===j.match;   // a re-analysis, its match still on screen: drawn again
+      if(S.player===j.steamid)await loadPlayer(j.steamid,true);else delete D.players[j.steamid];   // you moved on: its new data for the next pages, this one left as it is
+      if(on){const i=P().matches.findIndex(x=>x.id===j.match);S.match=Math.max(0,i);S.mpin=i>=0;go("matches")}
+      jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>The match is analyzed again.</b> Profile, plan and in-game sheet updated.")}</span>${doneHtml(j)}${on?"":`<button type="button" class="jopen" id="jmatch">${tl("Open this match")}</button>`}${moreBtn(logs)}</div>${logPre(logs)}`,"ok");
+      if(!on)$("#jmatch").onclick=()=>openMatch(j.match,j.steamid)}
     catch(e){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("The match could not be shown.")}</b>${moreBtn(logs)}</div>${logPre(logs)}`,"err")}return}
-  if(j.steamid){try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.steamid];
-      const upd=updFrom;updFrom=null;
-      if(upd&&/(^|\D)0 new match/.test((j.log||[]).slice(-3).join(" "))&&!(j.log||[]).some(l=>/demo\(s\) from Valve|Analyzing/.test(l))){if(S.player===j.steamid)await setPlayer(j.steamid,true);jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>Up to date</b>: no new match since the last analysis.")}</span>${doneHtml(j)}</div>`,"ok");go(upd);return}
-      const e=(D.index||[]).find(x=>x.steamid===j.steamid)||{},view=upd||(j.steamid===D.own?"review":"analysis");
-      if(go_){await setPlayer(j.steamid,true);S.map=null}
-      jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${tl("{name} is analyzed.",{name:esc(e.name||j.steamid)})}</b><span class="note">${e.light?tl("Light profile (Leetify stats, no demo available)."):e.n!=null?tln(e.n,"{n} demo analyzed.","{n} demos analyzed."):""}</span>${doneHtml(j)}${go_?"":openBtn(j.steamid,e.name,view)}${moreBtn(logs)}</div>${importNote}${logPre(logs)}`,"ok");importNote="";bindOpen();if(go_)go(view)}
+  if(j.steamid){try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();
+      const upd=updFrom,hist=k=>(j.steps||[]).some(s=>s.key==="history"&&(s.note||{})[k]),own=S.player===j.steamid;updFrom=null;
+      if(!own)delete D.players[j.steamid];   // the one on screen stays until its new data is in
+      if(upd&&S.player&&hist("same")){if(own)await loadPlayer(j.steamid,true);jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><span>${tl("<b>Up to date</b>: no new match since the last analysis.")}</span>${doneHtml(j)}</div>`,"ok");return}   // same: Valve or the history answered, with nothing new. The page stays as it is
+      const e=(D.index||[]).find(x=>x.steamid===j.steamid)||{},view=upd||(j.steamid===D.own?"review":"analysis"),
+        // shown now: it has a profile, and nothing on screen would be lost (a code typed in Settings, another player while nothing is new)
+        here=go_&&!!e.steamid&&(!S.player||!GLOBAL.includes(view)&&(!upd||own||hist("new")));
+      if(e.steamid&&own)await loadPlayer(j.steamid,true);else if(here)await setPlayer(j.steamid,true);
+      if(here)S.map=null;
+      const open=here||!e.steamid?"":openBtn(j.steamid,e.name,GROUP[view]==="review"&&!GLOBAL.includes(view)?view:"review"),stop=(j.why||[]).some(w=>w.blocked);
+      jobPanel(stop?stopHead(j,logs,open)+logPre(logs)
+        :`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${tl("{name} is analyzed.",{name:esc(e.name||j.steamid)})}</b><span class="note">${e.light?((j.why||[]).length?"":tl("Light profile (Leetify stats, no demo available).")):e.n!=null?tln(e.n,"{n} demo analyzed.","{n} demos analyzed."):""}</span>${doneHtml(j)}${open}${againBtn(j)}${moreBtn(logs)}</div>${whyHtml(j)}${nt}${logPre(logs)}`,stop?"err":"ok");bindOpen();bindAgain(j,aj);if(here)go(view)}
     catch(e){jobPanel(`<div class="jhead"><span class="jico bad" aria-hidden="true">!</span><b>${tl("Nothing to show for this player.")}</b>${moreBtn(logs)}</div>${logPre(logs)}`,"err")}}},1000)}
 // the search behind its magnifier (24/12, the user: "Les 4"; the widest thing of the bar, rarely used): the
 // button opens it with the focus in it; Escape, the button, or leaving it empty closes it. It stays open while a search
@@ -216,7 +251,7 @@ $("#search").addEventListener("submit",async e=>{e.preventDefault();const q=$("#
     if(D.local){const e=IDX()[known]||{};   // one line, like the analyses' panel (16/10): who, how much, how recent, the update
       jobPanel(`<div class="jhead"><span class="jico" aria-hidden="true">✓</span><b>${tl("{name} is already analyzed.",{name:esc(P().name)})}</b>`
         +`<span class="note">${[e.n?tln(e.n,"{n} demo","{n} demos"):"",e.last?tl("last match {date}",{date:fmtDate(e.last)}):""].filter(Boolean).join(" · ")}</span>`
-        +`<button type="button" class="jopen" id="refresh">${known===D.own?tl("↻ Update my matches"):tl("↻ Update their matches")}</button></div>`,"ok");$("#refresh").onclick=()=>startAnalysis(q)}
+        +`<button type="button" class="jopen" id="refresh">${known===D.own?tl("↻ Update my matches"):tl("↻ Update their matches")}</button></div>`,"ok");$("#refresh").onclick=()=>startAnalysis(known)}
     go(known===D.own?"review":["profile","matches","maps","analysis","midround","progress","routine"].includes(v0)?v0:"profile");   // after the message: the part opened goes under it
     return}
   if(D.local){partialShown=null;qAsked=q;startAnalysis(q);return}
@@ -336,12 +371,12 @@ S.view=ALIAS[location.hash.slice(1)]||location.hash.slice(1)||"review";if(!RENDE
 {const f=store("focus");if(f||(f==null&&location.pathname.replace(/\/+$/,"")==="/live"))document.body.classList.add("focus")}   // /live: 2nd screen mode unless you left it
 // Update: your new matches fetched and analyzed (the same as the automatic sync, now)
 let updFrom=null;
-{const ub=$("#updbtn");if(ub&&D.local&&D.own){ub.hidden=false;
-  ub.onclick=async()=>{const v=S.view,mine=()=>{updFrom=jobFrom=v;poll()};ub.disabled=true;acctClose();
-    try{await api("/api/steam/sync",{sid:D.own});mine()}
-    catch(e){if(e.query==="Steam sync"){mine();return}   // already on its way
-      ub.disabled=false;jobPanel(`<b>${esc(e.message||tl("Update impossible"))}</b>`,"err");   // another analysis keeps its own end: this page stays yours, unless you asked for it
-      if(e.query!=null||/already running/i.test(e.message||""))poll()}}}}
+async function syncNow(sid){const ub=$("#updbtn"),v=S.view,mine=()=>{if(String(sid)===String(D.own))updFrom=jobFrom=v;poll()};ub.disabled=true;acctClose();
+  try{await api("/api/steam/sync",{sid});mine()}
+  catch(e){if(e.query==="Steam sync"){mine();return}   // already on its way
+    ub.disabled=false;jobPanel(e.status?`<b>${esc(e.message||tl("Update impossible"))}</b>`:tl("<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back."),"err");   // another analysis keeps its own end: this page stays yours, unless you asked for it
+    if(e.query!=null||/already running/i.test(e.message||""))poll()}}
+{const ub=$("#updbtn");if(ub&&D.local&&D.own){ub.hidden=false;ub.onclick=()=>syncNow(D.own)}}
 if(D.local)fetch("/api/update").then(r=>r.json()).then(gearDot).catch(()=>{});   // a dot on the gear: an update is there
 usageNotice();
 {const at=$("#alphatag");if(at&&D.local&&D.role==="client"){at.hidden=false;at.onclick=()=>openReport("bug")}wireReport()}

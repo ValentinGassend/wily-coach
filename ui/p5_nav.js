@@ -141,7 +141,7 @@ async function setupGuide(v,first){clearTimeout(SG.t);if(!D.local)return;
     if(au&&au.value.trim()){msg.textContent=tl("Checking with Steam…");
       try{await api("/api/steam/credentials",{sid:String(D.own),auth_code:au.value.trim(),known_code:kn?kn.value.trim():""})}
       catch(e){msg.textContent=e.message;b.disabled=false;return}}
-    clearTimeout(SG.t);await done();partialShown=null;startAnalysis(D.own)};
+    clearTimeout(SG.t);await done();msg.textContent="";partialShown=null;startAnalysis(D.own)};
   if(!(s2a&&s2b))sgPoll(v)}
 // step 2 ticks itself once CS2 started with the option (the typed codes of step 3 stay: only step 2 is touched)
 function sgPoll(v){SG.t=setTimeout(async()=>{const box=$("[data-sg2]",v);if(!box||!v.isConnected)return;

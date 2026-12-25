@@ -41,7 +41,7 @@
  },
  "${v} of grenades in your pockets at each death on average": {
   "where": [
-   "wily/matches/leetify.py:203"
+   "wily/matches/leetify.py:205"
   ]
  },
  "'Two B, one lurking, utility coming, not full yet' beats 'they're all B!' after you die.": {
@@ -240,7 +240,7 @@
  },
  "10 minutes of Aim Botz and deathmatch before each session.": {
   "where": [
-   "wily/matches/leetify.py:220"
+   "wily/matches/leetify.py:222"
   ]
  },
  "10 to 15 min of break after a loss, 30 min after two.": {
@@ -675,12 +675,14 @@
  },
  "<b>The local server doesn't answer.</b> Restart \"Wily.bat\" and I'll be back.": {
   "where": [
-   "p8_tail.js:162"
+   "p8_tail.js:179",
+   "p8_tail.js:182",
+   "p8_tail.js:377"
   ]
  },
  "<b>The match is analyzed again.</b> Profile, plan and in-game sheet updated.": {
   "where": [
-   "p8_tail.js:183"
+   "p8_tail.js:211"
   ]
  },
  "<b>The training server isn't on this PC yet.</b> It's a separate copy of CS2 next to the game, where bots replay real situations from your matches. Its files are links to the game's, so it takes no extra space and the game itself is never touched. Metamod:Source, CounterStrikeSharp and Wily's plugin only go into that copy. It takes a few minutes.": {
@@ -700,7 +702,7 @@
  },
  "<b>Up to date</b>: no new match since the last analysis.": {
   "where": [
-   "p8_tail.js:187"
+   "p8_tail.js:217"
   ]
  },
  "<b>Utility, in this order:</b>": {
@@ -834,7 +836,7 @@
  },
  "A few minutes: the page updates by itself.": {
   "where": [
-   "p8_tail.js:365"
+   "p8_tail.js:400"
   ]
  },
  "A fight at your spot ({spot}) before {t}: attacks come your way more often": {
@@ -900,14 +902,14 @@
  },
  "A match is running: install after it.": {
   "where": [
-   "wily/app/serve.py:851"
+   "wily/app/serve.py:863"
   ]
  },
  "A match is running: training after it.": {
   "where": [
-   "wily/app/serve.py:801",
-   "wily/app/serve.py:814",
-   "wily/app/serve.py:841"
+   "wily/app/serve.py:813",
+   "wily/app/serve.py:826",
+   "wily/app/serve.py:853"
   ]
  },
  "A precise role for the round": {
@@ -954,7 +956,7 @@
  },
  "A transcription is already running.": {
   "where": [
-   "wily/app/serve.py:782"
+   "wily/app/serve.py:794"
   ]
  },
  "A-D, full stop, one shot: never while moving.": {
@@ -1336,10 +1338,10 @@
  },
  "An analysis is already running": {
   "where": [
-   "wily/app/serve.py:584",
-   "wily/app/serve.py:739",
-   "wily/app/serve.py:1021",
-   "wily/app/serve.py:1125"
+   "wily/app/serve.py:596",
+   "wily/app/serve.py:751",
+   "wily/app/serve.py:1033",
+   "wily/app/serve.py:1137"
   ]
  },
  "An element nobody clicked doesn't appear at all: compare with the page to find what nobody uses.": {
@@ -1370,12 +1372,12 @@
  },
  "Analyze any player": {
   "where": [
-   "p8_tail.js:29"
+   "p8_tail.js:32"
   ]
  },
  "Analyze it": {
   "where": [
-   "p8_tail.js:304"
+   "p8_tail.js:339"
   ]
  },
  "Analyze my matches": {
@@ -1385,7 +1387,7 @@
  },
  "Analyze on my PC": {
   "where": [
-   "p8_tail.js:225"
+   "p8_tail.js:260"
   ]
  },
  "Analyze them": {
@@ -1400,17 +1402,17 @@
  },
  "Analyzing the match again…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "Analyzing the matches": {
   "where": [
-   "p8_tail.js:84"
+   "p8_tail.js:88"
   ]
  },
  "Analyzing your imported demos…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "Analyzing {name}…": {
@@ -1420,7 +1422,7 @@
  },
  "Analyzing {what}…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "Analyzing…": {
@@ -1622,12 +1624,12 @@
  },
  "Average angle your crosshair moves from first seeing the enemy to hitting them (Leetify).": {
   "where": [
-   "wily/matches/leetify.py:184"
+   "wily/matches/leetify.py:186"
   ]
  },
  "Average value of unused grenades when you die.": {
   "where": [
-   "wily/matches/leetify.py:204"
+   "wily/matches/leetify.py:206"
   ]
  },
  "Avoid": {
@@ -2041,8 +2043,14 @@
  },
  "CS2 is open": {
   "where": [
-   "wily/app/serve.py:1277"
+   "wily/app/serve.py:1289"
   ]
+ },
+ "CS2 is open, and Valve only answers Wily while it's closed: close it, then try again.": {
+  "where": [
+   "wily/matches/why.py:16"
+  ],
+  "static": true
  },
  "CS2 is sending its data": {
   "where": [
@@ -2212,7 +2220,7 @@
  },
  "Call your flash before throwing it.": {
   "where": [
-   "wily/matches/leetify.py:199"
+   "wily/matches/leetify.py:201"
   ]
  },
  "Call your position and your first grenade in one sentence.": {
@@ -2300,7 +2308,7 @@
  },
  "Clean counter-strafing ({p}% good shots, {how})": {
   "where": [
-   "wily/matches/leetify.py:189"
+   "wily/matches/leetify.py:191"
   ]
  },
  "Click again to reverse": {
@@ -2328,8 +2336,8 @@
    "p3_core.js:479",
    "p4_plan.js:305",
    "p5_nav.js:133",
-   "p8_tail.js:114",
-   "p8_tail.js:197",
+   "p8_tail.js:127",
+   "p8_tail.js:232",
    "p2_shell.html:40"
   ]
  },
@@ -2359,7 +2367,7 @@
  },
  "Coaching plan": {
   "where": [
-   "p8_tail.js:84"
+   "p8_tail.js:88"
   ]
  },
  "Code of one of their matches CSGO-…": {
@@ -2386,7 +2394,7 @@
  },
  "Competitive ranks per map: {list}.": {
   "where": [
-   "wily/app/pipeline.py:922"
+   "wily/app/pipeline.py:1067"
   ]
  },
  "Competitive: {rank} (best {best}) · {wins} wins · last match {date}": {
@@ -2478,12 +2486,12 @@
  },
  "Couldn't load this profile ({why}).": {
   "where": [
-   "p8_tail.js:326"
+   "p8_tail.js:361"
   ]
  },
  "Counter-strafe before shooting": {
   "where": [
-   "wily/matches/leetify.py:191"
+   "wily/matches/leetify.py:193"
   ]
  },
  "Counter-strafe with pistols": {
@@ -2511,7 +2519,7 @@
  },
  "Cross-match analysis": {
   "where": [
-   "p8_tail.js:84"
+   "p8_tail.js:88"
   ]
  },
  "Crossfires, play the clock and utility (molotov or smoke on the bomb). Don't look for the duel: make them come.": {
@@ -2529,7 +2537,7 @@
  "Crosshair at head height": {
   "where": [
    "wily/coaching/advice_ref.py:56",
-   "wily/matches/leetify.py:183"
+   "wily/matches/leetify.py:185"
   ],
   "static": true
  },
@@ -2558,7 +2566,7 @@
  },
  "Crosshair poorly placed before duels: {v}°": {
   "where": [
-   "wily/matches/leetify.py:183"
+   "wily/matches/leetify.py:185"
   ]
  },
  "Crosshair<br>placement": {
@@ -2749,7 +2757,7 @@
  },
  "Demo sources: the ones already downloaded, their recent matchmaking matches via Leetify (about a month), their share codes (<code>--sharecode</code>) or their whole history with their authentication code (<code>--authcode</code>). Without demos, a light profile is built from their Leetify stats.": {
   "where": [
-   "p8_tail.js:31"
+   "p8_tail.js:34"
   ]
  },
  "Demos you downloaded yourself (a match's GOTV Demo on HLTV, a LAN's archive: .dem, .rar, .zip or .7z): each map is analyzed into the pro base with its teams, then used to find the stuffs (a pro's throw counts three times) and for the pros' references. The analysis waits while a match is going on; the copies sent here are deleted once analyzed, your own files stay where they are.": {
@@ -2771,8 +2779,8 @@
  "Details": {
   "where": [
    "p5_nav.js:68",
-   "p8_tail.js:109",
-   "p8_tail.js:243"
+   "p8_tail.js:122",
+   "p8_tail.js:278"
   ]
  },
  "Disconnect everything": {
@@ -2823,7 +2831,7 @@
  },
  "Don't take the first duel alone as {side}": {
   "where": [
-   "wily/matches/leetify.py:208"
+   "wily/matches/leetify.py:210"
   ]
  },
  "Downloaded, ready to install.": {
@@ -2838,7 +2846,7 @@
  },
  "Downloading the demos": {
   "where": [
-   "p8_tail.js:83"
+   "p8_tail.js:87"
   ]
  },
  "Downloading {part} in the background…": {
@@ -3076,7 +3084,7 @@
  "Empty your pockets before 40 s": {
   "where": [
    "wily/coaching/advice.py:127",
-   "wily/matches/leetify.py:203"
+   "wily/matches/leetify.py:205"
   ]
  },
  "End of round": {
@@ -3099,7 +3107,7 @@
  },
  "Enemies blinded per flash: {v}.": {
   "where": [
-   "wily/matches/leetify.py:198"
+   "wily/matches/leetify.py:200"
   ]
  },
  "Energy (journal)": {
@@ -3134,8 +3142,8 @@
  "Error": {
   "where": [
    "p3_core.js:485",
-   "p8_tail.js:133",
-   "p8_tail.js:161"
+   "p8_tail.js:146",
+   "p8_tail.js:178"
   ]
  },
  "Every angle, timing and hiding spot of your site should be a reflex.": {
@@ -3394,7 +3402,7 @@
  },
  "Favorites: {list}": {
   "where": [
-   "p8_tail.js:53"
+   "p8_tail.js:56"
   ]
  },
  "Favorites: {list}.": {
@@ -3441,22 +3449,22 @@
  },
  "Filter by handle, name, team or role": {
   "where": [
-   "p8_tail.js:62"
+   "p8_tail.js:65"
   ]
  },
  "Filter by name, SteamID, map or archetype": {
   "where": [
-   "p8_tail.js:20"
+   "p8_tail.js:23"
   ]
  },
  "Filter players": {
   "where": [
-   "p8_tail.js:20"
+   "p8_tail.js:23"
   ]
  },
  "Filter pros": {
   "where": [
-   "p8_tail.js:62"
+   "p8_tail.js:65"
   ]
  },
  "Filter the reflexes": {
@@ -3486,7 +3494,7 @@
  },
  "Finding the player and their matches": {
   "where": [
-   "p8_tail.js:83"
+   "p8_tail.js:87"
   ]
  },
  "Finding the site takes on this map…": {
@@ -3555,7 +3563,7 @@
  },
  "First preview shown. Full demo analysis running…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "First round of the half: the numbers come from the base.": {
@@ -3641,7 +3649,7 @@
  },
  "Flash for your teammates, not on them": {
   "where": [
-   "wily/matches/leetify.py:197"
+   "wily/matches/leetify.py:199"
   ]
  },
  "Flash for your teammates: call it, then throw it over the wall.": {
@@ -3657,7 +3665,7 @@
  },
  "Flashes leading to a kill: {p}%.": {
   "where": [
-   "wily/matches/leetify.py:198"
+   "wily/matches/leetify.py:200"
   ]
  },
  "Flashes your team uses": {
@@ -3744,7 +3752,7 @@
  },
  "From first seeing the enemy to your first damage (Leetify): crosshair placement counts as much as reflexes.": {
   "where": [
-   "wily/matches/leetify.py:219"
+   "wily/matches/leetify.py:221"
   ]
  },
  "From the clips you sent": {
@@ -3974,7 +3982,7 @@
  },
  "Good crosshair placement ({v}°, {how})": {
   "where": [
-   "wily/matches/leetify.py:181"
+   "wily/matches/leetify.py:183"
   ]
  },
  "Great": {
@@ -4121,7 +4129,7 @@
  "Habits": {
   "where": [
    "p3_core.js:381",
-   "p8_tail.js:244"
+   "p8_tail.js:279"
   ]
  },
  "Handled": {
@@ -4322,7 +4330,7 @@
  },
  "I need to be running: double-click <code>Wily.bat</code> in my folder, or turn on its automatic start with <code>autostart.bat</code>.": {
   "where": [
-   "p8_tail.js:226"
+   "p8_tail.js:261"
   ]
  },
  "I run in the desktop app: double-click Wily.bat.": {
@@ -4437,7 +4445,7 @@
  },
  "Importing your demos…": {
   "where": [
-   "p8_tail.js:126"
+   "p8_tail.js:139"
   ]
  },
  "Improving over {period} against the {n} matches before.": {
@@ -4535,7 +4543,7 @@
  },
  "In the local version (double-click <code>Wily.bat</code>), paste their Steam profile link or SteamID64 in the search at the top of the page. This published page can only show players already analyzed.": {
   "where": [
-   "p8_tail.js:30"
+   "p8_tail.js:33"
   ]
  },
  "In the post-plant, play the angles that see the bomb, not the enemy spawn.": {
@@ -4863,7 +4871,7 @@
  },
  "Learn 2 popflashes per site: they pop above the wall, not on your team.": {
   "where": [
-   "wily/matches/leetify.py:199"
+   "wily/matches/leetify.py:201"
   ]
  },
  "Learn the full executes of your maps: 2 smokes, 2 flashes, 1 molotov per site.": {
@@ -4890,7 +4898,7 @@
  },
  "Leave the opening to a teammate or take it with a flash.": {
   "where": [
-   "wily/matches/leetify.py:209"
+   "wily/matches/leetify.py:211"
   ]
  },
  "Leave the opening to your entry, or take it with a teammate's flash.": {
@@ -4906,7 +4914,7 @@
  },
  "Leetify-only profile (no demo)": {
   "where": [
-   "p8_tail.js:25"
+   "p8_tail.js:28"
   ]
  },
  "Length": {
@@ -4933,7 +4941,7 @@
  },
  "Light profile (Leetify stats, no demo available).": {
   "where": [
-   "p8_tail.js:190"
+   "p8_tail.js:225"
   ]
  },
  "Likely T buy given their last rounds: full buy {f}%, force {fo}%, eco {e}%. On {map}, that gives A {a}%, B {b}%.": {
@@ -4973,7 +4981,7 @@
    "p4_plan.js:581",
    "p4_plan.js:583",
    "p5_nav.js:85",
-   "p8_tail.js:243",
+   "p8_tail.js:278",
    "p2_shell.html:8"
   ]
  },
@@ -4984,7 +4992,7 @@
  },
  "Loading the profile…": {
   "where": [
-   "p8_tail.js:319"
+   "p8_tail.js:354"
   ]
  },
  "Loading the situation…": {
@@ -5181,7 +5189,7 @@
    "p4b_prepare.js:60",
    "p7_review.js:94",
    "p7b_profile.js:4",
-   "p8_tail.js:243"
+   "p8_tail.js:278"
   ]
  },
  "Maps and grenades": {
@@ -5226,7 +5234,7 @@
   "where": [
    "p3_core.js:469",
    "p5_nav.js:5",
-   "p8_tail.js:244"
+   "p8_tail.js:279"
   ]
  },
  "Matches shared by players": {
@@ -5345,7 +5353,7 @@
    "p3_core.js:381",
    "p4_plan.js:140",
    "p7b_profile.js:4",
-   "p8_tail.js:243"
+   "p8_tail.js:278"
   ]
  },
  "Mid-round at a glance": {
@@ -5371,7 +5379,7 @@
  },
  "Minimal profile (public rankings, no demo)": {
   "where": [
-   "p8_tail.js:25"
+   "p8_tail.js:28"
   ]
  },
  "Minutes": {
@@ -5442,12 +5450,12 @@
  },
  "Most demos": {
   "where": [
-   "p8_tail.js:21"
+   "p8_tail.js:24"
   ]
  },
  "Most recent": {
   "where": [
-   "p8_tail.js:21"
+   "p8_tail.js:24"
   ]
  },
  "Most used actions": {
@@ -5477,7 +5485,7 @@
  },
  "My base grows on the developer's PC: it comes to you with my updates.": {
   "where": [
-   "wily/app/serve.py:995"
+   "wily/app/serve.py:1007"
   ]
  },
  "My team agreed: record what I hear. Only once every teammate has said yes: their voices are recorded too (in France, art. 226-1), for this match only, to see afterwards what you did after their calls. Numpad / in game does the same (exec wily_bind once).": {
@@ -5576,7 +5584,7 @@
  },
  "No .dem file in this archive.": {
   "where": [
-   "wily/app/pipeline.py:1217"
+   "wily/app/pipeline.py:1453"
   ]
  },
  "No 2D replay for this match: its demo wasn't extracted in detail.": {
@@ -5606,7 +5614,7 @@
  },
  "No analyzed profile shows this match yet ({what}).": {
   "where": [
-   "p8_tail.js:297"
+   "p8_tail.js:332"
   ]
  },
  "No attack": {
@@ -5659,17 +5667,17 @@
  },
  "No demo and no Leetify profile: analysis limited to public rankings": {
   "where": [
-   "wily/app/pipeline.py:933"
+   "wily/app/pipeline.py:1078"
   ]
  },
  "No demo imported.": {
   "where": [
-   "p8_tail.js:131"
+   "p8_tail.js:144"
   ]
  },
  "No demo in these files (a .dem, or FACEIT's .dem.zst).": {
   "where": [
-   "p8_tail.js:124"
+   "p8_tail.js:137"
   ]
  },
  "No free duel before 20 s": {
@@ -5691,12 +5699,12 @@
  },
  "No match at this address: a share code (CSGO-…) or a match id goes after /match/.": {
   "where": [
-   "p8_tail.js:291"
+   "p8_tail.js:326"
   ]
  },
  "No match loaded.": {
   "where": [
-   "wily/app/serve.py:776"
+   "wily/app/serve.py:788"
   ]
  },
  "No match of yours here yet: the most useful throws for this side in the base.": {
@@ -5745,12 +5753,12 @@
  },
  "No player matches.": {
   "where": [
-   "p8_tail.js:27"
+   "p8_tail.js:30"
   ]
  },
  "No pro matches.": {
   "where": [
-   "p8_tail.js:65"
+   "p8_tail.js:68"
   ]
  },
  "No radar for this map yet.": {
@@ -5861,7 +5869,7 @@
  },
  "Not a demo or an archive of demos (.dem, .rar, .zip, .7z).": {
   "where": [
-   "wily/app/serve.py:669"
+   "wily/app/serve.py:681"
   ]
  },
  "Not analyzed yet": {
@@ -5911,7 +5919,7 @@
  },
  "Not enough room on the disk: the base keeps {gb} GB free.": {
   "where": [
-   "wily/app/serve.py:679"
+   "wily/app/serve.py:691"
   ]
  },
  "Not enough rounds of the base on this map to suggest plays.": {
@@ -5952,7 +5960,7 @@
  },
  "Nothing at this address: {path}.": {
   "where": [
-   "p8_tail.js:286"
+   "p8_tail.js:321"
   ]
  },
  "Nothing at your spot ({spot}) by {t}: the attack tends to go elsewhere": {
@@ -5986,6 +5994,12 @@
    "p4_plan.js:436"
   ]
  },
+ "Nothing public about this player: no demo and no Leetify profile. Try with a share code from one of their matches.": {
+  "where": [
+   "wily/app/pipeline.py:1393",
+   "wily/app/pipeline.py:1169"
+  ]
+ },
  "Nothing slips below the base.": {
   "where": [
    "p3_core.js:353"
@@ -6013,7 +6027,7 @@
  },
  "Nothing to show for this player.": {
   "where": [
-   "p8_tail.js:191"
+   "p8_tail.js:226"
   ]
  },
  "Numpad 4-5-6 are new: run <code>exec wily_bind</code> once more in CS2's console (your numpad 5 ran <code>bot_crouch 1</code>: it now sets a slow tempo).": {
@@ -6340,12 +6354,12 @@
  },
  "Only {p}% of shots properly counter-strafed": {
   "where": [
-   "wily/matches/leetify.py:191"
+   "wily/matches/leetify.py:193"
   ]
  },
  "Only {p}% of your 'tradable' deaths get traded": {
   "where": [
-   "wily/matches/leetify.py:213"
+   "wily/matches/leetify.py:215"
   ]
  },
  "Only {p}% of your calls say where AND how many (or the damage): 'two B, one tagged for 80' rather than 'they're B'.": {
@@ -6396,7 +6410,7 @@
  },
  "Open the profile": {
   "where": [
-   "p8_tail.js:155"
+   "p8_tail.js:168"
   ]
  },
  "Open the round with {nade} toward {zone}": {
@@ -6407,12 +6421,13 @@
  "Open this match": {
   "where": [
    "p7_review.js:60",
-   "p7_review.js:115"
+   "p7_review.js:115",
+   "p8_tail.js:211"
   ]
  },
  "Open {name}": {
   "where": [
-   "p8_tail.js:155"
+   "p8_tail.js:168"
   ]
  },
  "Opener": {
@@ -6424,7 +6439,7 @@
  },
  "Opening duel win rate (Leetify).": {
   "where": [
-   "wily/matches/leetify.py:209"
+   "wily/matches/leetify.py:211"
   ]
  },
  "Opening duels": {
@@ -6435,7 +6450,7 @@
  },
  "Opening duels as {side}: {p}% won": {
   "where": [
-   "wily/matches/leetify.py:208"
+   "wily/matches/leetify.py:210"
   ]
  },
  "Opening duels won": {
@@ -6469,7 +6484,7 @@
  },
  "Or create a free account on leetify.com with this Steam account: its next matches will become analyzable automatically.": {
   "where": [
-   "wily/app/pipeline.py:936"
+   "wily/app/pipeline.py:1081"
   ]
  },
  "Other drills:": {
@@ -6647,14 +6662,19 @@
   ],
   "static": true
  },
+ "Paste a Steam profile link, a SteamID64, a custom URL name or a CSGO-… share code.": {
+  "where": [
+   "wily/app/pipeline.py:1101"
+  ]
+ },
  "Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search at the top of the page, with or without the profile link.": {
   "where": [
-   "wily/app/pipeline.py:935"
+   "wily/app/pipeline.py:1080"
   ]
  },
  "Paste their Steam profile link, SteamID64 or custom URL name in the search at the top of the page: the analysis runs on your PC.": {
   "where": [
-   "p8_tail.js:30"
+   "p8_tail.js:33"
   ]
  },
  "Paste this once in Steam: right-click <b>Counter-Strike 2</b> › <b>Properties</b> › <b>Launch options</b>:": {
@@ -6745,7 +6765,7 @@
  },
  "Pick your best map when you want to win, work on the weakest in Deathmatch and practice mode.": {
   "where": [
-   "wily/app/pipeline.py:923"
+   "wily/app/pipeline.py:1068"
   ]
  },
  "Pick your map and side, or {link} and I'll follow your match on my own.": {
@@ -6900,7 +6920,7 @@
  "Play within 2 seconds of a teammate": {
   "where": [
    "wily/coaching/advice.py:117",
-   "wily/matches/leetify.py:213"
+   "wily/matches/leetify.py:215"
   ]
  },
  "Play your role; the danger zones show up when there's enough data.": {
@@ -6910,7 +6930,7 @@
  },
  "Play {map} first": {
   "where": [
-   "wily/app/pipeline.py:920"
+   "wily/app/pipeline.py:1065"
   ]
  },
  "Play {weapon} first": {
@@ -6938,8 +6958,8 @@
  "Players": {
   "where": [
    "p4_plan.js:455",
-   "p8_tail.js:19",
-   "p8_tail.js:244"
+   "p8_tail.js:22",
+   "p8_tail.js:279"
   ]
  },
  "Players in the base lose most of their duels there: {k} for {d} ({p}%). You: {a}-{b}.": {
@@ -7032,7 +7052,7 @@
  },
  "Pre-aim angles at head height while moving.": {
   "where": [
-   "wily/matches/leetify.py:185"
+   "wily/matches/leetify.py:187"
   ]
  },
  "Pre-aim the angle your teammate will get shot from, not the one they are looking at.": {
@@ -7061,7 +7081,7 @@
  },
  "Premier {season}: {cur} (best {best}), vs {prev} in {pseason}": {
   "where": [
-   "wily/app/pipeline.py:929"
+   "wily/app/pipeline.py:1074"
   ]
  },
  "Premier {season}: {rating}": {
@@ -7071,12 +7091,12 @@
  },
  "Premier: dropping": {
   "where": [
-   "wily/app/pipeline.py:928"
+   "wily/app/pipeline.py:1073"
   ]
  },
  "Premier: improving": {
   "where": [
-   "wily/app/pipeline.py:928"
+   "wily/app/pipeline.py:1073"
   ]
  },
  "Premier: new map selection": {
@@ -7089,7 +7109,7 @@
   "where": [
    "p4_plan.js:455",
    "p4b_prepare.js:55",
-   "p8_tail.js:243",
+   "p8_tail.js:278",
    "p2_shell.html:5"
   ]
  },
@@ -7150,7 +7170,7 @@
  },
  "Priority: {what}": {
   "where": [
-   "p8_tail.js:27"
+   "p8_tail.js:30"
   ]
  },
  "Privacy policy": {
@@ -7208,12 +7228,12 @@
    "p4_plan.js:455",
    "p4_plan.js:690",
    "p5_nav.js:5",
-   "p8_tail.js:243"
+   "p8_tail.js:278"
   ]
  },
  "Profile page": {
   "where": [
-   "p8_tail.js:84"
+   "p8_tail.js:88"
   ]
  },
  "Profile: {name}": {
@@ -7231,8 +7251,8 @@
    "p3_core.js:262",
    "p4_plan.js:87",
    "p4_plan.js:455",
-   "p8_tail.js:60",
-   "p8_tail.js:244"
+   "p8_tail.js:63",
+   "p8_tail.js:279"
   ]
  },
  "Pros rotate later than you ({a} s after the Ts reach the site, vs {b} s), but die less on the way ({c}% vs {d}%): they wait for solid info and arrive grouped.": {
@@ -7264,7 +7284,7 @@
  },
  "Pros without a recent demo (team absent from the downloaded matches) don't show up yet. Pros' Steam profiles: public community guides on Steam.": {
   "where": [
-   "p8_tail.js:66"
+   "p8_tail.js:69"
   ]
  },
  "Public profile and rankings": {
@@ -7444,7 +7464,7 @@
    "p3_core.js:476",
    "p3_core.js:485",
    "p3_core.js:486",
-   "p8_tail.js:172"
+   "p8_tail.js:173"
   ]
  },
  "Re-peek after a kill": {
@@ -7481,7 +7501,7 @@
  },
  "Reading the demos": {
   "where": [
-   "p8_tail.js:84"
+   "p8_tail.js:88"
   ]
  },
  "Reading your Steam connection…": {
@@ -7694,7 +7714,7 @@
   "where": [
    "p4_plan.js:455",
    "p7_review.js:128",
-   "p8_tail.js:243",
+   "p8_tail.js:278",
    "p2_shell.html:4"
   ]
  },
@@ -8148,7 +8168,7 @@
  },
  "Search: open a player or a match": {
   "where": [
-   "p8_tail.js:197",
+   "p8_tail.js:232",
    "p2_shell.html:14"
   ]
  },
@@ -8192,7 +8212,7 @@
  },
  "See on HLTV": {
   "where": [
-   "p8_tail.js:44"
+   "p8_tail.js:47"
   ]
  },
  "Select the text and copy it (Ctrl+C).": {
@@ -8262,7 +8282,7 @@
    "p4_plan.js:455",
    "p4_plan.js:495",
    "p6_ingame.js:609",
-   "p8_tail.js:244",
+   "p8_tail.js:279",
    "p2_shell.html:24"
   ]
  },
@@ -8380,12 +8400,12 @@
  },
  "Shots fired under 34% of the weapon's max speed, where inaccuracy kicks in (Leetify).": {
   "where": [
-   "wily/matches/leetify.py:192"
+   "wily/matches/leetify.py:194"
   ]
  },
  "Show me a profile first: yours from the home page, or anyone with the search at the top of the page.": {
   "where": [
-   "p8_tail.js:318"
+   "p8_tail.js:353"
   ]
  },
  "Show panel": {
@@ -8412,7 +8432,7 @@
  },
  "Show {n} more ({left} left)": {
   "where": [
-   "p8_tail.js:28"
+   "p8_tail.js:31"
   ]
  },
  "Side": {
@@ -8668,7 +8688,7 @@
  },
  "Starting…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "Stay alive early in the round: your impact comes later.": {
@@ -8702,7 +8722,7 @@
  },
  "Stay within trade range of a teammate.": {
   "where": [
-   "wily/matches/leetify.py:214"
+   "wily/matches/leetify.py:216"
   ]
  },
  "Steam API key": {
@@ -8730,20 +8750,67 @@
    "p4_plan.js:580"
   ]
  },
+ "Steam doesn't recognize the match this history starts from: save in Wily the code of a recent match played by this account.": {
+  "where": [
+   "wily/matches/why.py:24"
+  ],
+  "static": true
+ },
  "Steam history": {
   "where": [
-   "p8_tail.js:83"
+   "p8_tail.js:87"
   ]
+ },
+ "Steam is closed on this PC: open it, sign in, then try again.": {
+  "where": [
+   "wily/matches/why.py:13"
+  ],
+  "static": true
+ },
+ "Steam is open but doesn't answer Wily: check that you're signed in, or restart Steam (not as administrator), then try again.": {
+  "where": [
+   "wily/matches/why.py:14"
+  ],
+  "static": true
+ },
+ "Steam isn't connected to its servers: check your internet connection and that Steam isn't in offline mode, then try again.": {
+  "where": [
+   "wily/matches/why.py:15"
+  ],
+  "static": true
  },
  "Steam link, name or share code": {
   "where": [
    "p2_shell.html:10"
   ]
  },
+ "Steam on this PC is signed in to another account: sign in to this profile's account, then try again. Or save this profile's history code in Settings.": {
+  "where": [
+   "wily/matches/why.py:21"
+  ],
+  "static": true
+ },
  "Steam profile": {
   "where": [
    "p3_core.js:96"
   ]
+ },
+ "Steam profile not found: {who}": {
+  "where": [
+   "wily/app/pipeline.py:1099"
+  ]
+ },
+ "Steam refuses the history code: create a new one on Steam's help page, signed in to this profile's account, then save it in Wily.": {
+  "where": [
+   "wily/matches/why.py:23"
+  ],
+  "static": true
+ },
+ "Steam refuses your Steam API key: check it on steamcommunity.com/dev/apikey, then save the right one in Settings.": {
+  "where": [
+   "wily/matches/why.py:25"
+  ],
+  "static": true
  },
  "Steam › right-click <b>Counter-Strike 2</b> › <b>Properties</b> › <b>Launch options</b>:": {
   "where": [
@@ -8757,6 +8824,18 @@
    "p5_nav.js:128"
   ]
  },
+ "Steam's match history didn't answer: try again in a few minutes.": {
+  "where": [
+   "wily/matches/why.py:26"
+  ],
+  "static": true
+ },
+ "Steam's website didn't answer: check your internet connection, then try again.": {
+  "where": [
+   "wily/matches/why.py:29"
+  ],
+  "static": true
+ },
  "SteamID {id} · signed in through Steam on {date} · your default profile in the app": {
   "where": [
    "p4_plan.js:510"
@@ -8769,7 +8848,7 @@
  },
  "Step {i} of {n}: {name}": {
   "where": [
-   "p8_tail.js:105"
+   "p8_tail.js:109"
   ]
  },
  "Stick to the entry within trade distance (1 to 2 s behind, not on the same line) and avenge them right away.": {
@@ -9147,7 +9226,7 @@
  },
  "Tap the opposite direction before every shot, with pistols and rifles.": {
   "where": [
-   "wily/matches/leetify.py:193"
+   "wily/matches/leetify.py:195"
   ]
  },
  "Target: {v} (level of higher-ranked players)": {
@@ -9165,7 +9244,7 @@
    "p4_plan.js:455",
    "p4_plan.js:669",
    "p6_ingame.js:409",
-   "p8_tail.js:244"
+   "p8_tail.js:279"
   ]
  },
  "Team 40-second rule: at 1:15 on the clock as T, all grenades are gone.": {
@@ -9308,7 +9387,7 @@
  },
  "The analysis runs on your PC. Click below: the local app opens in a new tab and starts the analysis right away (a first preview in seconds, the full profile in a few minutes).": {
   "where": [
-   "p8_tail.js:224"
+   "p8_tail.js:259"
   ]
  },
  "The anchor wins the round by holding until the rotations arrive.": {
@@ -9374,6 +9453,36 @@
    "p3_core.js:294"
   ]
  },
+ "The demo is downloaded, but this version of Wily can't read it. Wily will try again by itself after an update.": {
+  "where": [
+   "wily/matches/why.py:42"
+  ],
+  "static": true
+ },
+ "The demo is in an archive folder this PC can't reach right now (Google Drive, external disk): open it, then try again.": {
+  "where": [
+   "wily/matches/why.py:40"
+  ],
+  "static": true
+ },
+ "The demo is no longer on this PC: import it again.": {
+  "where": [
+   "wily/matches/why.py:41"
+  ],
+  "static": true
+ },
+ "The demo isn't online yet: Valve adds it a few minutes after the match ends, sometimes later. Try again in a while.": {
+  "where": [
+   "wily/matches/why.py:34"
+  ],
+  "static": true
+ },
+ "The demo's download was cut: check your internet connection, then try again.": {
+  "where": [
+   "wily/matches/why.py:38"
+  ],
+  "static": true
+ },
  "The duels you win last {v} (median): you win by outlasting rather than with the first shot.": {
   "where": [
    "wily/coaching/archetype.py:228"
@@ -9386,14 +9495,14 @@
  },
  "The file did not arrive whole.": {
   "where": [
-   "wily/app/serve.py:650",
-   "wily/app/serve.py:695"
+   "wily/app/serve.py:662",
+   "wily/app/serve.py:707"
   ]
  },
  "The file is empty or too big.": {
   "where": [
-   "wily/app/serve.py:637",
-   "wily/app/serve.py:676"
+   "wily/app/serve.py:649",
+   "wily/app/serve.py:688"
   ]
  },
  "The first 10 bullets of the AK and the M4, then bursts of 3-5.": {
@@ -9473,7 +9582,7 @@
  },
  "The match could not be shown.": {
   "where": [
-   "p8_tail.js:184"
+   "p8_tail.js:213"
   ]
  },
  "The missed ones come first next time you train these maps.": {
@@ -9493,7 +9602,7 @@
  },
  "The other {n} players": {
   "where": [
-   "p8_tail.js:178"
+   "p8_tail.js:204"
   ]
  },
  "The play of every round in the base: a rush (3+ Ts on a site in the first 30 s), a split (two entrances to the site at once), or one entrance. An entrance is where the pushing Ts stood a few seconds before the site was taken; \"mid\" when they come from mid. As CT, the odds of each entrance update during the round in the live panel (the radar shows the spots and grenades).": {
@@ -9537,6 +9646,18 @@
    "p4_plan.js:582"
   ]
  },
+ "The small tool Wily uses to ask Steam is missing or blocked, often by the antivirus: allow Wily's folder in it, then try again.": {
+  "where": [
+   "wily/matches/why.py:18"
+  ],
+  "static": true
+ },
+ "The small tool Wily uses to ask Steam stopped before the answer: restart Steam, then try again.": {
+  "where": [
+   "wily/matches/why.py:20"
+  ],
+  "static": true
+ },
  "The smoke": {
   "where": [
    "wily/coaching/coach_notes.py:85"
@@ -9570,8 +9691,8 @@
  },
  "The training server is not running.": {
   "where": [
-   "wily/app/serve.py:857",
-   "wily/app/serve.py:862"
+   "wily/app/serve.py:869",
+   "wily/app/serve.py:874"
   ]
  },
  "The training server stopped answering: ▶ WARM-UP starts it again.": {
@@ -9647,6 +9768,12 @@
    "p6f_wily.js:44"
   ]
  },
+ "There's no room left on the disk for the demo: free some space, then try again.": {
+  "where": [
+   "wily/matches/why.py:39"
+  ],
+  "static": true
+ },
  "These are close-range duels inside the zone itself: hold an angle further back that the enemy has to come and take.": {
   "where": [
    "wily/coaching/coach_notes.py:165"
@@ -9680,7 +9807,7 @@
  },
  "This FACEIT demo is packed with zstd and the decompressor could not be installed (no internet?). Unpack it with 7-Zip or WinRAR and import the .dem.": {
   "where": [
-   "wily/app/pipeline.py:1185"
+   "wily/app/pipeline.py:1421"
   ]
  },
  "This app": {
@@ -9691,8 +9818,8 @@
  },
  "This file is not a CS2 demo.": {
   "where": [
-   "wily/app/pipeline.py:1224",
-   "wily/app/pipeline.py:1221"
+   "wily/app/pipeline.py:1460",
+   "wily/app/pipeline.py:1457"
   ]
  },
  "This half (click to fix):": {
@@ -9705,14 +9832,26 @@
    "p6_ingame.js:134"
   ]
  },
+ "This isn't a match code: copy it again in CS2 (Watch → Your Matches → share).": {
+  "where": [
+   "wily/matches/why.py:31"
+  ],
+  "static": true
+ },
  "This match ({what}) isn't analyzed yet.": {
   "where": [
-   "p8_tail.js:297"
+   "p8_tail.js:332"
   ]
  },
  "This match ({what}) isn't analyzed: paste its share code (CSGO-…) in the search, or open /match/ with it.": {
   "where": [
-   "p8_tail.js:298"
+   "p8_tail.js:333"
+  ]
+ },
+ "This match couldn't be analyzed.": {
+  "where": [
+   "wily/app/pipeline.py:1143",
+   "wily/app/pipeline.py:1201"
   ]
  },
  "This page shows your pick, not the live game.": {
@@ -9722,12 +9861,17 @@
  },
  "This player (SteamID {id}) isn't analyzed yet.": {
   "where": [
-   "p8_tail.js:277"
+   "p8_tail.js:312"
   ]
  },
  "This player isn't in this page yet.": {
   "where": [
-   "p8_tail.js:224"
+   "p8_tail.js:259"
+  ]
+ },
+ "This player's matches couldn't be checked.": {
+  "where": [
+   "wily/app/pipeline.py:1350"
   ]
  },
  "This player's plan isn't ready yet. Run their analysis again from the search at the top of the page.": {
@@ -9763,7 +9907,7 @@
  },
  "Throw your grenades before the contact.": {
   "where": [
-   "wily/matches/leetify.py:204"
+   "wily/matches/leetify.py:206"
   ]
  },
  "Throw your smokes and flashes, then go in together.": {
@@ -9795,7 +9939,7 @@
  },
  "Time to damage of {v} ms": {
   "where": [
-   "wily/matches/leetify.py:218"
+   "wily/matches/leetify.py:220"
   ]
  },
  "Timings": {
@@ -9894,7 +10038,7 @@
  },
  "Training map: Prefire / crosshair placement.": {
   "where": [
-   "wily/matches/leetify.py:185"
+   "wily/matches/leetify.py:187"
   ]
  },
  "Training server on Linux (experimental)": {
@@ -9935,6 +10079,11 @@
  "Triggers as {side}": {
   "where": [
    "p4_plan.js:794"
+  ]
+ },
+ "Try again": {
+  "where": [
+   "p8_tail.js:118"
   ]
  },
  "Ts": {
@@ -10061,7 +10210,7 @@
  },
  "Unlock the full analysis": {
   "where": [
-   "wily/app/pipeline.py:932"
+   "wily/app/pipeline.py:1077"
   ]
  },
  "Unranked": {
@@ -10081,12 +10230,12 @@
  },
  "Update impossible": {
   "where": [
-   "p8_tail.js:343"
+   "p8_tail.js:377"
   ]
  },
  "Updating your matches…": {
   "where": [
-   "p8_tail.js:169"
+   "p8_tail.js:188"
   ]
  },
  "Usage statistics": {
@@ -10169,10 +10318,40 @@
    "p6e_dirs.js:215"
   ]
  },
+ "Valve didn't answer. If CS2 is open somewhere else with your account (another PC, GeForce Now), close it there, then try again in a few minutes.": {
+  "where": [
+   "wily/matches/why.py:17"
+  ],
+  "static": true
+ },
  "Valve doesn't give a player's history from their SteamID alone.": {
   "where": [
-   "wily/app/pipeline.py:934"
+   "wily/app/pipeline.py:1079"
   ]
+ },
+ "Valve doesn't have the demo.": {
+  "where": [
+   "wily/matches/why.py:36"
+  ],
+  "static": true
+ },
+ "Valve has deleted the demo: it only keeps them for about a month.": {
+  "where": [
+   "wily/matches/why.py:35"
+  ],
+  "static": true
+ },
+ "Valve has no recent match on this account: play one in Premier, Competitive or Wingman, then update your matches.": {
+  "where": [
+   "wily/matches/why.py:44"
+  ],
+  "static": true
+ },
+ "Valve knows nothing about this match: the code is wrong, or the match is too old. If it has just ended, try again in a few minutes.": {
+  "where": [
+   "wily/matches/why.py:32"
+  ],
+  "static": true
  },
  "Valve only gives your <b>last 8 matches</b> and deletes demos after about <b>a month</b>. With your history code, I find <b>every new match</b>, analyze the demos still available and keep the date, score, kills and teammates of the others.": {
   "where": [
@@ -10183,6 +10362,12 @@
   "where": [
    "p4_plan.js:519"
   ]
+ },
+ "Valve's demo server didn't give the demo: try again later.": {
+  "where": [
+   "wily/matches/why.py:37"
+  ],
+  "static": true
  },
  "Versatile profile": {
   "where": [
@@ -10334,7 +10519,7 @@
  },
  "Warm up before playing": {
   "where": [
-   "wily/matches/leetify.py:218"
+   "wily/matches/leetify.py:220"
   ]
  },
  "Warm-up": {
@@ -10414,13 +10599,13 @@
  "Weapons & buys": {
   "where": [
    "p3_core.js:381",
-   "p8_tail.js:243"
+   "p8_tail.js:278"
   ]
  },
  "Weapons (share of kills)": {
   "where": [
    "p3_core.js:231",
-   "p8_tail.js:50"
+   "p8_tail.js:53"
   ]
  },
  "Weapons: {r}% of your kills with rifles, {a}% with the AWP, {s}% with SMGs, {p}% with pistols.": {
@@ -10563,7 +10748,7 @@
  },
  "When a trade was possible, it happened this share of the time.": {
   "where": [
-   "wily/matches/leetify.py:214"
+   "wily/matches/leetify.py:216"
   ]
  },
  "When nothing happens": {
@@ -10698,6 +10883,12 @@
    "p6_ingame.js:226"
   ]
  },
+ "Wily couldn't download the small tool it uses to ask Steam: check your internet connection, then try again.": {
+  "where": [
+   "wily/matches/why.py:19"
+  ],
+  "static": true
+ },
  "Wily is in alpha and built by one developer: what you say here decides what gets fixed and built next. A tap on a face is enough, a sentence helps even more.": {
   "where": [
    "p2_shell.html:45"
@@ -10726,16 +10917,23 @@
  "Wily's local server isn't responding.": {
   "where": [
    "p3_core.js:273",
+   "p4_plan.js:4",
    "p4_plan.js:199",
    "p4_plan.js:390",
-   "p8_tail.js:135",
-   "p8_tail.js:141"
+   "p8_tail.js:148",
+   "p8_tail.js:154"
   ]
  },
  "Wily's local server returned an error": {
   "where": [
    "p4_plan.js:5"
   ]
+ },
+ "Wily's site has already asked Steam a lot today: try again tomorrow, or save your own Steam API key in Settings.": {
+  "where": [
+   "wily/matches/why.py:27"
+  ],
+  "static": true
  },
  "Wily's website can't be reached right now: it's saved on this PC and will be sent as soon as possible.": {
   "where": [
@@ -11265,7 +11463,7 @@
  },
  "Your analysis is being written in the new language…": {
   "where": [
-   "p8_tail.js:365"
+   "p8_tail.js:400"
   ]
  },
  "Your axes, ranked": {
@@ -11275,7 +11473,7 @@
  },
  "Your best Competitive map: {a} ({ra}), your weakest: {b} ({rb})": {
   "where": [
-   "wily/app/pipeline.py:921"
+   "wily/app/pipeline.py:1066"
   ]
  },
  "Your best calls: {list}": {
@@ -11399,7 +11597,7 @@
  },
  "Your flashes blind {v} teammates per flash": {
   "where": [
-   "wily/matches/leetify.py:197"
+   "wily/matches/leetify.py:199"
   ]
  },
  "Your focus of the week": {
@@ -11476,6 +11674,12 @@
   "where": [
    "p4_plan.js:529",
    "p5_nav.js:126"
+  ]
+ },
+ "Your matches couldn't be checked.": {
+  "where": [
+   "wily/app/pipeline.py:1350",
+   "wily/app/pipeline.py:1160"
   ]
  },
  "Your matches grow the reference base, and the usage stats show what needs fixing. You can turn either one off now, or any time in Settings.": {
@@ -11728,7 +11932,7 @@
  },
  "Zones played per map ({maps}, {rounds} rounds)": {
   "where": [
-   "p8_tail.js:54"
+   "p8_tail.js:57"
   ]
  },
  "ZywOo throws it from the same spot in two of the base's pro demos (Vitality); in the clip at 1:25, 1:20 and 1:18": {
@@ -11854,7 +12058,7 @@
  },
  "a player's copy only": {
   "where": [
-   "wily/app/serve.py:982"
+   "wily/app/serve.py:994"
   ]
  },
  "a real rush gets there at {t}: up before it": {
@@ -11870,7 +12074,7 @@
  "a recording or a transcription": {
   "where": [
    "p4_plan.js:358",
-   "wily/app/serve.py:1288"
+   "wily/app/serve.py:1300"
   ]
  },
  "a session is running: !stop first": {
@@ -12173,7 +12377,7 @@
  },
  "an analysis is running": {
   "where": [
-   "wily/app/serve.py:1281"
+   "wily/app/serve.py:1293"
   ]
  },
  "anchor": {
@@ -12329,7 +12533,7 @@
    "p3_core.js:322",
    "p3_core.js:325",
    "p4_plan.js:114",
-   "wily/matches/leetify.py:168"
+   "wily/matches/leetify.py:170"
   ]
  },
  "base {b}": {
@@ -12424,7 +12628,7 @@
  },
  "better than {p}% of {n} players with Leetify": {
   "where": [
-   "wily/matches/leetify.py:169"
+   "wily/matches/leetify.py:171"
   ]
  },
  "blinded {s} s here": {
@@ -12983,7 +13187,7 @@
  },
  "distance to teammate as T": {
   "where": [
-   "p8_tail.js:48"
+   "p8_tail.js:51"
   ]
  },
  "doable walking (Shift): not a sound": {
@@ -13348,7 +13552,7 @@
  },
  "first duel of the round": {
   "where": [
-   "p8_tail.js:49"
+   "p8_tail.js:52"
   ]
  },
  "first duel of the round (clock)": {
@@ -13578,7 +13782,7 @@
  },
  "grenades per round": {
   "where": [
-   "p8_tail.js:48",
+   "p8_tail.js:51",
    "wily/coaching/archetype.py:40"
   ],
   "static": true
@@ -13626,7 +13830,7 @@
  },
  "headshot kills": {
   "where": [
-   "p8_tail.js:46",
+   "p8_tail.js:49",
    "wily/base/reference.py:29"
   ],
   "static": true
@@ -14085,7 +14289,7 @@
  },
  "kills after 0:55": {
   "where": [
-   "p8_tail.js:49"
+   "p8_tail.js:52"
   ]
  },
  "kills after the plant (T)": {
@@ -14114,7 +14318,7 @@
  },
  "kills per round": {
   "where": [
-   "p8_tail.js:46",
+   "p8_tail.js:49",
    "wily/coaching/archetype.py:52"
   ],
   "static": true
@@ -14163,7 +14367,7 @@
  },
  "last match {date}": {
   "where": [
-   "p8_tail.js:218"
+   "p8_tail.js:253"
   ]
  },
  "last pull {date}": {
@@ -14173,6 +14377,7 @@
  },
  "last sync {date}": {
   "where": [
+   "p3_core.js:282",
    "p4_plan.js:530"
   ]
  },
@@ -14390,7 +14595,7 @@
  },
  "match {id}": {
   "where": [
-   "p8_tail.js:296"
+   "p8_tail.js:331"
   ]
  },
  "matched by the clip's look (T spawn, the aim on a rooftop, the gate it lands at): the base's CT smoke from T spawn": {
@@ -14789,7 +14994,7 @@
  },
  "not a match id or share code": {
   "where": [
-   "wily/app/serve.py:550"
+   "wily/app/serve.py:562"
   ]
  },
  "not blinded from here: it pops out of their sight": {
@@ -14866,8 +15071,8 @@
  },
  "nothing new": {
   "where": [
-   "p8_tail.js:95",
-   "p8_tail.js:108"
+   "p8_tail.js:99",
+   "p8_tail.js:112"
   ]
  },
  "nothing of this module on this map yet": {
@@ -14880,7 +15085,7 @@
  },
  "nothing to do": {
   "where": [
-   "p8_tail.js:94"
+   "p8_tail.js:98"
   ]
  },
  "now": {
@@ -15122,7 +15327,7 @@
  },
  "opening duels won": {
   "where": [
-   "p8_tail.js:47",
+   "p8_tail.js:50",
    "wily/base/reference.py:25",
    "wily/coaching/archetype.py:16",
    "wily/coaching/archetype.py:22",
@@ -15295,7 +15500,7 @@
  },
  "players of your level {v}": {
   "where": [
-   "wily/matches/leetify.py:168"
+   "wily/matches/leetify.py:170"
   ]
  },
  "players of your profile: {d} damage over {n}": {
@@ -15556,8 +15761,8 @@
  },
  "request from another site refused": {
   "where": [
-   "wily/app/serve.py:378",
-   "wily/app/serve.py:713"
+   "wily/app/serve.py:390",
+   "wily/app/serve.py:725"
   ]
  },
  "rescue": {
@@ -16286,7 +16491,7 @@
  },
  "the base's worst quarter starts at {v}": {
   "where": [
-   "wily/matches/leetify.py:173"
+   "wily/matches/leetify.py:175"
   ]
  },
  "the block's clock waits · {cmd} goes on": {
@@ -16325,12 +16530,12 @@
  },
  "the coach's PC only": {
   "where": [
-   "wily/app/serve.py:665",
-   "wily/app/serve.py:725",
-   "wily/app/serve.py:907",
-   "wily/app/serve.py:929",
-   "wily/app/serve.py:943",
-   "wily/app/serve.py:964"
+   "wily/app/serve.py:677",
+   "wily/app/serve.py:737",
+   "wily/app/serve.py:919",
+   "wily/app/serve.py:941",
+   "wily/app/serve.py:955",
+   "wily/app/serve.py:976"
   ]
  },
  "the connection was cut at {got} MB of {size} MB: the next try goes on from there": {
@@ -16423,7 +16628,7 @@
  },
  "the references are being updated": {
   "where": [
-   "wily/app/serve.py:1293"
+   "wily/app/serve.py:1305"
   ]
  },
  "the same site after 2 takes in a row or more": {
@@ -16503,7 +16708,7 @@
  },
  "the training server is being installed": {
   "where": [
-   "wily/app/serve.py:1284"
+   "wily/app/serve.py:1296"
   ]
  },
  "the training server stopped while changing map": {
@@ -16833,7 +17038,7 @@
  },
  "trades per round": {
   "where": [
-   "p8_tail.js:47",
+   "p8_tail.js:50",
    "wily/coaching/archetype.py:28"
   ],
   "static": true
@@ -16846,7 +17051,7 @@
  },
  "training server error": {
   "where": [
-   "wily/app/serve.py:873"
+   "wily/app/serve.py:885"
   ]
  },
  "transfer": {
@@ -17805,8 +18010,8 @@
  "{i} of {n}": {
   "where": [
    "p3_core.js:165",
-   "p8_tail.js:97",
-   "p8_tail.js:127"
+   "p8_tail.js:101",
+   "p8_tail.js:140"
   ]
  },
  "{i}/{n}, then free": {
@@ -17883,7 +18088,7 @@
  },
  "{m} min {s} s": {
   "where": [
-   "p8_tail.js:85"
+   "p8_tail.js:89"
   ]
  },
  "{nade} from {from} onto {to}": {
@@ -17898,17 +18103,17 @@
  },
  "{name} is already analyzed.": {
   "where": [
-   "p8_tail.js:217"
+   "p8_tail.js:252"
   ]
  },
  "{name} is already waiting to be analyzed.": {
   "where": [
-   "wily/app/serve.py:683"
+   "wily/app/serve.py:695"
   ]
  },
  "{name} is analyzed.": {
   "where": [
-   "p8_tail.js:190"
+   "p8_tail.js:225"
   ]
  },
  "{name}: your favorites, import demos, settings": {
@@ -18028,21 +18233,21 @@
  },
  "{n} demos": {
   "where": [
-   "p8_tail.js:25",
-   "p8_tail.js:97",
-   "p8_tail.js:218"
+   "p8_tail.js:28",
+   "p8_tail.js:101",
+   "p8_tail.js:253"
   ],
   "one": "{n} demo"
  },
  "{n} demos already here: nothing new to analyze.": {
   "where": [
-   "p8_tail.js:131"
+   "p8_tail.js:144"
   ],
   "one": "{n} demo already here: nothing new to analyze."
  },
  "{n} demos analyzed.": {
   "where": [
-   "p8_tail.js:190"
+   "p8_tail.js:225"
   ],
   "one": "{n} demo analyzed."
  },
@@ -18255,7 +18460,7 @@
  },
  "{n} maps": {
   "where": [
-   "p8_tail.js:54"
+   "p8_tail.js:57"
   ],
   "one": "{n} map"
  },
@@ -18279,7 +18484,7 @@
   "where": [
    "p4_plan.js:271",
    "p4b_prepare.js:51",
-   "p8_tail.js:97",
+   "p8_tail.js:101",
    "wily/coaching/coach_notes.py:263"
   ],
   "one": "{n} match"
@@ -18289,6 +18494,12 @@
    "p3_core.js:402"
   ],
   "one": "{n} match analyzed"
+ },
+ "{n} matches couldn't be analyzed.": {
+  "where": [
+   "wily/app/pipeline.py:77"
+  ],
+  "one": "{n} match couldn't be analyzed."
  },
  "{n} matches known": {
   "where": [
@@ -18368,8 +18579,8 @@
  },
  "{n} new matches": {
   "where": [
-   "p8_tail.js:95",
-   "p8_tail.js:108"
+   "p8_tail.js:99",
+   "p8_tail.js:112"
   ],
   "one": "{n} new match"
  },
@@ -18427,12 +18638,12 @@
  },
  "{n} players analyzed in these {m} matches.": {
   "where": [
-   "p8_tail.js:177"
+   "p8_tail.js:203"
   ]
  },
  "{n} players analyzed in this match.": {
   "where": [
-   "p8_tail.js:177"
+   "p8_tail.js:203"
   ]
  },
  "{n} players in the base have this archetype. \"The best\": the quarter with the most kills per round.": {
@@ -18453,7 +18664,7 @@
  },
  "{n} pro players analyzed on their recent match demos (HLTV)": {
   "where": [
-   "p8_tail.js:60"
+   "p8_tail.js:63"
   ]
  },
  "{n} pro rotations": {
@@ -18470,19 +18681,19 @@
  },
  "{n} profiles": {
   "where": [
-   "p8_tail.js:96"
+   "p8_tail.js:100"
   ],
   "one": "{n} profile"
  },
  "{n} profiles match.": {
   "where": [
-   "p8_tail.js:22"
+   "p8_tail.js:25"
   ],
   "one": "{n} profile matches."
  },
  "{n} profiles · data built {date}": {
   "where": [
-   "p8_tail.js:19"
+   "p8_tail.js:22"
   ],
   "one": "{n} profile · data built {date}"
  },
@@ -18692,7 +18903,7 @@
  },
  "{n} wins this season.": {
   "where": [
-   "wily/app/pipeline.py:931"
+   "wily/app/pipeline.py:1076"
   ]
  },
  "{n} with a demo": {
@@ -18978,7 +19189,7 @@
  },
  "{s} s": {
   "where": [
-   "p8_tail.js:85"
+   "p8_tail.js:89"
   ]
  },
  "{s} s before them": {
@@ -19058,7 +19269,7 @@
  },
  "{what} is starting on the training server: wait for it": {
   "where": [
-   "wily/app/serve.py:807"
+   "wily/app/serve.py:819"
   ]
  },
  "{what} is starting on the training server…": {
@@ -19153,7 +19364,7 @@
  },
  "{w}W {d}D {l}L": {
   "where": [
-   "p8_tail.js:25"
+   "p8_tail.js:28"
   ]
  },
  "{w}W-{l}L, rating {r} over {n} games": {
@@ -19286,12 +19497,12 @@
  },
  "↻ Update my matches": {
   "where": [
-   "p8_tail.js:219"
+   "p8_tail.js:254"
   ]
  },
  "↻ Update their matches": {
   "where": [
-   "p8_tail.js:219"
+   "p8_tail.js:254"
   ]
  },
  "↻ ranked ahead of a better %: that one lost this half or was played too often, they read you too": {
