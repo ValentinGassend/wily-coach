@@ -139,9 +139,9 @@ function renderReview(){const p=P(),v=$("#v-review"),PL=p.advice.plan||{},RP=PL.
   $$("[data-msort]",v).forEach(b=>b.onclick=()=>{const k=b.dataset.msort,o=store("mapsort")||{k:"rating",up:false};store("mapsort",{k,up:o.k===k?!o.up:false});
     const y=$("#tier2",v)?$("#tier2",v).getBoundingClientRect().top:null;renderReview();const t2=$("#tier2",v);if(t2&&y!=null)window.scrollBy(0,t2.getBoundingClientRect().top-y)});   // stays where you are
   wireFocus(v,p,renderReview);
-  $$("[data-mid]",v).forEach(r=>{r.onclick=()=>{const i=p.matches.findIndex(x=>x.id===r.dataset.mid);S.match=i<0?0:i;S.mpin=i>=0;go("matches")}});
+  $$("[data-mid]",v).forEach(r=>{r.onclick=()=>{const i=P().matches.findIndex(x=>x.id===r.dataset.mid);S.match=i<0?0:i;S.mpin=i>=0;go("matches")}});
   // the rating chart's dots (13/10, the user: "au click sur le dot ça doit ouvrir la map du match"): a mouse click or
   // Enter opens the match; a touch shows its card first (the first tap), then opens it (the second)
   $$(".sp-dot[data-dmid]",v).forEach(d=>{d.onpointerdown=e=>{d._touch=e.pointerType==="touch";d._shown=document.activeElement===d};
-    d.onclick=()=>{if(d._touch&&!d._shown){d.focus();return}const i=p.matches.findIndex(x=>x.id===d.dataset.dmid);if(i<0)return;S.match=i;S.mpin=true;go("matches")}});
+    d.onclick=()=>{if(d._touch&&!d._shown){d.focus();return}const i=P().matches.findIndex(x=>x.id===d.dataset.dmid);if(i<0)return;S.match=i;S.mpin=true;go("matches")}});
 }

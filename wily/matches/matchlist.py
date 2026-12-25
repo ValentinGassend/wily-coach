@@ -8,6 +8,8 @@ import re
 import struct
 import subprocess
 
+from wily.core import config
+
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the root
 BOILER = os.path.join(HERE, "vendor", "boiler", "bin", "boiler-writter.exe" if os.name == "nt" else "boiler-writter")
 OUT = os.path.join(HERE, "cache", "matchlist.bin")
@@ -99,11 +101,72 @@ def _env():
     return env
 
 
+class NoAnswer(Exception):
+    """Valve's answer did not come. cause: a key of why.SAY, for the player; the text: for the log."""
+
+    def __init__(self, cause, detail):
+        super().__init__(f"{cause}: {detail}")
+        self.cause = cause
+
+
+# boiler-writter's exit codes (its BoilerExitCode.h): 1 fatal error, 2 wrong arguments, 9 its file could not be written
+EXITS = {3: "silent", 4: "cs2", 5: "refused", 6: "closed", 7: "offline", 8: "unknown"}
+
+
+def _runs(names, but=None):
+    """A program of one of these names runs on this PC, its file outside the folder `but`. None: can't tell. Its name
+    and its path only, never what is inside it (one of them is the game)."""
+    try:
+        import psutil
+        for p in psutil.process_iter(["name"]):
+            if (p.info.get("name") or "").lower() in names:
+                try:
+                    exe = os.path.normcase(p.exe())
+                except (psutil.Error, OSError):
+                    exe = ""
+                if not (but and exe.startswith(os.path.normcase(os.path.join(but, "")))):
+                    return True
+        return False
+    except Exception:
+        return None
+
+
+def _cause(code):
+    c = EXITS.get(code, "stopped")
+    if c == "closed" and _runs(("steam.exe", "steam")):   # Steam is there: signed out, or started as administrator
+        return "refused"
+    if c == "cs2" and not _runs(config.CS2_PROCS, but=config.cs2server_dir()):   # 10 s without an answer: Valve's silence says the same
+        return "silent"
+    return c
+
+
+def _ask(out, *match):
+    """What Valve answers through this PC's Steam (your last matches, or the match of these three numbers), parsed from
+    the file boiler-writter writes. NoAnswer when nothing came."""
+    import http.client
+    import urllib.error
+    try:
+        ensure_boiler()
+    except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:   # an HTTPError is an URLError
+        raise NoAnswer("download", f"boiler-writter not downloaded, {e}") from None
+    except Exception as e:
+        raise NoAnswer("tool", f"boiler-writter not installed, {type(e).__name__}: {e}") from None
+    try:
+        r = subprocess.run([BOILER, out, *map(str, match)], cwd=os.path.dirname(BOILER), capture_output=True, timeout=120,
+                           env=_env(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        raise NoAnswer("silent", "no answer in 120 s") from None
+    except OSError as e:   # its file is gone or held: an antivirus
+        raise NoAnswer("tool", f"boiler-writter can't start, {e}") from None
+    if r.returncode:
+        said = (r.stderr or b"").decode("utf-8", "replace").strip()
+        raise NoAnswer(_cause(r.returncode), f"boiler-writter exit {r.returncode}{f' ({said[:200]})' if said else ''}")
+    with open(out, "rb") as f:
+        return parse(f.read())
+
+
 def fetch():
-    ensure_boiler()
-    subprocess.run([BOILER, OUT], cwd=os.path.dirname(BOILER), check=True, capture_output=True, timeout=120, env=_env(),
-                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    return parse(open(OUT, "rb").read())
+    return _ask(OUT)
 
 
 def parse(raw):
@@ -180,11 +243,7 @@ def encode_sharecode(match_id, outcome_id, token):
 
 def fetch_one(match_id, outcome_id, token):
     """Full info of one match by its share-code triple, through this PC's Steam session."""
-    ensure_boiler()
-    out = os.path.join(os.path.dirname(OUT), f"one_{match_id}.bin")
-    subprocess.run([BOILER, out, str(match_id), str(outcome_id), str(token)], cwd=os.path.dirname(BOILER), env=_env(),
-                   check=True, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    return parse(open(out, "rb").read())
+    return _ask(os.path.join(os.path.dirname(OUT), f"one_{match_id}.bin"), match_id, outcome_id, token)
 
 
 def history_codes(api_key, steamid, auth_code, known_code, limit=30):

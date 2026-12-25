@@ -32,6 +32,14 @@ class DemoGone(IOError):
     """Valve no longer has this demo (it keeps them about a month)."""
 
 
+class DemoCut(IOError):
+    """A download that never got to its end: err, what stopped it the last time; size, the bytes received."""
+
+    def __init__(self, msg, err=None, size=0):
+        super().__init__(msg)
+        self.err, self.size = err, size
+
+
 class _Unbz2:
     """A .bz2 unpacked as its bytes come, into <dest>.part (16/10: the archive downloaded, then read again whole to
     unpack it: 9.6 s more for a 235 MB demo, one after the other). Several streams one after the other, as bz2.open."""
@@ -120,6 +128,7 @@ def download(url, dest, tries=8, gone_tries=None, unpack=None):
                 un.feed_file(tmp)
         except (OSError, ValueError, EOFError):
             un = un.drop() if un else None
+    start = os.path.getsize(tmp) if os.path.exists(tmp) else 0   # left by a download cut before this one
     for attempt in range(tries):
         have = os.path.getsize(tmp) if os.path.exists(tmp) else 0
         req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
@@ -146,11 +155,11 @@ def download(url, dest, tries=8, gone_tries=None, unpack=None):
                                 un = un.drop()
             err = None
         except urllib.error.HTTPError as e:
-            if e.code == 416 and have and total and have >= total:  # already complete
+            if e.code == 416 and have and (total is None or have >= total):  # already complete
                 err = None
-            elif e.code in (404, 410):
-                raise DemoGone(f"HTTP {e.code}") from None
-            elif gone_tries and not have and attempt + 1 >= gone_tries:
+            elif e.code in (404, 410) or (gone_tries and have == start and e.code != 416 and attempt + 1 >= gone_tries):
+                if un is not None:   # 24/12: each demo gone left a thread waiting, a file open and an empty .part
+                    un.drop()
                 raise DemoGone(f"HTTP {e.code} {e.reason}") from None
             else:
                 err = e
@@ -163,7 +172,7 @@ def download(url, dest, tries=8, gone_tries=None, unpack=None):
         time.sleep(min(30, 2 ** attempt))
     if un is not None:
         un.drop()
-    raise IOError(f"incomplete download after {tries} tries ({size // 1_000_000} / {(total or 0) // 1_000_000} MB){f': {err}' if err else ''}")
+    raise DemoCut(f"incomplete download after {tries} tries ({size // 1_000_000} / {(total or 0) // 1_000_000} MB){f': {err}' if err else ''}", err, size)
 
 
 def decompress(src, dest):

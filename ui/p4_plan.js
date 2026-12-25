@@ -1,9 +1,9 @@
 
 // ---------- shared: sources, local API ----------
 const srcLinks=(l,sm,lab)=>l&&l.length?`<div class="srcs${sm?" sm":""}"><span class="note">${lab||tl("Sources:")}</span>${l.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join("")}</div>`:"";
-async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(()=>{throw new Error(tl("Wily's local server isn't responding."))});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||tl("Wily's local server returned an error"));e.status=r.status;e.query=j.query;throw e}return j}   // query: a job already running (its message is translated)
-async function reloadPlayer(){const id=S.player;delete D.players[id];await loadPlayer(id,true);RENDER[S.view]()}
+async function reloadPlayer(){await loadPlayer(S.player,true);RENDER[S.view]()}
 const lc=s=>s?s.charAt(0).toLowerCase()+s.slice(1):s;
 const WNAME={awp:"AWP",scout:"Scout",rifle:tl("Rifles"),rifle_eco:"Galil / FAMAS",smg:tl("SMG"),shotgun:tl("Shotguns"),pistol:tl("Pistol"),heavy:tl("Machine gun"),auto:tl("Auto-sniper"),pro_awp:tl("Pro AWPers")};
 // the player's experience (plan.level): a word the server sends in English, said in the page's language

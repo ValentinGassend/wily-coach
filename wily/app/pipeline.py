@@ -18,6 +18,7 @@ import traceback
 from wily.core import config
 from wily.core import i18n
 from wily.matches import matchlist
+from wily.matches import why
 from wily.matches.coach import DemoGone, decompress, download, game_mode
 
 REGISTRY = os.path.join(config.CACHE, "matches.json")
@@ -25,6 +26,7 @@ REGISTRY = os.path.join(config.CACHE, "matches.json")
 
 LOG_HOOK = None  # set by the local server to stream progress to the page
 STAGE_HOOK = None   # set by the local server: the steps the page draws (16/10, the user: "beaucoup plus visuel et ux")
+WHY_HOOK = None   # set by the local server: what did not come and why, for the page (tell)
 
 
 ANALYZING = os.path.join(config.OUT, "ledgers", "analyzing")   # its date: an analysis's last step (tools/archive_demos.py waits)
@@ -48,9 +50,31 @@ def stage(key, i=None, n=None, note=None):
 
 def log(*a):
     msg = " ".join(str(x) for x in a)
-    print(msg, flush=True)
+    try:
+        print(msg, flush=True)
+    except OSError:   # cache/serve.log, on the disk that is full: the page still gets the message
+        pass
     if LOG_HOOK:
         LOG_HOOK(msg)
+
+
+def tell(title, causes, blocked=False):
+    """What did not come, why and what to do, for the page (24/12: "Up to date" said with Steam closed, "the demo may have
+    expired" for any refused code). causes: keys of why.SAY, or (name, key) when each match needs its name. blocked:
+    nothing could be checked or analyzed, the page says only this. -> the same in one text."""
+    by = {}
+    for c in causes:
+        name, key = c if isinstance(c, tuple) else (None, c)
+        by.setdefault(key, []).append(name)
+    items = [{"who": [n for n in names if n], "text": why.say(k)} for k, names in by.items()]
+    log(f"Said on the page: {'nothing done' if blocked else 'not done'} ({', '.join(by)})")
+    if WHY_HOOK:
+        WHY_HOOK({"title": title, "items": items, "n": len(causes), "blocked": blocked, "retry": any(k in why.RETRY for k in by)})
+    return " ".join(x for x in [title] + [" ".join(i["who"] + [i["text"]]) for i in items] if x)
+
+
+def _lost_title(n):
+    return i18n.trn(n, "{n} match couldn't be analyzed.", "{n} matches couldn't be analyzed.")
 
 
 def registry():
@@ -93,18 +117,37 @@ def save_registry(r):
     os.replace(tmp, REGISTRY)
 
 
-def collect(args, own_id):
+def collect(args, own_id, rep=None):
+    """The matches asked added to the registry. rep, filled for the caller: "list", your last matches asked to Valve ("ok",
+    "none": it has none, else the cause; None: not asked) · "ids", {share code: its match, None: not a code} · "miss",
+    {match: the cause it did not come} · "leetify", how many codes Leetify gave. The causes: why.py."""
+    import re
+    rep = {} if rep is None else rep
+    rep.update(list=None, ids={}, miss={}, leetify=0)
     reg = registry()
     new = []
+    mute = None   # Steam itself doesn't answer: the next question would get the same, it isn't asked
+
+    def failed(e):
+        nonlocal mute
+        c = why.of(e)
+        if c in why.WIDE:   # not Valve's silence: it may well know the next match
+            mute = c
+        return c
+
     if not args.no_fetch and (args.steamid in (None, own_id) or args.own):
         try:
-            for m in matchlist.fetch():
-                new.append(m)
+            new += matchlist.fetch()
+            rep["list"] = "ok" if new else "none"
         except Exception as e:
-            log("Valve match list unavailable (Steam closed or CS2 open?):", e)
+            c = failed(e)
+            rep["list"] = "none" if c == "unknown" else c   # "unknown": Valve answered, with no match
+            log("Valve match list unavailable:", e)
     codes = list(args.sharecode or [])
     if args.steamid and args.steamid != own_id and not args.no_fetch:
-        codes += leetify_codes(args.steamid)
+        lc = leetify_codes(args.steamid)
+        rep["leetify"] = len(lc)
+        codes += lc
     s = config.settings()
     if args.authcode and args.knowncode:
         key = s.get("steam_api_key")
@@ -115,14 +158,33 @@ def collect(args, own_id):
             s.setdefault("players", {}).setdefault(str(args.steamid), {}).update(
                 {"authcode": args.authcode, "last_code": codes[-1]})
             config.save_settings(s)
-    for c in codes:
+    muted = 0
+    for c in dict.fromkeys(codes):
         try:
+            if not re.fullmatch(SHARECODE_RE, c):
+                raise ValueError("not its shape")
             mid, oc, tok = matchlist.decode_sharecode(c)
-            if str(mid) in reg and reg[str(mid)].get("url"):
-                continue
-            new += matchlist.fetch_one(mid, oc, tok)
+        except (ValueError, OverflowError) as e:
+            rep["ids"][c] = None
+            log(f"Code {c}: not a match code ({e})")
+            continue
+        k = rep["ids"][c] = str(mid)
+        if reg.get(k, {}).get("url"):
+            continue
+        if mute:
+            rep["miss"][k] = mute
+            muted += 1
+            continue
+        try:
+            got = matchlist.fetch_one(mid, oc, tok)
+            new += got
+            if not any(m.get("url") for m in got):
+                rep["miss"][k] = "nodemo"   # known, without a demo's address
         except Exception as e:
+            rep["miss"][k] = failed(e)
             log(f"Code {c}: failed ({e})")
+    if muted:
+        log(f"{muted} code(s) not asked to Valve ({mute})")
     by_url = {r["url"]: k for k, r in reg.items() if r.get("url")}
     for m in new:
         if m.get("url"):
@@ -130,6 +192,8 @@ def collect(args, own_id):
             # given here by its match id joins that entry (its demo is already under that name)
             k = by_url.get(m["url"], m["match_id"])
             reg.setdefault(k, {}).update({**m, "match_id": k})
+            if k != m["match_id"]:
+                rep["ids"].update({c: k for c, i in rep["ids"].items() if i == m["match_id"]})
     save_registry(reg)
     return reg
 
@@ -149,12 +213,12 @@ def leetify_codes(steamid, days=35, limit=15):
     return codes
 
 
-def _fetch_demo(mid, url, gone_tries=None):
+def _fetch_demo(mid, url, gone_tries=None, tries=8):
     dem = os.path.join(config.CACHE, f"{mid}.dem")
     arc = dem + ".bz2"
     if os.path.exists(arc) and not os.path.exists(arc + ".part"):  # left by an earlier, cut download: resume it
         os.replace(arc, arc + ".part")
-    if not download(url, arc, gone_tries=gone_tries, unpack=dem):   # unpacked as it came (16/10), else now
+    if not download(url, arc, tries=tries, gone_tries=gone_tries, unpack=dem):   # unpacked as it came (16/10), else now
         try:
             decompress(arc, dem)
         except Exception:
@@ -181,20 +245,68 @@ def out_of_reach(mid):
     return bool(config.archives_missing()) and os.path.isdir(os.path.join(config.DEEP, str(mid)))
 
 
-def pending_demos(reg):
-    """Your own matches known to Valve whose demo is not here yet: it goes online a few minutes after the match,
-    so a download tried too early is tried again at the next analysis."""
-    return {mid for mid, m in reg.items() if m.get("url") and m.get("me") and (not m.get("expired") or _recent(m))
-            and not config.has_demo(mid) and not out_of_reach(mid)}
+def pending_demos(reg, sid, own=False):
+    """This player's matches known to Valve, never read and whose demo is not here yet: it goes online a few minutes after
+    the match, so a download tried too early, or cut, is tried again at the next analysis. own: the account of this PC's
+    Steam, whose demos that left since are fetched again too."""
+    acc = int(sid) - 76561197960265728
+    return {mid for mid, m in reg.items() if m.get("url") and (not m.get("expired") or _recent(m))
+            and (acc in (m.get("accounts") or ()) and _why_unseen(mid, {}) == "gone"
+                 or own and m.get("me") and acc in (m.get("accounts") or [acc]) and not config.has_demo(mid) and not out_of_reach(mid))}
 
 
-def ensure_demos(reg, workers=2, only=None):
+def _demo_cause(m, e):
+    """Why this match's demo did not come (why.py)."""
+    import errno
+    import shutil
+    if isinstance(e, DemoGone):   # Valve's site doesn't have it: kept about a month, there a few minutes after the match
+        return "gone" if not _recent(m) else "soon" if _recent(m, 1 / 3) else "nodemo"
+    e = getattr(e, "err", None) or e   # DemoCut: what stopped it
+    if hasattr(e, "code"):   # an HTTPError: Valve's demo server answered, with an error (502, 503)
+        return "vsite"
+    try:
+        full = shutil.disk_usage(config.CACHE).free < 200 * 2 ** 20
+    except OSError:
+        full = False
+    return "disk" if full or getattr(e, "errno", None) == errno.ENOSPC or getattr(e, "winerror", None) == 112 else "cut"
+
+
+def _why_unseen(mid, miss):
+    """Why this match has no analysis here (why.py), None when it has one. miss: the causes known, {match: cause}."""
+    if os.path.exists(os.path.join(config.DEEP, str(mid), "samples.parquet")):
+        return None
+    return "unread" if config.has_demo(mid) else miss.get(mid) or "gone"
+
+
+def _lost(mids, miss, reg, fresh=()):
+    """The causes to say for these matches, that nobody asked by name: not a match Valve doesn't know, nor a demo it no
+    longer has unless the match is new here (said once)."""
+    out = []
+    for mid in mids:
+        if mid in miss or (reg.get(mid) or {}).get("url"):
+            k = _why_unseen(mid, miss)
+            if k and k != "unknown" and (k not in ("gone", "nodemo") or mid in fresh):
+                out.append(k)
+    return out
+
+
+def _recent_lost(reg, sid, miss):
+    """This player's recent matches, known to Valve, that have no analysis here. -> {match: its cause}"""
+    acc = int(sid) - 76561197960265728
+    k = {mid: _why_unseen(mid, miss) for mid, m in reg.items() if m.get("url") and _recent(m) and acc in (m.get("accounts") or ())}
+    return {mid: c for mid, c in k.items() if c}
+
+
+def ensure_demos(reg, workers=2, only=None, again=()):
+    """The demos of these matches downloaded from Valve. -> {match: the cause its demo did not come} (why.py).
+    again: another player's demos that did not come last time, asked again without the 2 minutes of patience each."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
     os.makedirs(config.CACHE, exist_ok=True)
     todo = {mid: m["url"] for mid, m in reg.items()
             if (only is None or mid in only) and m.get("url") and (not m.get("expired") or _recent(m))
             and not config.has_demo(mid)}
     away = {mid for mid in todo if out_of_reach(mid)}
+    miss = dict.fromkeys(away, "away")
     if away:
         log(f"{len(away)} demo(s) not downloaded again: they are in {', '.join(config.archives_missing())}, out of reach now (Google Drive closed?)")
         todo = {mid: u for mid, u in todo.items() if mid not in away}
@@ -204,7 +316,7 @@ def ensure_demos(reg, workers=2, only=None):
         stage("download", 0, len(todo))
     with ThreadPoolExecutor(workers) as ex:
         # an old match (past Valve's month): 2 tries before calling it gone; a recent one: patience (network hiccups)
-        futs = {ex.submit(lambda a, b, g: (config.wait_for_match_end(), _fetch_demo(a, b, g))[1], mid, url,
+        futs = {ex.submit(lambda a, b, g: (config.wait_for_match_end(), _fetch_demo(a, b, g, 3 if a in again else 8))[1], mid, url,
                           None if _recent(reg[mid]) else 2): mid for mid, url in todo.items()}
         for i, f in enumerate(as_completed(futs), 1):
             mid = futs[f]
@@ -214,15 +326,19 @@ def ensure_demos(reg, workers=2, only=None):
                 log(f"  demo {i}/{len(todo)} ready")
                 stage("download", i, len(todo))
             except Exception as e:
-                if _recent(reg[mid]):  # not online yet (a few minutes after the match), or a network hiccup
-                    reg[mid].pop("expired", None)
-                    log(f"  [{mid}] demo not available from Valve yet ({e}): it arrives a few minutes after the match ends. Trying again at the next analysis.")
-                elif isinstance(e, DemoGone):
+                c = miss[mid] = _demo_cause(reg[mid], e)
+                if c == "gone":
                     reg[mid]["expired"] = True
                     log(f"  [{mid}] demo unavailable ({e}): Valve only keeps it for about a month")
-                else:   # cut in the middle: not gone, tried again at the next analysis
-                    log(f"  [{mid}] download failed ({e}): tried again at the next analysis")
+                    continue
+                if _recent(reg[mid]):
+                    reg[mid].pop("expired", None)
+                if c in ("soon", "nodemo"):   # not online yet (a few minutes after the match), or never
+                    log(f"  [{mid}] demo not available from Valve yet ({e}): it arrives a few minutes after the match ends. Trying again at the next analysis.")
+                else:   # cut in the middle, or no room: not gone, tried again at the next analysis
+                    log(f"  [{mid}] download failed ({c}, {e}): tried again at the next analysis")
     save_registry(reg)
+    return miss
 
 
 def ensure_deep():
@@ -318,13 +434,14 @@ def _parser_version():
 
 
 def _fail_key(mid):
-    """The demoparser2 version and the demo file (size, date): a new parser, or a new copy of the demo (deleted
-    and fetched again, as the re-analysis error says), gets its own tries."""
+    """The versions of demoparser2 and Wily, and the demo file (size, date): a new parser, a new Wily (as the page says:
+    "after an update") or a new copy of the demo gets its own tries."""
+    v = f"{_parser_version()} {config.version().get('build') or ''}".strip()
     try:
         st = os.stat(config.demo(mid))
-        return f"{_parser_version()} {st.st_size}:{int(st.st_mtime)}"
+        return f"{v} {st.st_size}:{int(st.st_mtime)}"
     except OSError:
-        return _parser_version()
+        return v
 
 
 def _deep_failed(mid=None, ok=None):
@@ -343,7 +460,9 @@ def _deep_failed(mid=None, ok=None):
         if d.pop(mid, None) is None:
             return d
     else:
-        n = d[mid][1] if isinstance(d.get(mid), list) and d[mid][0] == v else 0
+        was, n = d[mid] if isinstance(d.get(mid), list) else ("", 0)
+        if was != v:   # Wily alone changed: one more try; another parser or another file: all of them
+            n = min(n, DEEP_TRIES - 1) if [*was.split()[:1], *was.split()[-1:]] == [*v.split()[:1], *v.split()[-1:]] else 0
         d[mid] = [v, n + 1]
         if n + 1 >= DEEP_TRIES:
             log(f"[{mid}] extraction failed {n + 1} times with demoparser2 {_parser_version()}: not tried again "
@@ -620,6 +739,14 @@ def early_done(early):
         stage("matches", k, len(futs))
 
 
+def _mtime(path):
+    """A file's date, 0 when it isn't there."""
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0
+
+
 def analyze_player(steamid, reg):
     from wily.demos import analyze
     from wily.demos import map_analysis
@@ -729,14 +856,12 @@ def reanalyze_match(steamid, mid):
     dem = config.demo(mid)
     reg = registry()
     if not os.path.exists(dem):
-        if out_of_reach(mid):
-            raise ValueError(f"The demo of this match is in {', '.join(config.archives_missing())}, out of reach now: open Google Drive, then try again.")
-        if not (reg.get(mid) or {}).get("url"):
-            raise ValueError("The demo of this match is no longer on this PC, and Valve no longer has it.")
-        log("The demo is no longer on this PC: downloading it again…")
-        ensure_demos(reg, only={mid})
+        miss = {}
+        if not out_of_reach(mid) and (reg.get(mid) or {}).get("url"):
+            log("The demo is no longer on this PC: downloading it again…")
+            miss = ensure_demos(reg, only={mid})
         if not os.path.exists(dem):
-            raise ValueError("Valve no longer has this demo (demos are kept about a month).")
+            raise ValueError(why.say("away" if out_of_reach(mid) else "nofile" if not mid.isdigit() else miss.get(mid) or "gone"))
     prefetch(sid)
     pool(start=True)
     log(f"[{mid}] clearing the previous analysis of this match")
@@ -752,7 +877,7 @@ def reanalyze_match(steamid, mid):
     _deep_failed(mid, ok=True)   # asked by hand: tried again even after DEEP_TRIES failures
     ensure_deep()
     if not os.path.exists(os.path.join(config.DEEP, mid, "meta.json")):
-        raise ValueError("The demo could not be read again: it may be damaged. Delete it from the cache folder and sync again.")
+        raise ValueError(why.say("unread"))
     from wily.demos import population
     from wily.demos import style
     log(f"[{mid}] reference population and style")
@@ -879,6 +1004,25 @@ def quick_profile(sid):
 
 
 SHARECODE_RE = r"CSGO(?:-[A-Za-z0-9]{5}){5}"
+# after a code: the end of the word, or the next thing pasted right against it (another code, a link, a SteamID64)
+CODE_IN = __import__("re").compile(r"(?i)(?:csgo-|(?<![a-z0-9-]))((?:[a-z0-9]{5}-){4}[a-z0-9]{5})(?=csgo-|steam:|https?:|7656\d{13}|[^a-z0-9-]|$)")
+
+
+def search_parts(query):
+    """A search's share codes, as Valve writes them, and the player in it (a link, a SteamID64, a name) or "". A code counts
+    without its "CSGO-", and inside the link CS2's share button copies (24/12: steam://rungame/730/76561202255233023/+csgo_download_match%20CSGO-…,
+    whose number was taken for a player's SteamID). With a code, other words are no player, but one alone."""
+    import re
+    from urllib.parse import unquote
+    q = unquote(str(query)).replace(",", " ")
+    codes = ["CSGO-" + m.group(1) for m in CODE_IN.finditer(q)]
+    words = re.sub(r"(?i)steam://\S*|\+?csgo_download_match", " ", CODE_IN.sub(" ", q)).split()
+    # a code cut short or badly copied: said as such ("csgo-pro" is a name); without its "CSGO-", beside other codes only
+    cut = re.compile(r"(?i)csgo-[a-z0-9]{5}-" + ("|(?:[a-z0-9]{5}-){3}" if codes else ""))
+    codes += [w for w in words if cut.match(w)]
+    words = [w for w in words if not cut.match(w)]
+    who = next((w for w in words if "steamcommunity.com/" in w.lower() or re.fullmatch(r"7656\d{13}", w)), None)
+    return list(dict.fromkeys(codes)), who or (words[0] if words and (not codes or len(words) == 1) else "")
 
 
 def extras(sid):
@@ -909,8 +1053,9 @@ def attach_extras(sid, ex=None):
     config.write_json(p, _written(adv), separators=(",", ":"))
 
 
-def minimal_profile(sid, ex):
-    """No demo, no Leetify: what public sources still tell (ranks per map, Premier history)."""
+def minimal_profile(sid, ex, none=False):
+    """No demo, no Leetify: what public sources still tell (ranks per map, Premier history). none: Valve has no recent match
+    of yours. Any other cause is only said on the moment (tell): this profile stays, it would still say Steam is closed."""
     cs = ex.get("csstats") or {}
     rules = []
     maps = sorted((m for m in cs.get("maps", []) if m["rank"] > 0), key=lambda m: -m["rank"])  # rank 0 = unranked
@@ -931,7 +1076,7 @@ def minimal_profile(sid, ex):
                       "why": [i18n.tr("{n} wins this season.", n=cur['wins'])], "do": []})
     rules.append({"id": "unlock", "score": 1, "short": i18n.tr("Unlock the full analysis"),
                   "title": i18n.tr("No demo and no Leetify profile: analysis limited to public rankings"),
-                  "why": [i18n.tr("Valve doesn't give a player's history from their SteamID alone.")],
+                  "why": [why.say("none") if none else i18n.tr("Valve doesn't give a player's history from their SteamID alone.")],
                   "do": [i18n.tr("Paste a match share code (CS2 → Watch → Your Matches → share, CSGO-… format) in the search at the top of the page, with or without the profile link."),
                          i18n.tr("Or create a free account on leetify.com with this Steam account: its next matches will become analyzable automatically.")]})
     adv = {"rules": rules, "strengths": [], "maps": {}, "match_notes": {}, "light": True, "minimal": True, **ex}
@@ -941,20 +1086,19 @@ def minimal_profile(sid, ex):
 
 def run_for(query, fetch=True):
     """Full pipeline for a search: a SteamID64 / profile URL / vanity name, and/or match share codes.
-    Returns a SteamID64, or {"match_players": [...]} when only share codes were given."""
+    Returns a SteamID64, or {"match_players": [...], "matches": how many were read} when only share codes were given."""
     import re as _re
     from types import SimpleNamespace
     from wily.matches import leetify
     own_id, own_name = config.logged_in_account()
-    codes = _re.findall(SHARECODE_RE, str(query))
-    rest = _re.sub(SHARECODE_RE, " ", str(query)).replace(",", " ").strip()
+    codes, who = search_parts(query)
     sid = name = None
-    if rest:
-        sid, name = leetify.resolve_steamid(rest.split()[0])
-        if not sid:
-            raise ValueError(f"Steam profile not found: {rest}")
+    if who:
+        sid, name = leetify.resolve_steamid(who)
+        if not sid and not codes:
+            raise ValueError(tell("", ["web"], blocked=True) if name is False else i18n.tr("Steam profile not found: {who}", who=who))
     if not sid and not codes:
-        raise ValueError("Paste a Steam profile link, a SteamID64, a custom URL name or a CSGO-… share code")
+        raise ValueError(i18n.tr("Paste a Steam profile link, a SteamID64, a custom URL name or a CSGO-… share code."))
     stage("lookup")
     s = config.settings()
     s.setdefault("own_steamid", own_id)
@@ -963,7 +1107,7 @@ def run_for(query, fetch=True):
         p = s.setdefault("players", {}).setdefault(str(sid), {})
         if name:
             p["name"] = name
-        van = _re.search(r"/id/([^/?#]+)", rest)
+        van = _re.search(r"/id/([^/?#]+)", who)
         if van:
             p["vanity"] = van.group(1)
     config.save_settings(s)
@@ -975,13 +1119,31 @@ def run_for(query, fetch=True):
     if codes:
         log(f"{len(codes)} share code(s): fetching the matches from Valve…")
     args = SimpleNamespace(steamid=sid, sharecode=codes, authcode=None, knowncode=None, no_fetch=not fetch, own=False)
-    before = set(registry())
-    reg = collect(args, own_id)
+    before, rep = set(registry()), {}
+    reg = collect(args, own_id, rep)
     new = set(reg) - before
-    stage("lookup", note={"new": len(new)})
-    code_ids = {str(matchlist.decode_sharecode(c)[0]) for c in codes}
     own = bool(sid) and int(sid) == int(own_id or 0)
-    ensure_demos(reg, only=new | code_ids | (pending_demos(reg) if own else set()))  # only this search (+ your demos still missing)
+    mute = rep["list"] if own and rep["list"] not in (None, "ok", "none") else None   # your matches: asked to Valve, no answer
+    if new or not mute:
+        stage("lookup", note={"new": len(new)})
+    code_ids = {rep["ids"][c] for c in codes if rep["ids"].get(c)}
+    pend = pending_demos(reg, sid, own) if sid else set()
+    # only this search (+ this player's demos still missing)
+    miss = {**rep["miss"], **ensure_demos(reg, only=new | code_ids | pend, again=() if own else pend - new - code_ids)}
+
+    def codes_said(blocked=False, more=(), but=None):
+        """The share codes of this search that gave no analysis, and the other matches lost (more: their causes), said on the
+        page with their cause. but: the cause said already."""
+        bad = {c: _why_unseen(rep["ids"][c], miss) if rep["ids"].get(c) else "badcode" for c in codes}
+        bad, more = {c: k for c, k in bad.items() if k and k != but}, [k for k in more if k != but]
+        if not bad and not more:
+            return ""
+        # which ones: not when it is all of them for one cause that isn't theirs (Steam closed)
+        each = len(codes) + len(more) > 1 and (len(bad) < len(codes) or len({*bad.values(), *more}) > 1 or not (more or set(bad.values()) <= why.MUTE))
+        return tell(i18n.tr("This match couldn't be analyzed.") if len(codes) == 1 and not more else _lost_title(len(bad) + len(more)),
+                    [(c if each else None, k) for c, k in bad.items()] + more, blocked)
+    if not sid and not any(config.has_demo(m) or not _why_unseen(m, miss) for m in code_ids):   # nothing to read: said at once
+        raise ValueError(" ".join([codes_said(blocked=True)] + ([tell("", ["web"])] if who and name is False else [])))
     ensure_deep()
     from wily.demos import population
     from wily.demos import style
@@ -991,10 +1153,22 @@ def run_for(query, fetch=True):
         log("Only the matches already on this PC (played with you, or added by a share code) can be analyzed for this player. "
             "For a match they played without you: paste its share code (CSGO-…) here, or add their history code in the Details of their profile.")
     if sid:
-        if not analyze_player(sid, reg):
-            if not ex.get("steam") and not ex.get("csstats"):
-                raise ValueError("Nothing public about this player: no demo, no Leetify, no csstats.gg. Try with a share code from one of their matches.")
-            minimal_profile(sid, ex)
+        made, seen = analyze_player(sid, reg), bool(player_matches(sid))
+        void, said = not made and not ex.get("steam") and not ex.get("csstats"), []   # void: nothing to show, only the causes
+        lost = _lost((set(rep["ids"].values()) | new | pend) - code_ids - {None}, miss, reg, new if own else ())
+        if mute:
+            said.append(tell(i18n.tr("Your matches couldn't be checked."), [mute], blocked=not seen))
+        elif not seen and not lost and (own or void):   # nothing to show: why the recent matches known are not here
+            k = _recent_lost(reg, sid, miss)
+            lost = [c for mid, c in k.items() if mid not in code_ids]   # the codes' own: said below
+            if not k and own and rep["list"] in ("none", "ok"):   # "ok": only matches too old by now
+                said.append(tell("", ["none"], blocked=void))
+        said.append(codes_said(void, lost, mute))
+        if not made:
+            if void:
+                raise ValueError(" ".join(x for x in said if x) or (tell("", ["web"], blocked=True) if name is False else i18n.tr(
+                    "Nothing public about this player: no demo and no Leetify profile. Try with a share code from one of their matches.")))
+            minimal_profile(sid, ex, none=own and rep["list"] == "none")
             log("No demo and no Leetify profile: minimal profile (public csstats.gg rankings and Steam profile).")
         else:
             attach_extras(sid, ex)
@@ -1005,7 +1179,7 @@ def run_for(query, fetch=True):
     # update of the players already profiled; the others (opponents, strangers) only feed the base: a search builds
     # their profile on demand. A batch of 14 matches used to build ~110 profiles of strangers (hours of CPU).
     import pandas as pd
-    players, keep, met = {}, set(), set()
+    players, keep, met, read = {}, set(), set(), 0
     ps = config.settings().get("players", {})
     anchors = {int(own_id or 0)} | {int(k) for k, v in ps.items() if k.isdigit() and v.get("authcode")}
     profiled = {int(k) for k in (os.listdir(config.PLAYERS) if os.path.exists(config.PLAYERS) else [])
@@ -1014,6 +1188,7 @@ def run_for(query, fetch=True):
         f = os.path.join(config.DEEP, mid, "samples.parquet")
         if not os.path.exists(f):
             continue
+        read += 1
         S = pd.read_parquet(f, columns=["steamid", "name", "side", "round"])
         side = dict(S[S["round"] == S["round"].min()].drop_duplicates("steamid")[["steamid", "side"]].itertuples(index=False))
         for p_id, nm in S.drop_duplicates("steamid")[["steamid", "name"]].itertuples(index=False):
@@ -1023,7 +1198,10 @@ def run_for(query, fetch=True):
         met |= {int(p) for p in side if p and int(p) in anchors}
         keep |= {int(p) for p, sd in side.items() if p and (sd in ours or int(p) in profiled)}
     if not players:
-        raise ValueError("No match fetched with this code: the demo may have expired at Valve (about 1 month).")
+        raise ValueError(codes_said(blocked=True) or i18n.tr("This match couldn't be analyzed."))
+    codes_said()   # the ones that gave nothing, beside those that did
+    if who and name is False:   # the player asked for with them
+        tell("", ["web"])
     if not met:   # matches without you or anyone you follow (another team's matches): everyone, as asked
         keep = set(players)
     s = config.settings()
@@ -1040,7 +1218,7 @@ def run_for(query, fetch=True):
             attach_plan(p_id)
         log(f"  profile {i}/{len(players)}: {nm}")
     log("Analysis done")
-    return {"match_players": [{"steamid": str(k), "name": v} for k, v in players.items()]}
+    return {"match_players": [{"steamid": str(k), "name": v} for k, v in players.items()], "matches": read}
 
 
 _PRE = {"busy": False}
@@ -1094,7 +1272,8 @@ def prefetch(sid):
 
 def sync_steam(sid=None):
     """Your account: new matches from your Steam history (API key + authentication code) and Valve's last 8,
-    then the full analysis. Nothing is recomputed when there is nothing new. Returns the SteamID64."""
+    then the full analysis. Nothing is recomputed when there is nothing new. Returns the SteamID64.
+    "Nothing new" is only said when Valve or your history answered; else the cause, at once (24/12)."""
     from types import SimpleNamespace
     from wily.matches import steamlink
     own_id, _ = config.logged_in_account()
@@ -1107,11 +1286,13 @@ def sync_steam(sid=None):
         register_local()
     except Exception as e:
         log(f"local demos: {e}")
+    p = (s.get("players") or {}).get(str(sid)) or {}
+    hist = "ok" if p.get("authcode") and p.get("last_code") else None   # the linked history: "ok", or why it didn't answer
     try:
         codes = steamlink.new_codes(sid, log=log)
     except steamlink.SteamError as e:
-        log(f"Steam history unavailable: {e}")
-        codes = []
+        codes, hist = list(p.get("pending_codes") or []), why.of(e)
+        log(f"Steam history unavailable ({hist}): {e}")
     key = s.get("steam_api_key")
     try:
         steamlink.friends(key, sid, refresh=True)   # no key of your own: through Wily's site (08/10)
@@ -1122,39 +1303,94 @@ def sync_steam(sid=None):
             config.save_settings(s)
     except steamlink.SteamError as e:
         log(f"Steam: {e}")
-    before = registry()
+    before, rep = registry(), {}
     args = SimpleNamespace(steamid=sid, sharecode=codes, authcode=None, knowncode=None, no_fetch=False, own=(sid == own_id))
-    reg = collect(args, own_id)
+    reg = collect(args, own_id, rep)
     try:   # the FACEIT matches of the last month (10/10), when the FACEIT key is set: no demo, the rest counts
         from wily.matches import faceit
         if faceit.key() and faceit.add_matches(sid, log=log):
             reg = registry()
     except Exception as e:
         log(f"FACEIT: {e}")
-    got = [c for c in codes if str(matchlist.decode_sharecode(c)[0]) in reg]
-    if got:
-        steamlink.done_codes(sid, got)
     new = {mid for mid in reg if mid not in before or (reg[mid].get("accounts") and not before[mid].get("accounts"))}
-    if len(got) < len(codes):
-        log(f"{len(codes) - len(got)} match(es) not fetched yet: Steam must be open and CS2 closed. Trying again at the next sync.")
+    left = [k for m, k in rep["miss"].items() if k in why.MUTE and _why_unseen(m, rep["miss"])]   # known by the history (or Leetify), not given by Valve
+    if left:
+        log(f"{len(left)} match(es) not fetched yet ({', '.join(sorted(set(left)))}). Trying again at the next sync.")
     fresh = [mid for mid in new if mid not in before]
-    pend = pending_demos(reg) if sid == own_id else set()
+    pend = pending_demos(reg, sid, sid == own_id)
     log(f"{len(fresh)} new match(es)" + (f", {len(pend)} demo(s) still to fetch" if pend - set(fresh) else ""))
-    stage("history", note={"new": len(fresh)})
-    if not fresh and not pend and not _deep_todo() and os.path.exists(os.path.join(config.player_dir(sid), "advice.json")):
+    mine = str(sid) == str(s.get("own_steamid") or own_id)
+    # a friend's: Leetify's answer is enough, not when their linked history is the one that stays silent
+    checked = rep["list"] in ("ok", "none") or (not left and (hist == "ok" or (rep["leetify"] > 0 and not mine and hist in (None, "hcode", "hkey"))))
+    if fresh or (checked and not left):
+        stage("history", note={"new": len(fresh)})
+    want = set(fresh) | pend
+    miss = {**rep["miss"], **(ensure_demos(reg, only=want, again=() if sid == own_id else pend - set(fresh)) if want else {})}
+    got = [c for c in codes if rep["ids"].get(c) and rep["ids"][c] not in rep["miss"] and miss.get(rep["ids"][c]) not in why.RETRY]
+    if got:   # read, or lost for good; the others are asked again at the next update
+        steamlink.done_codes(sid, got)
+    # new in the profile: the demos that came (not the ones it counts already, back after they were deleted), and the matches
+    # another action read here since its last analysis (a friend searched, a code pasted): 24/12, two matches read that way
+    # were missing, "Up to date" said without them. An analysis cut before its end left them out as well
+    pdir, acc = config.player_dir(sid), sid - 76561197960265728
+    advice = os.path.join(pdir, "advice.json")
+    since = min(_mtime(os.path.join(pdir, "cross.json")), _mtime(advice))
+    one = lambda m, f: os.path.join(pdir, "matches", m, f)
+
+    def unseen():
+        """Their matches read here that the profile does not count yet (map.json: written by the analysis of a match alone)."""
+        return {m for m in player_matches(sid) if _mtime(one(m, "map.json")) > since
+                or config.has_demo(m) and not os.path.exists(one(m, "stats.json")) and _mtime(os.path.join(config.DEEP, m)) > since}
+    came = unseen() | {m for m in want if config.has_demo(m) and acc in (reg[m].get("accounts") or [acc]) and not os.path.exists(one(m, "stats.json"))}
+    if checked and came - set(fresh):
+        stage("history", note={"new": len(came | set(fresh))})
+
+    def said(blocked=False):
+        """What this update could not do, on the page. -> the same in one text"""
+        out, title = [], i18n.tr("Your matches couldn't be checked.") if mine else i18n.tr("This player's matches couldn't be checked.")
+        if not checked and not left:
+            k = [x for x in (rep["list"], hist) if x and x != "ok"]
+            k = k[:1] + [x for x in k[1:] if x in ("hcode", "hkey")]   # the history's other troubles end once Steam answers
+            out.append(tell(title, k or ["other" if own_id else "closed"], blocked))
+        lost = _lost({*rep["ids"].values(), *want} - {None}, miss, reg, fresh)
+        if lost:
+            out.append(tell(_lost_title(len(lost)), lost, blocked))
+        if not out and not player_matches(sid):   # nothing of them to show: why their recent matches are not here
+            none = rep["list"] in ("none", "ok")   # "ok": only matches too old by now
+            k = [*_recent_lost(reg, sid, miss).values()] if none or not os.path.exists(advice) else []
+            if k or none:
+                out.append(tell(_lost_title(len(k)) if k else "", k or ["none"], blocked))
+            elif rep["list"]:   # the history has nothing newer, but Valve's last matches didn't come
+                if not fresh:   # "nothing new" is not said beside it
+                    stage("history", note={})
+                out.append(tell(title, [rep["list"]], blocked))
+        if hist in ("hcode", "hkey") and (checked or left):
+            out.append(tell("", [hist], blocked))
+        return " ".join(out)
+    if not fresh and not came and not _deep_todo() and os.path.exists(advice):   # nothing to read, and the profile is made
+        if not checked:
+            raise ValueError(said(blocked=True))
+        if not said():
+            stage("history", note={"new": 0, "same": True})   # what the page calls up to date
         attach_plan(sid)  # history-only updates (sessions, friends, playtime) still change the plan
         return sid
-    ensure_demos(reg, only=set(fresh) | pend)
-    early = early_matches(sid, sorted(set(fresh) | pend), reg)   # your new matches: your analysis of them from now on
+    early = early_matches(sid, sorted(want), reg)   # your new matches: your analysis of them from now on
     ensure_deep()
     from wily.demos import population
     from wily.demos import style
     population.run_all()
     style.run_all(workers=4)
     early_done(early)
-    if analyze_player(sid, reg):
+    late = came | unseen() | set(fresh)   # with the ones read just now: a demo put in the folder by hand, or here before a cut
+    if checked and late - came - set(fresh):
+        stage("history", note={"new": len(late)})
+    made = analyze_player(sid, reg)
+    if made:
         attach_extras(sid)
         attach_plan(sid)
+    text = said(blocked=not made)
+    if not made and not os.path.exists(advice):   # nothing to show but the cause
+        raise ValueError(text or i18n.tr("Nothing public about this player: no demo and no Leetify profile. Try with a share code from one of their matches."))
     log("Sync done")
     return sid
 
@@ -1305,8 +1541,11 @@ def analyze_local(sid=None):
     own_id, _ = config.logged_in_account()
     sid = int(sid or config.settings().get("own_steamid") or own_id)
     register_local()
-    reg = registry()
+    reg, todo = registry(), _deep_todo()
     ensure_deep()
+    lost = [k for k in (_why_unseen(m, {}) for m in todo) if k]
+    if lost:   # 24/12: "is analyzed", and not a word about the demo just given
+        tell(_lost_title(len(lost)), lost)
     from wily.demos import population
     from wily.demos import style
     population.run_all()

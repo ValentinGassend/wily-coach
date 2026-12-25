@@ -37,7 +37,8 @@ def _get(url, timeout=20, tries=4):
 
 
 def resolve_steamid(s):
-    """SteamID64, profile URL (/profiles/<id> or /id/<vanity>) or vanity name -> (steamid64, name)."""
+    """SteamID64, profile URL (/profiles/<id> or /id/<vanity>) or vanity name -> (steamid64, name). name False: Steam's
+    site didn't answer, so nothing is known about it."""
     s = str(s).strip().rstrip("/")
     m = re.search(r"(7656\d{13})", s)
     url = f"https://steamcommunity.com/profiles/{m.group(1)}" if m else \
@@ -48,8 +49,9 @@ def resolve_steamid(s):
         name = re.search(r"<steamID><!\[CDATA\[(.*?)\]\]>", xml)
         if sid:
             return int(sid.group(1)), name.group(1) if name else None
-    except Exception:
-        pass
+    except Exception as e:   # ValueError: no address holds this name (é, Д, 玩); 400 and 404: Steam's site has no such profile
+        if "steamcommunity.com/" in url and not isinstance(e, ValueError) and getattr(e, "code", 0) not in (400, 404):
+            return (int(m.group(1)) if m else None), False
     return (int(m.group(1)), None) if m else (None, None)
 
 

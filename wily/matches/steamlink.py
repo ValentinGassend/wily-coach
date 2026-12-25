@@ -19,6 +19,7 @@ import urllib.parse
 import urllib.request
 
 from wily.core import config
+from wily.matches import why
 
 OPENID = "https://steamcommunity.com/openid/login"
 API = "https://api.steampowered.com"
@@ -96,7 +97,11 @@ def local_playtime(sid):
 
 # ---------- Steam Web API ----------
 class SteamError(Exception):
-    pass
+    """The sentence for the player; cause: a key of why.SAY, for what the update says of it."""
+
+    def __init__(self, msg, cause="hsilent"):
+        super().__init__(msg)
+        self.cause = cause
 
 
 def _api(path, **params):
@@ -125,7 +130,7 @@ def _relay(op, **body):
             j = json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise SteamError("Enough Steam requests through Wily's site for today: try again tomorrow, or add your own Steam API key in Settings.")
+            raise SteamError(why.say("hquota"), "hquota")
         if e.code == 503:
             raise SteamError("Wily's Steam relay isn't available: add your own Steam API key in Settings.")
         raise SteamError(f"Wily's site answered {e.code} to the Steam request.")
@@ -137,7 +142,7 @@ def _relay(op, **body):
 def check_key(key, sid):
     code, j = _api("ISteamUser/GetPlayerSummaries/v2/", key=key, steamids=sid)
     if code in (401, 403):
-        raise SteamError("API key rejected by Steam: check it on steamcommunity.com/dev/apikey.")
+        raise SteamError(why.say("hkey"), "hkey")
     if code != 200 or not j:
         raise SteamError(f"Steam answered {code} to the key check.")
     ps = (j.get("response") or {}).get("players") or []
@@ -151,12 +156,14 @@ def next_code(key, sid, auth, known):
     else:
         code, r = _relay("next", steamid=str(sid), auth=auth, known=known)
         j = {"result": {"nextcode": r.get("nextcode")}}
-    if code == 403:
-        raise SteamError("Authentication code rejected: generate it again on Steam's help page.")
+    if code in (401, 403):
+        if key:   # a key deleted on Steam's site gets the same answer: the key first
+            check_key(key, sid)
+        raise SteamError(why.say("hcode"), "hcode")
     if code == 412:
-        raise SteamError("The starting match code is not recognized for this account.")
+        raise SteamError(why.say("hstart"), "hstart")
     if code == 503 or code == 429:
-        raise SteamError("Steam is temporarily unavailable, try again in a few minutes.")
+        raise SteamError(why.say("hsilent"))
     if code not in (200, 202) or j is None:
         raise SteamError(f"Unexpected answer from Steam ({code}).")
     nxt = (j.get("result") or {}).get("nextcode")
@@ -236,6 +243,8 @@ def set_credentials(sid, key=None, auth=None, known=None):
         saved.append("API key")
         if who.get("personaname"):
             s.setdefault("players", {}).setdefault(sid, {})["name"] = who["personaname"]
+    if known and not auth:   # a new start alone (the page asks for it, why.py "hstart"): with the code saved here
+        auth = (s.get("players", {}).get(sid) or {}).get("authcode") or ""
     if auth:
         if not AUTH_RE.match(auth):
             raise SteamError("The authentication code looks like XXXX-XXXXX-XXXX.")
@@ -247,7 +256,14 @@ def set_credentials(sid, key=None, auth=None, known=None):
             start = oldest_recent_code(sid)
         if not start:
             raise SteamError("A starting match code is needed: paste the one shown on Steam's help page, or open Steam (CS2 closed) so the coach finds it.")
-        next_code(k, sid, auth, start)  # raises if the code or the pair is refused
+        try:
+            next_code(k, sid, auth, start)  # raises if the code or the pair is refused
+        except SteamError as e:   # the start saved before is too old by now (see new_codes): your latest match instead
+            again = latest_known_code(sid) if e.cause == "hstart" and not known else None
+            if not again or again == start:
+                raise
+            start = again
+            next_code(k, sid, auth, start)
         p = s.setdefault("players", {}).setdefault(sid, {})
         p["authcode"] = auth
         p["last_code"] = start
@@ -294,18 +310,39 @@ def oldest_recent_code(sid):
     return min(ms, key=lambda m: m["time"])["sharecode"] if ms else None
 
 
+def latest_known_code(sid):
+    """The share code of this player's latest match known here (Valve's list and the matches fetched by code give it)."""
+    acc = int(sid) - STEAM64
+    try:
+        with open(os.path.join(config.CACHE, "matches.json")) as f:
+            ms = [m for m in json.load(f).values() if m.get("sharecode") and acc in (m.get("accounts") or [])]
+    except (OSError, ValueError):
+        return None
+    return max(ms, key=lambda m: str(m.get("time") or ""))["sharecode"] if ms else None
+
+
 def new_codes(sid, log=print, limit=200):
     """Walk the player's history forward from the last known code.
-    -> share codes still to fetch (new ones + those a previous sync could not fetch)."""
+    -> share codes still to fetch (new ones + those a previous sync could not fetch).
+    24/12: Steam refuses a starting match older than about 40 days (36 accepted, 46 refused), so whoever had not
+    updated for that long lost their history for good, without a word: it goes on from their latest match known here."""
     sid = str(int(sid))
     s = config.settings()
     p = s.get("players", {}).get(sid, {})
     key, auth, cur = s.get("steam_api_key"), p.get("authcode"), p.get("last_code")
     if not (auth and cur):   # no key of your own: Wily's site asks Steam
         return list(p.get("pending_codes") or [])
-    found = []
+    found, start = [], cur
     for _ in range(limit):
-        nxt = next_code(key, sid, auth, cur)
+        try:
+            nxt = next_code(key, sid, auth, cur)
+        except SteamError as e:
+            again = latest_known_code(sid) if e.cause == "hstart" and cur == start else None
+            if not again or again == cur:
+                raise
+            log("Steam history: its starting match is too old for Steam, it goes on from the latest match known here")
+            cur = again
+            continue
         if not nxt:
             break
         found.append(nxt)
@@ -333,17 +370,26 @@ def status(sid):
     p = s.get("players", {}).get(sid, {})
     own, own_name = config.logged_in_account()
     login = s.get("steam_login") or {}
-    reg_n = 0
+    from wily.matches import matchlist
+    reg_n, reg = 0, {}
     rp = os.path.join(config.CACHE, "matches.json")
     if os.path.exists(rp):
         acc = int(sid) - STEAM64
-        reg_n = sum(1 for m in json.load(open(rp)).values() if acc in (m.get("accounts") or []) or (m.get("me") and str(own) == sid))
+        reg = json.load(open(rp))
+        reg_n = sum(1 for m in reg.values() if acc in (m.get("accounts") or []) or (m.get("me") and str(own) == sid))
+
+    def given(code):   # Valve gave this match: its demo alone is missing, Steam open or not
+        try:
+            return str(matchlist.decode_sharecode(code)[0]) in reg
+        except (ValueError, OverflowError):
+            return False
     fr = cached_friends(sid)
     return {"steamid": sid, "name": p.get("name"),
             "login": login if login.get("steamid") == sid else None,
             "pc_account": {"steamid": str(own) if own else None, "name": own_name},
             "playtime": local_playtime(sid),
             "has_key": bool(s.get("steam_api_key")), "has_auth": bool(p.get("authcode")), "relay": True,
-            "last_code": p.get("last_code"), "last_sync": p.get("last_sync"), "pending": len(p.get("pending_codes") or []),
+            "last_code": p.get("last_code"), "last_sync": p.get("last_sync"),
+            "pending": sum(not given(c) for c in p.get("pending_codes") or []),
             "auto_sync": bool(p.get("auto_sync")), "known_matches": reg_n, "friends": len(fr) if fr else None,
             "links": {"key": KEY_URL, "auth": AUTH_URL}}

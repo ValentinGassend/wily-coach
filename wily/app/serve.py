@@ -23,7 +23,7 @@ from wily.app import pipeline
 
 PORT = int(os.environ.get("COACH_PORT", 8765))
 BUILD = config.version().get("build")   # the one running: a page of the build before reloads
-JOB = {"running": False, "log": [], "done": False, "error": None, "steamid": None, "query": None, "partial": None, "players": None}
+JOB = {"running": False, "log": [], "done": False, "error": None, "steamid": None, "query": None, "partial": None, "players": None, "why": []}
 LOCK = threading.Lock()
 LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
@@ -188,24 +188,29 @@ def grow_wait():
 
 
 def _stage(key, i=None, n=None, note=None):
-    """A step of the running analysis, for the page's progress: the step before it done when a new one starts."""
+    """A step of the running analysis, for the page's progress: the step before it done when a new one starts. A note on
+    a step already done (how many new matches, known once the demos are read) stays on it."""
     st, now = JOB.setdefault("steps", []), time.time()
-    if not st or st[-1]["key"] != key:
+    s = next((x for x in st if x["key"] == key), None) if note is not None else None
+    if s is None and (not st or st[-1]["key"] != key):
         if st and not st[-1].get("t1"):
             st[-1]["t1"] = now
         st.append({"key": key, "t0": now})
-    s = st[-1]
+    s = s or st[-1]
     s.update({k: v for k, v in (("i", i), ("n", n), ("note", note)) if v is not None})
 
 
 def run_job(query, task=None, extra=None):
     """One analysis at a time (search, or Steam history sync when task is given). The caller holds LOCK.
-    extra: what the page shows at the end (the view and the match of a re-analysis)."""
+    extra: what the page shows at the end (the view and the match of a re-analysis), whose matches a sync looks for (sid).
+    JOB["why"]: what did not come and why, each {title, items, blocked, retry} (pipeline.tell)."""
     try:   # everything inside: the lock is released whatever happens
         JOB.update({"running": True, "log": [], "done": False, "error": None, "steamid": None, "query": query, "partial": None,
-                    "players": None, "view": None, "match": None, "steps": [], "t0": time.time(), **(extra or {})})
+                    "players": None, "matches": None, "view": None, "match": None, "steps": [], "why": [], "sid": None, "t0": time.time(),
+                    **(extra or {})})
         pipeline.LOG_HOOK = lambda m: JOB["log"].append(m)
         pipeline.STAGE_HOOK = _stage
+        pipeline.WHY_HOOK = JOB["why"].append
         pipeline.PARTIAL_HOOK = publish_partial
         grow_wait()
         res = task() if task else pipeline.run_for(query)
@@ -218,19 +223,24 @@ def run_job(query, task=None, extra=None):
         idx = [x for x in load_index() if x["steamid"] not in entries] + [e for e in entries.values() if e]
         config.write_json(os.path.join(build_app.SITE, "index.json"), idx)
         if isinstance(res, dict):
-            JOB["players"] = [p for p in res["match_players"] if entries.get(p["steamid"])]
+            JOB.update(players=[p for p in res["match_players"] if entries.get(p["steamid"])], matches=res["matches"])
         else:
             JOB["steamid"] = ids[0]
     except ValueError as e:  # expected situations (nothing public, expired demo...): message only
         JOB["error"] = str(e)
         print(f"  -> {e}")
     except Exception as e:
-        JOB["error"] = str(e)
+        full = getattr(e, "errno", None) == 28 or getattr(e, "winerror", None) == 112   # no room left on the disk
+        JOB["error"] = pipeline.tell("", ["disk"], blocked=True) if full else str(e) or type(e).__name__
+        if task and not JOB["sid"]:   # an import, a re-analysis: started again from its own button
+            for w in JOB["why"]:
+                w["retry"] = False
         traceback.print_exc()
     finally:
         pipeline.LOG_HOOK = None
         pipeline.PARTIAL_HOOK = None
         pipeline.STAGE_HOOK = None
+        pipeline.WHY_HOOK = None
         if JOB.get("steps") and not JOB["steps"][-1].get("t1"):
             JOB["steps"][-1]["t1"] = time.time()
         JOB.update(running=False, done=True, t1=time.time())
@@ -300,6 +310,8 @@ def load_index():
 
 
 class _Server(ThreadingHTTPServer):
+    request_queue_size = 128   # connections waiting; Python's default is 5, Windows refuses the next ones (24/12: a page loads a dozen files at once, an update that worked ended on "Nothing to show for this player")
+
     def handle_error(self, request, client_address):
         """A page that left before its answer (a refresh, a closed tab: 22/10, his "erreur comme ça qui pète"): no
         traceback for it; anything else, as before."""
@@ -1123,7 +1135,7 @@ class Handler(BaseHTTPRequestHandler):
                     if act == "sync":
                         if not LOCK.acquire(blocking=False):
                             return self.send(409, {"error": i18n.tr("An analysis is already running"), "query": JOB["query"]})
-                        threading.Thread(target=run_job, args=("Steam sync", lambda: pipeline.sync_steam(sid)), daemon=True).start()
+                        threading.Thread(target=run_job, args=("Steam sync", lambda: pipeline.sync_steam(sid), {"sid": sid}), daemon=True).start()
                         return self.send(200, {"started": True})
                 except steamlink.SteamError as e:
                     return self.send(400, {"error": str(e)})
@@ -1384,12 +1396,12 @@ def auto_sync(every=1800):
         p = s.get("players", {}).get(sid, {})
         if sid.isdigit() and p.get("authcode") and p.get("auto_sync", False) and LOCK.acquire(blocking=False):
             print("Automatic Steam sync…", flush=True)
-            run_job("Steam sync", lambda: pipeline.sync_steam(sid))  # releases LOCK
+            run_job("Steam sync", lambda: pipeline.sync_steam(sid), {"sid": sid})  # releases LOCK
         # teammates whose history code you added: their matches without you too
         for other, op in list(config.settings().get("players", {}).items()):
             if other != sid and other.isdigit() and op.get("authcode") and op.get("auto_sync", False) and LOCK.acquire(blocking=False):
                 print(f"Automatic Steam sync of {op.get('name') or other}…", flush=True)
-                run_job(f"Steam sync of {op.get('name') or other}", lambda o=other: pipeline.sync_steam(o))
+                run_job(f"Steam sync of {op.get('name') or other}", lambda o=other: pipeline.sync_steam(o), {"sid": other})
         time.sleep(every)
 
 

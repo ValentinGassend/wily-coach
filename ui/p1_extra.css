@@ -832,6 +832,7 @@ svg.vdcurve .band.ct{fill:color-mix(in srgb,var(--ct) 16%,transparent)}
 .jx:hover,.jx:focus-visible{background:var(--chip);color:var(--ink);outline:none}
 .jhead{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-height:26px}
 .jhead b{font-weight:600}
+.jhead>b{min-width:0;max-width:calc(100% - 32px)}   /* a long title wraps beside its icon, not under it */
 .jhead .note{max-width:none}
 .jcur{font-size:13px;color:var(--ct)}
 .jcur small{font:12px var(--f-mono);color:var(--muted);margin-left:2px}
@@ -851,6 +852,14 @@ svg.vdcurve .band.ct{fill:color-mix(in srgb,var(--ct) 16%,transparent)}
 @keyframes jind{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.jtrack li.ind::after{animation:none;opacity:.5}.jtrack li i{transition:none}}
 .jlog{max-height:180px}
+/* what did not come and why (24/12): alone in the red panel, or under a result */
+.jwhy{margin:0;padding:0 0 0 32px;list-style:none;display:grid;gap:4px;font-size:14px;max-width:100ch}
+.jwhy li{margin:0}
+.jwhy ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px}
+.jwhy li>ul:first-child{margin-top:0}
+.jwhy code{font:12.5px var(--f-mono);overflow-wrap:anywhere}
+.in.ok .jwhy{padding-left:12px;border-left:3px solid var(--warn)}
+.jopen:disabled{opacity:.5;cursor:default}
 
 /* demos given by hand (16/10): the drop zone over the page, the files that could not be imported */
 .dropzone{display:none;position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(2px);place-items:center;pointer-events:none}
