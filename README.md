@@ -6,7 +6,7 @@ matchmaking demos and gives you live advice on a second screen during your match
 
 **Download:** [wily.valentingassend.com](https://wily.valentingassend.com/) (Windows installer, Linux script) ·
 **Releases with checksums:** [GitHub releases](https://github.com/ValentinGassend/wily-coach/releases) ·
-**Status:** public alpha (0.0.1-alpha), expect rough edges.
+**Status:** public alpha, expect rough edges.
 
 ## What it does
 
@@ -20,18 +20,18 @@ matchmaking demos and gives you live advice on a second screen during your match
 
 ## See it
 
-[![Your own deaths, replayed: bots come back where they killed you (round 3 on Nuke, Hut Roof), take the duel again](docs/media/deaths.jpg)](docs/media/deaths.mp4)
+[![Your own deaths, replayed: bots come back where they killed you (round 8 on Nuke), take the duel again](docs/media/deaths.jpg)](docs/media/deaths.mp4)
 
-**Your own deaths, replayed.** Bots come back exactly where they killed you in your real match (here round 3 on Nuke,
-Hut Roof, your path in blue): take the duel again until you win it.
+**Your own deaths, replayed.** Bots come back exactly where they killed you in your real match (here round 8 on Nuke,
+recorded in French). The gold line leads you to the spot, outlined in blue: take the duel again until you win it.
 
 | Live on the second screen (a round on Nuke, 6× speed) | Training server (a grenade drill on Mirage) |
 |---|---|
-| [![Live: the next round's plan with its odds, the ways and the grenades on the radar](docs/media/live.jpg)](docs/media/live.mp4) | [![Training server: where to stand, where to aim, and whether the grenade landed in time](docs/media/training.jpg)](docs/media/training.mp4) |
+| [![Live: this round's plan with its odds, the ways and the grenades on the radar](docs/media/live.jpg)](docs/media/live.mp4) | [![Training server: where to stand, where to aim, where the grenade lands, and what the enemies see](docs/media/training.jpg)](docs/media/training.mp4) |
 
-![Prepare: the warm-up starts where you lose rounds lately](docs/media/prepare.jpg)
+![Prepare: a warning sign marks the maps where you lose rounds lately](docs/media/prepare.jpg)
 
-Click a picture for its short clip (muted).
+Click any of the first three pictures for its short clip (muted).
 
 ## Can I trust it?
 
@@ -39,23 +39,25 @@ You should be careful with any tool you run next to your game. Here is what you 
 
 - **The code is public.** Every line of the app is in this repository (Python, plus a small C# plugin for the
   training server). The releases are built from it.
-- **Same checksums everywhere.** Each [GitHub release](https://github.com/ValentinGassend/wily-coach/releases) is tied
-  to the exact commit it was built from and lists the SHA-256 of `WilySetup.exe` and of the Linux installer, the same
-  values the website shows.
+- **Same checksums everywhere.** Each [GitHub release](https://github.com/ValentinGassend/wily-coach/releases) names
+  the commit that holds its code and lists the SHA-256 of `WilySetup.exe` and of the Linux installer, the same values
+  the website shows.
 - **Signed updates.** Every update (code, base, Python runtime) is described in `latest.json`, signed with the
   author's Ed25519 key; the app and the Linux installer check that signature and each file's SHA-256 before installing
   anything. The public key ships with the app (`release_key.pub`).
 - **Not code-signed yet.** `WilySetup.exe` has no paid Windows certificate, so SmartScreen warns once ("More info",
-  then "Run anyway"). That is the only reason for the warning.
-- **No anti-cheat risk.** Wily only uses what Valve provides: Game State Integration (the official feature used by
-  HUDs and RGB keyboards), the console log CS2 writes, the Steam Web API and your match demos. It never reads the
-  game's memory or network traffic, never injects anything, and never plays for you. The training server is a separate
-  local copy of the game that only you join.
+  then "Run anyway").
+- **No anti-cheat risk.** From the game, Wily only uses what Valve provides: Game State Integration (the official
+  feature used by HUDs and RGB keyboards), the console log CS2 writes, the Steam Web API and your match demos. It never
+  reads the game's memory or network traffic, never injects anything, and never plays for you. The training server is a
+  separate local copy of the game that only you join.
 
 ## Your data
 
-- **Stays on your PC:** your demos, your profile and analyses, your Steam codes, your voice recordings (if you turn
-  that feature on), your settings.
+- **Stays on your PC:** your demos, your profile and analyses, your voice recordings (if you turn that feature on),
+  your settings.
+- **Goes to Steam and Leetify:** your Steam history code only goes to Steam, through Wily's site if you have no Steam
+  key of your own. Your public stats come from Leetify, asked with your SteamID.
 - **Shared by default, anonymized:** the tables Wily extracts from your new matches (positions, duels, grenades, buys,
   rounds) join the reference base, with every SteamID replaced by a random id used for that match only, no names and
   no match id. Also anonymous usage counters (pages opened, buttons used, errors). The first launch tells you and turns
@@ -65,7 +67,7 @@ You should be careful with any tool you run next to your game. Here is what you 
 ## Requirements
 
 - Windows 10 or 11 (64-bit), or Linux with Python 3.11+ (review and Live; the training server is experimental there).
-- CS2 on Steam, 8 GB of RAM, disk space for your demos (about 250 MB per match).
+- CS2 on Steam, 8 GB of RAM, 4 GB of free disk space to install, then about 250 MB per match for your demos.
 
 ## Install
 
@@ -90,7 +92,7 @@ Useful entry points:
 |---|---|
 | `python serve.py` | The local app (Review, Live, Prepare, Settings) |
 | `python -m wily.app.pipeline` | Fetches and analyzes your latest matches (signed-in Steam account) |
-| `python -m wily.app.pipeline --sharecode CSGO-...` | Analyzes one match |
+| `python -m wily.app.pipeline --sharecode CSGO-...` | The same, plus the match of this share code |
 | `python tools/make_beta.py --release <version> --notes "..."` | Builds a release (code, base, runtime, installers, signed `latest.json`) |
 
 ## Project layout
@@ -104,11 +106,11 @@ wily/               the app, a Python package
   base/             the reference base: how it grows, what every page reads from it
   insights/         what the base teaches per map: T sides, rotations, buys, weapons, grenades, boosts, wallbangs
   coaching/         what the coach says: advice, plan, session review, profile, team, experiments
-  live/             during a match: the game's state (GSI), the In game page's calls, your voice, Wily's commands
+  live/             during a match: the game's state (GSI), Live's calls, your voice, Wily's commands
   training/         the training server: situations played again, the warm-up's drills, Crossfire
-  sharing/          what leaves the PC, with consent only: shared matches, usage statistics, bug reports
+  sharing/          what the app shares: matches and usage statistics (anonymized, on by default), the bug reports you send
   app/              the local web server, its page, the player pipeline, the updates
-ui/                 the page's sources (python ui/assemble.py builds templates/app_template.html)
+ui/                 the page's sources (ui/assemble.py writes app_template_next.html, to copy over app_template.html)
 templates/          the built page and the report's template
 resources/          the maps' data and radars, the translation catalogs
 plugin/             the training server's plugin (C#, CounterStrikeSharp)
@@ -117,7 +119,8 @@ tools/              the coach's tools: the release, the messages to the players'
 installer/          the Windows (Inno Setup) and Linux installers
 ```
 
-Any module runs on its own from the root: `python -m wily.<folder>.<module>` (for example `python -m wily.base.grow`).
+Modules with a command line run from the root: `python -m wily.<folder>.<module>` (for example
+`python -m wily.demos.analyze <demo.dem>`).
 
 `cache/` (demos) and `out/` (analyses, settings, keys) are local and never versioned. The training server's plugin is in
 `plugin/CoachReplay` (C#, CounterStrikeSharp).
