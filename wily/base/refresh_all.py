@@ -263,14 +263,9 @@ def main():
     since = float(arg("since", 0) or 0)
     below_normal()
     cur = config.read_json(STATE, {}) or {}
-    if cur.get("running") and cur.get("pid") and cur["pid"] != os.getpid():
-        try:
-            import psutil
-            if psutil.pid_exists(cur["pid"]) and config.runs(psutil.Process(cur["pid"]).cmdline(), "wily.base.refresh_all"):
-                print("already running", flush=True)
-                return
-        except Exception:
-            pass
+    if cur.get("running") and cur.get("pid") != os.getpid() and config.pid_runs(cur.get("pid"), "wily.base.refresh_all"):
+        print("already running", flush=True)
+        return
     config.write_json(CTL, {"stop": False})
     steps = [] if "--resume" in sys.argv else base_steps()
     ids = profiles(mine_only)

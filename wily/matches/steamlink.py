@@ -19,18 +19,23 @@ import urllib.parse
 import urllib.request
 
 from wily.core import config
+from wily.core import i18n
 from wily.matches import why
 
 OPENID = "https://steamcommunity.com/openid/login"
 API = "https://api.steampowered.com"
 STEAM64 = 76561197960265728
 KEY_URL = "https://steamcommunity.com/dev/apikey"
-AUTH_URL = "https://help.steampowered.com/fr/wizard/HelpWithGameIssue/?appid=730&issueid=128"
+AUTH_URL = "https://help.steampowered.com/{lang}/wizard/HelpWithGameIssue/?appid=730&issueid=128"   # its languages have the app's own codes
 KEY_RE = re.compile(r"^[0-9A-Fa-f]{32}$")
 AUTH_RE = re.compile(r"^[A-Za-z0-9]{4}-[A-Za-z0-9]{5}-[A-Za-z0-9]{4}$")
 CODE_RE = re.compile(r"^CSGO(-[A-Za-z0-9]{5}){5}$")
 FRIENDS_DIR = os.path.join(config.OUT, "steam")
 RELAY = "https://wily.valentingassend.com/api/steam.php"
+
+
+def links():
+    return {"key": KEY_URL, "auth": AUTH_URL.format(lang=i18n.current())}
 
 
 # ---------- sign in through Steam (OpenID 2.0) ----------
@@ -104,6 +109,12 @@ class SteamError(Exception):
         self.cause = cause
 
 
+def _mute(what, say="hsilent"):
+    """No answer Wily can use: the technical words for the log, a sentence for the player."""
+    print("Steam history:", what, flush=True)
+    return SteamError(why.say(say))
+
+
 def _api(path, **params):
     url = f"{API}/{path}?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "wily-coach"})
@@ -113,7 +124,7 @@ def _api(path, **params):
     except urllib.error.HTTPError as e:
         return e.code, None
     except Exception as e:
-        raise SteamError(f"Steam is not responding ({e})")
+        raise _mute(f"Steam is not responding ({e})", "web")
 
 
 def api_key():
@@ -132,10 +143,10 @@ def _relay(op, **body):
         if e.code == 429:
             raise SteamError(why.say("hquota"), "hquota")
         if e.code == 503:
-            raise SteamError("Wily's Steam relay isn't available: add your own Steam API key in Settings.")
-        raise SteamError(f"Wily's site answered {e.code} to the Steam request.")
+            raise _mute("Wily's Steam relay isn't available")
+        raise _mute(f"Wily's site answered {e.code} to the Steam request")
     except Exception as e:
-        raise SteamError(f"Wily's site is not responding ({e})")
+        raise _mute(f"Wily's site is not responding ({e})")
     return int(j.get("status") or 0), j
 
 
@@ -144,7 +155,7 @@ def check_key(key, sid):
     if code in (401, 403):
         raise SteamError(why.say("hkey"), "hkey")
     if code != 200 or not j:
-        raise SteamError(f"Steam answered {code} to the key check.")
+        raise _mute(f"Steam answered {code} to the key check", "web")
     ps = (j.get("response") or {}).get("players") or []
     return ps[0] if ps else {}
 
@@ -165,7 +176,7 @@ def next_code(key, sid, auth, known):
     if code == 503 or code == 429:
         raise SteamError(why.say("hsilent"))
     if code not in (200, 202) or j is None:
-        raise SteamError(f"Unexpected answer from Steam ({code}).")
+        raise _mute(f"unexpected answer from Steam ({code})")
     nxt = (j.get("result") or {}).get("nextcode")
     return None if not nxt or nxt == "n/a" else nxt
 
@@ -237,7 +248,7 @@ def set_credentials(sid, key=None, auth=None, known=None):
     known = m.group(0) if m else known
     if key:
         if not KEY_RE.match(key):
-            raise SteamError("A Steam API key is 32 characters long (digits and letters A to F).")
+            raise SteamError(i18n.tr("A Steam API key is 32 characters long (digits and letters A to F)."))
         who = check_key(key, sid)
         s["steam_api_key"] = key
         saved.append("API key")
@@ -247,15 +258,15 @@ def set_credentials(sid, key=None, auth=None, known=None):
         auth = (s.get("players", {}).get(sid) or {}).get("authcode") or ""
     if auth:
         if not AUTH_RE.match(auth):
-            raise SteamError("The authentication code looks like XXXX-XXXXX-XXXX.")
+            raise SteamError(i18n.tr("The authentication code looks like XXXX-XXXXX-XXXX."))
         if known and not CODE_RE.match(known):
-            raise SteamError("The match code looks like CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.")
+            raise SteamError(i18n.tr("The match code looks like CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx."))
         k = s.get("steam_api_key")   # none: Wily's site asks Steam (08/10)
         start = known or (s.get("players", {}).get(sid, {}).get("last_code"))
         if not start:
             start = oldest_recent_code(sid)
         if not start:
-            raise SteamError("A starting match code is needed: paste the one shown on Steam's help page, or open Steam (CS2 closed) so the coach finds it.")
+            raise SteamError(i18n.tr("A starting match code is needed: paste the one shown on Steam's help page, or open Steam (CS2 closed) so I can find it."))
         try:
             next_code(k, sid, auth, start)  # raises if the code or the pair is refused
         except SteamError as e:   # the start saved before is too old by now (see new_codes): your latest match instead
@@ -392,4 +403,4 @@ def status(sid):
             "last_code": p.get("last_code"), "last_sync": p.get("last_sync"),
             "pending": sum(not given(c) for c in p.get("pending_codes") or []),
             "auto_sync": bool(p.get("auto_sync")), "known_matches": reg_n, "friends": len(fr) if fr else None,
-            "links": {"key": KEY_URL, "auth": AUTH_URL}}
+            "links": links()}

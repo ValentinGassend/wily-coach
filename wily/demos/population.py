@@ -393,7 +393,8 @@ def run_all(force=False):
 
 def load():
     """Every match's population as one (kept consolidated: only the new matches' files are read, ledger.py)."""
-    return ledger.stacked(OUT, "population", only=lambda f: f[:-8].isdigit())   # not nades.parquet, tside_all.parquet
+    # the matches, a demo given by hand as well (import_…, faceit_…: they counted nowhere, 26/12); not the tables of the whole base
+    return ledger.stacked(OUT, "population", only=lambda f: f not in ("nades.parquet", "tside_all.parquet", "tside_proc.parquet"))
 
 
 if __name__ == "__main__":

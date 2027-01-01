@@ -88,7 +88,7 @@ function liveDot(){clearTimeout(LIVEDOT.t);if(!D.local)return;const next=()=>{LI
     next()}).catch(next)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D.local)liveDot()});
 function navUpdate(view){const g=GROUP[view]||view;
-  $$("nav a, .gear, .livebtn").forEach(a=>{if(a.dataset.view===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  $$("nav a[data-view], .gear, .livebtn").forEach(a=>{if(a.dataset.view===g)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
     if(D.local&&typeof viewPath==="function"){a.setAttribute("href",viewPath(a.dataset.view));a.dataset.go=a.dataset.view}});   // real addresses (07/10)
   const sn=$("#subnav"),items=SUB[g],page=viewPage(view),inProf=PTABS.some(([k])=>k===page);sn.hidden=!items;
   const hr=k=>D.local&&typeof viewPath==="function"?`href="${viewPath(k)}" data-go="${k}"`:`href="#${k}"`;
@@ -101,7 +101,7 @@ function navUpdate(view){const g=GROUP[view]||view;
   const bm=$("#backme");if(bm)bm.onclick=()=>{S.view="review";setPlayer(D.own)};
   const fm=$("#favme");if(fm)fm.onclick=()=>favToggle(S.player);
   acctUpdate();langUpdate();searchFold();
-  document.body.classList.toggle("ingame",view==="ingame")}
+  document.body.classList.toggle("ingame",view==="ingame"&&!!S.player)}   // no profile yet: the bar and the analysis' progress stay, on a second screen too
 // ---------- the setup guide (08/10, the user: "une façon beaucoup plus simple d'installer l'app"): a player's first
 // launch in three steps instead of Settings to explore: the Steam account of this PC, CS2 connected (game detection and
 // one launch option to paste, which also loads the numpad keys), the match history code (no Steam key to create:
@@ -114,26 +114,27 @@ async function setupGuide(v,first){clearTimeout(SG.t);if(!D.local)return;
   if(!v.isConnected)return;
   const pc=(st&&st.pc_account)||{},who=D.own?(pc.steamid===String(D.own)?pc.name:(st&&st.name)):null;
   const s1=!!D.own,s2a=!!(gs&&gs.installed),s2b=!!(cc&&(cc.console||cc.bound)),s3=!!(st&&st.has_auth),L=(st&&st.links)||{};
-  v.innerHTML=`<div class="sg"><div class="sg-h"><h2>${first?tl("Welcome! Three steps and you're ready"):tl("Setup guide")}</h2><p class="note">${tl("About two minutes. Your demos, profile and codes stay on this PC.")}</p></div>
+  const typed=["sg-auth","sg-known"].map(i=>($("#"+i,v)||{}).value||"");   // drawn again by Connect: what is typed stays
+  v.innerHTML=`<div class="sg"><div class="sg-h"><h2>${first?tl("Welcome! Three steps and you're ready"):tl("Setup guide")}</h2><p class="note">${tl("About two minutes. Your demos and profile stay on this PC.")}</p></div>
    <article class="card sg-step${s1?" done":""}"><b class="sg-n">1</b><div><h3>${tl("Your Steam account")} ${sgTick(s1)}</h3>
      ${s1?`<p>${tl("{who}: the account signed in to Steam on this PC.",{who:`${who?`<b>${esc(who)}</b> · `:""}<span class="num note">${esc(String(D.own))}</span>`})}</p>`
        :`<p>${tl("Open Steam and sign in to your account, then reload this page. Or {link}.",{link:`<a href="/api/steam/login" style="color:var(--ct)">${tl("sign in on Steam's website")}</a>`})}</p>`}</div></article>
    <article class="card sg-step${s2a&&s2b?" done":""}" data-sg2><b class="sg-n">2</b><div><h3>${tl("Connect CS2")} <span data-sg2t>${sgTick(s2a&&s2b)}</span></h3>
-     <p><span data-sg2a>${sgTick(s2a)}</span> ${tl("Game detection: CS2 sends Wily the map, the round, your money and your grenades (Valve's official feature, the one HUDs use).")} ${s2a?"":`<button type="button" class="primary" id="sg-gsi">${tl("Connect")}</button>`}</p>
+     <p><span data-sg2a>${sgTick(s2a)}</span> ${tl("Game detection: CS2 sends Wily the map, the round, your money and your grenades (Valve's official feature, the one HUDs use).")} ${s2a?"":`<button type="button" class="primary" id="sg-gsi">${tl("Connect")}</button> <span class="bad" id="sg-gm" role="status"></span>`}</p>
      <p><span data-sg2b>${sgTick(s2b)}</span> ${tl("Paste this once in Steam: right-click <b>Counter-Strike 2</b> › <b>Properties</b> › <b>Launch options</b>:")}</p>
      <div class="sg-copy"><code>${SG_LAUNCH}</code><button type="button" id="sg-cp">${tl("Copy")}</button></div>
      <p class="note" data-sg2n>${s2b?tl("CS2 has started with it: Live's numpad keys work."):tl("It makes CS2 write its console log (Live's numpad keys go through it) and loads Wily's key binds. Checked once CS2 has started with it.")}</p></div></article>
    <article class="card sg-step${s3?" done":""}"><b class="sg-n">3</b><div><h3>${tl("Your matches")} ${sgTick(s3)}</h3>
      ${s3?`<p>${tl("History code saved: I'll find each new match on my own.")}</p>`
        :`<p>${tl("On {link} (signed in to your account), click <b>Create authentication code</b> and paste it here. The same page shows the code of your last match.",{link:`<a href="${esc(L.auth||"https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128")}" target="_blank" rel="noopener" style="color:var(--ct)">${tl("Steam's CS2 help page")}</a>`})}</p>
-       <div class="row"><input id="sg-auth" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXXX-XXXX" aria-label="${tl("Authentication code")}" style="width:200px;font:14px var(--f-mono)">
+       <div style="display:flex;flex-wrap:wrap;gap:8px"><input id="sg-auth" type="text" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXXX-XXXX" aria-label="${tl("Authentication code")}" style="width:200px;font:14px var(--f-mono)">
          <input id="sg-known" type="text" autocomplete="off" spellcheck="false" placeholder="${tl("Code of your last match CSGO-… (optional)")}" aria-label="${tl("Code of your last match")}" style="flex:1;min-width:240px;font:14px var(--f-mono)"></div>
        <p class="note">${tl("No Steam API key needed: Wily's website asks Steam for you and stores nothing.")}</p>`}</div></article>
    <div class="btns"><button type="button" class="primary" id="sg-go" ${s1?"":"disabled"}>${s3||!first?tl("Analyze my matches"):tl("Save and analyze my matches")}</button>
      <button type="button" id="sg-later">${first?tl("Later"):tl("Close")}</button><span class="note" id="sg-msg" role="status"></span></div>
    <p class="note">${tl("The first analysis needs Steam open and CS2 closed. It takes a few minutes, then your profile appears here.")}</p></div>`;
-  const msg=$("#sg-msg",v);
-  const g1=$("#sg-gsi",v);if(g1)g1.onclick=async()=>{g1.disabled=true;try{await api("/api/gsi/install",{});setupGuide(v,first)}catch(e){msg.textContent=e.message;g1.disabled=false}};
+  const msg=$("#sg-msg",v);["sg-auth","sg-known"].forEach((i,k)=>{const x=$("#"+i,v);if(x)x.value=typed[k]});
+  const g1=$("#sg-gsi",v);if(g1)g1.onclick=async()=>{g1.disabled=true;try{await api("/api/gsi/install",{});setupGuide(v,first)}catch(e){$("#sg-gm",v).textContent=e.message;g1.disabled=false}};
   $("#sg-cp",v).onclick=async()=>{try{await navigator.clipboard.writeText(SG_LAUNCH);$("#sg-cp",v).textContent=tl("Copied ✓")}catch(e){msg.textContent=tl("Select the text and copy it (Ctrl+C).")}};
   const done=async()=>{try{await api("/api/app/options",{setup_done:true})}catch(e){}D.setup=true};
   $("#sg-later",v).onclick=async()=>{clearTimeout(SG.t);await done();if(first)welcome(v);else renderSettings()};
@@ -153,6 +154,7 @@ function sgPoll(v){SG.t=setTimeout(async()=>{const box=$("[data-sg2]",v);if(!box
 function welcome(v){const own=D.own,sn=$("#subnav");if(sn)sn.hidden=true;   // no profile yet: no profile tabs either
   if(D.local&&!D.setup)return setupGuide(v,true);
   v.innerHTML=`<div class="welcome"><h2>${tl("Hi, I'm Wily")}</h2>
+   ${S.view==="ingame"?`<p><b>${tl("Live gives its advice from your analyzed matches: analyze them first, with Steam open and CS2 closed. It takes a few minutes.")}</b></p>`:""}
    <p class="lede">${tl("I watch your CS2 matches and show you what wins rounds. I'm there at three moments:")}</p>
    <ul style="font-size:15px"><li>${tl("<b>Live</b>: a page for your second screen that follows your match: what to buy, where the Ts are likely to go, your paths, your rotations.")}</li>
      <li>${tl("<b>Prepare</b>: before you play, a timed warm-up built on your weak spots.")}</li>

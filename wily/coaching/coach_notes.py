@@ -9,7 +9,7 @@ import json
 import os
 
 from wily.core import config
-from wily.core.i18n import tr, trn
+from wily.core.i18n import colon, tr, trn
 
 SIDE_FR = {"T": "attack", "CT": "defense"}
 SITE = {"BombsiteA": "A", "BombsiteB": "B"}
@@ -169,7 +169,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
             else:
                 head, kind = tr("stop playing it alone"), "avoid"
                 txt += " " + tr("Others win {p}% there: play it with a teammate within trade distance, or hold the angle instead of taking it.", p=ow if ow is not None else '—')
-            out.append((z["presence"] * (d - k + 1), kind, f"<b>{cap(z['name'])}: {head}.</b> {txt}"))
+            out.append((z["presence"] * (d - k + 1), kind, f"<b>{cap(z['name'])}{colon()}{head}.</b> {txt}"))
             used.add(z["key"])
             if kind == "avoid":
                 avoided.add(z["key"])
@@ -185,7 +185,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
             if nf and (nf[0], nf[1]["from"], nf[1]["to"]) not in cited:
                 txt += " " + _nade_txt(nf[0], nf[1], side)
                 cited.add((nf[0], nf[1]["from"], nf[1]["to"]))
-            out.append((z["presence"] * (k - d + 2) / 2, "good", f"<b>{cap(z['name'])}: {tr('your strong spot')}.</b> {txt}"))
+            out.append((z["presence"] * (k - d + 2) / 2, "good", f"<b>{cap(z['name'])}{colon()}{tr('your strong spot')}.</b> {txt}"))
             used.add(z["key"])
     # a zone you play a lot, neither good nor bad, where your deaths come from one place a grenade can deal with
     for z in main:
@@ -202,7 +202,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
         verb = {"smoke": tr("smoke {zone}", zone=nm(kz)), "flash": tr("flash {zone}", zone=nm(kz)), "molotov": tr("molotov {zone}", zone=nm(kz))}[t]
         head = tr("{action} before setting up", action=verb) if side == "CT" else tr("{action} before pushing", action=verb)
         src = nm(kz)
-        out.append((z["presence"] * 0.8, "tip", f"<b>{cap(z['name'])}: {head}.</b> "
+        out.append((z["presence"] * 0.8, "tip", f"<b>{cap(z['name'])}{colon()}{head}.</b> "
                     + tr("You spend {p}% of your time there ({k}-{d}), and you get killed {n} times from {zone}.", p=round(z['presence']), k=z['k'], d=z['d'], n=kn, zone=src)
                     + " " + _nade_txt(t, x, side)))
         cited.add((t, x["from"], x["to"]))
@@ -212,7 +212,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
         on, od = z.get("others_k") or 0, z.get("others_d") or 0
         if z["key"] in used or on + od < 15 or (z.get("others_win") or 100) > 35 or (z.get("presence") or 0) < 2:
             continue
-        out.append((z["presence"] * 1.5 + 4, "avoid", f"<b>{cap(z['name'])}: {tr('avoid it')}.</b> "
+        out.append((z["presence"] * 1.5 + 4, "avoid", f"<b>{cap(z['name'])}{colon()}{tr('avoid it')}.</b> "
                     + tr("Players in the base lose most of their duels there: {k} for {d} ({p}%). You: {a}-{b}.", k=_kills(on), d=_deaths(od), p=z['others_win'], a=z['k'], b=z['d'])))
         used.add(z["key"])
     # zones you rarely play but win in
@@ -224,7 +224,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
         names = tr("{a} and {b}", a=each[0], b=each[1]) if len(each) > 1 else each[0]
         how = ", " + tr("holding the angle") if held else ""
         pres = max(1, round(sum(z.get("presence") or 0 for z in more)))
-        out.append((6, "good", f"<b>{names[:1].upper() + names[1:]}: {tr('play them more often') if len(more) > 1 else tr('play it more often')}.</b> "
+        out.append((6, "good", f"<b>{names[:1].upper() + names[1:]}{colon()}{tr('play them more often') if len(more) > 1 else tr('play it more often')}.</b> "
                     + tr("You win more duels than you lose there{how}, but you only spend {p}% of your time there.", how=how, p=pres)))
     # the opening grenade from your main zone
     main_ok = [z for z in main if z["key"] not in avoided]
@@ -254,7 +254,7 @@ def side_notes(mp, side, S, nd, regions, n_matches):
     if tries:
         z = max(tries, key=lambda z: z["k"] - z["d"])
         how = ", " + tr("mostly holding the angle") if (z.get("hold_pct") or 0) >= 40 else ""
-        out.append((3, "tip", f"<b>{cap(z['name'])}: {tr('worth a try')}.</b> "
+        out.append((3, "tip", f"<b>{cap(z['name'])}{colon()}{tr('worth a try')}.</b> "
                     + tr("Players in the base win {p}% of their duels there ({k}-{d}){how}, around {t}. You almost never play there.", p=z['win'], k=z['k'], d=z['d'], how=how, t=_timer(z['t_med']))))
     out.sort(key=lambda b: -b[0])
     out = out[:5]

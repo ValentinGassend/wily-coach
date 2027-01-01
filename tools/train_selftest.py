@@ -35,13 +35,9 @@ OUT = os.path.join(config.OUT, "selftest")
 def _client_open():
     """CS2's game (not the training server) is running."""
     try:
-        import psutil
-        for p in psutil.process_iter(["name", "cmdline"]):
-            if (p.info.get("name") or "").lower() == "cs2.exe" and "-dedicated" not in " ".join(p.info.get("cmdline") or []):
-                return True
+        return config.game_open()
     except Exception:
-        pass
-    return False
+        return False
 
 
 def _first_server_humans():

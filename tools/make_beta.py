@@ -67,8 +67,8 @@ PINS = {"av": "18.1.0", "polars": "1.44.2"}
 # install's root keeps serve.py (the shortcuts start it), wily.sh and wily.png (the Linux menu entry names them there)
 FILES = {"serve.py": "serve.py", "wily.sh": "wily.sh", os.path.join("installer", "wily.png"): "wily.png"}
 DIRS = ["wily", "templates", "resources", "vendor"]
-# the coach's own fetch scripts, local modules of this PC: a build copies DIRS as they are, these never ship (17/12)
-LOCAL_ONLY = [os.path.join("wily", "base", "pro.py"), os.path.join("wily", "base", "fetch_lan.py")]
+# the coach's own scripts, local modules of this PC: a build copies DIRS as they are, these never ship (17/12)
+LOCAL_ONLY = [os.path.join("wily", "base", "pro.py"), os.path.join("wily", "base", "fetch_lan.py"), os.path.join("wily", "matches", "csstats.py")]
 SERVER_ZIPS = ["mmsource.zip", "css-runtime.zip"]   # Metamod:Source and CounterStrikeSharp for the training server
 KEY_F = os.path.join(config.OUT, "release_key.pem")   # Ed25519: signs latest.json; its public half ships in the code
 RELEASES_URL = "https://wily.valentingassend.com/releases/"   # where the installer downloads the parts from
@@ -84,8 +84,13 @@ DAILYCSNADES = [os.path.join("site", "nadecat")]   # + out/lineups/*_dailycsnade
 FRESH = 120   # a file the base loop wrote in the last 2 minutes may be half-written: left for the next package
 SITUATIONS = 20   # situations to replay built per map of the player
 # written at the very end of a zip: 0.0.1 and 0.0.2 unpack an update in the zip's order, straight over the install. Cut in the
-# middle, the version they had is still the one written, and the update comes back
-LAST = [os.path.join("wily", "app", "updater.py"), os.path.join("wily", "app", "serve.py"), os.path.join("wily", "__init__.py"), "serve.py",
+# middle, the version they had is still the one written, and the update comes back. First of them, what imports at its start a
+# module the version before did not have (0.0.4: matches/why.py): written before it, Wily would not start again. Before them,
+# what asks another module for a name it did not have (0.0.4: i18n.colon, replay.game_maps, config.pid_runs): Wily would start,
+# without the plan nor the map notes
+LAST = [*(os.path.join("wily", "coaching", f) for f in ("archetype.py", "coach_notes.py", "experiments.py", "team.py", "feedback.py")),
+        os.path.join("wily", "base", "grow.py"), os.path.join("wily", "base", "refresh_all.py"), os.path.join("wily", "matches", "steamlink.py"), os.path.join("wily", "app", "pipeline.py"),
+        os.path.join("wily", "app", "updater.py"), os.path.join("wily", "app", "serve.py"), os.path.join("wily", "__init__.py"), "serve.py",
         "VERSION.json", "base_pack.json"]
 NEVER = {"settings.json", "pack_key.txt", "release_key.pem", "account.json", "train.json", "train_progress.json",
          "contrib.json", "update.json"}
@@ -488,9 +493,9 @@ README = """WILY (alpha)
 
 Hi, I'm Wily, your CS2 coach. I follow your matches live on your second screen, warm you up before you play (map
 sheets, and a training server where bots replay your own situations), and review your matches with you after.
-I run on this PC: your matches, your profile and your voice stay here.
+I run on this PC: your demos, your profile and your voice stay here.
 
-I'm an alpha, the first version open to every player: things will break. Tell me with the "alpha · report" tag at
+I'm an alpha, an early version open to every player: things will break. Tell me with the "alpha · report" tag at
 the top of my page, or write to my author (contact@valentingassend.com).
 Website, updates, privacy policy and terms: https://wily.valentingassend.com
 
@@ -514,11 +519,11 @@ DAILY USE
   (you see exactly what is sent first).
 
 PRIVACY
-- Your matches, your profile and your voice stay on this PC.
+- Your demos, your profile and your voice stay on this PC.
 - Recording your teammates' voices needs their agreement, for each match (in France: article 226-1 of the Code penal).
-  The app records the team's sound only after you confirm it in game (numpad /).
+  The app records the team's sound only after you confirm it, in game (numpad /) or with "Record the team" in Live's menu.
 - The base's matches that come with the app are anonymized (no name, no real SteamID), except your own matches
-  (as in your own demos) and the public pro matches.
+  (as in your own demos) and the pro and French LAN matches (public names and SteamIDs).
 - Settings > Share my matches (on once you have read the notice of my first launch, off in one click): your new matches
   go to the base anonymized, without any SteamID, name or match id. Details: https://wily.valentingassend.com/privacy.html
 

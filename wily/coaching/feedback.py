@@ -11,6 +11,7 @@ et à chaque fin de session live avec Wily, engage une popup de feedback en expl
 import glob
 import json
 import os
+import re
 import secrets
 import time
 
@@ -156,6 +157,12 @@ def session_recap(session):
     return rows
 
 
+def _no_match(drill):
+    """A drill's id without the match it comes from (Valve's number, FACEIT's room, an imported demo): never sent. The
+    round and the kind stay, enough to find the drill (25/12: a room's id went through)."""
+    return re.sub(r"\d{15,}", "#", re.sub(r"^.+(_r\d+_[a-z])$", r"#\1", str(drill or "?")))
+
+
 def _recap_text(session):
     """The recap in a report (English, for the developer; the titles as the player saw them)."""
     rows = session_recap(session)
@@ -163,7 +170,7 @@ def _recap_text(session):
         return ""
     out = ["Drills, numbered as in the game's end-of-session recap:"]
     for x in rows:
-        out.append(f"{x['n']}. {'OK' if x['ok'] else 'X '} {x['title'] or '?'} · {x['id']} · {x['outcome']}"
+        out.append(f"{x['n']}. {'OK' if x['ok'] else 'X '} {x['title'] or '?'} · {_no_match(x['id'])} · {x['outcome']}"
                    + (f" ({x['detail']})" if x["detail"] else "") + (f" · try {x['tries']}" if x["tries"] > 1 else "")
                    + (f" · {'/'.join(x['weapons'])}" if x["weapons"] else ""))
     s = "\n".join(out)
@@ -237,10 +244,10 @@ def send_training_reports():
         text = str(r.get("text") or "").strip()
         if not text:
             continue
-        where = " · ".join(str(x) for x in (_mapname(r.get("map")), r.get("drill_title") or r.get("drill"), r.get("phase")) if x)
+        where = " · ".join(str(x) for x in (_mapname(r.get("map")), r.get("drill_title") or r.get("drill") and _no_match(r["drill"]), r.get("phase")) if x)
         pos = r.get("pos")
         body = f"[in-game !report · training] {where}\n{text}" + (f"\n(at setpos {' '.join(str(round(float(v), 1)) for v in pos[:3])})" if pos else "")
-        page = f"training !report · {r.get('session') or '?'} · {r.get('drill') or '?'}"
+        page = f"training !report · {r.get('session') or '?'} · {_no_match(r.get('drill'))}"
         try:
             if config.role() == "client":
                 from wily.sharing import bugreport

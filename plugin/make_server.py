@@ -1,7 +1,8 @@
 """A separate CS2 dedicated server for the coach's replays, next to the game, without touching it.
 
 The game's files are hard-linked (no copy, no space; read-only for the server), except the ones a server could write:
-the cfg folder and gameinfo.gi are real copies, console.log, logs and replays are left out. Metamod:Source and
+the cfg folder and gameinfo.gi are real copies, like cs2.exe (Windows tells the game from the server by their file, 25/12);
+console.log, logs and replays are left out. Metamod:Source and
 CounterStrikeSharp go into the copy only (addons), and the copy's gameinfo.gi loads Metamod. The game itself never sees
 any of it. Run again after a CS2 update: new files are linked, the rest stays. The coach's replay plugin goes in too
 (plugin/CoachReplay/bin/out: built by plugin/build.py, shipped built to the players who don't build it).
@@ -12,6 +13,7 @@ links only work on one NTFS drive), or where COACH_CS2SERVER or the settings' "c
 Linux (10/10, experimental): the same, with Metamod:Source and CounterStrikeSharp's Linux builds, the same versions as
 Windows' (LINUX_ADDONS: downloaded once from their official pages, checked by SHA-256, not shipped in every update),
 the links on the game's file system, and the files' modes kept."""
+import filecmp
 import os
 import re
 import shutil
@@ -21,17 +23,19 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from wily.core import config  # noqa: E402
+from wily.core import config, i18n  # noqa: E402
 
 SRC = os.environ.get("COACH_CS2") or config.cs2_dir()
 DST = config.cs2server_dir()
+DONE = os.path.join(DST, "game", "csgo", "coach", "linked.txt")   # the game's steam.inf when the last linking went to its end
 # mmsource.zip (Metamod:Source 2.0) and css-runtime.zip (CounterStrikeSharp with runtime): next to this file in the
 # players' copy, in E:\dev\tools on the coach's PC
 ZIPS = [d for d in (os.environ.get("COACH_SERVER_ZIPS"), HERE, os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools")) if d]
 PLUGIN = os.path.join(HERE, "CoachReplay", "bin", "out")
 SKIP_DIRS = {os.path.normcase(os.path.join("game", "csgo", d)) for d in ("replays", "logs", "addons", "demoheaders")}
 COPY_DIRS = {os.path.normcase(os.path.join("game", "csgo", "cfg"))}
-COPY_FILES = {os.path.normcase(os.path.join("game", "csgo", "gameinfo.gi"))}
+COPY_FILES = {os.path.normcase(os.path.join("game", *p)) for p in (("csgo", "gameinfo.gi"), ("bin", "win64", "cs2.exe"))}
+ASIDE = ".wily-old"   # the name a file of COPY_FILES gives up when it was a link (_copy_over)
 SKIP_FILES = {os.path.normcase(os.path.join("game", "csgo", "console.log"))}
 LINUX = os.name != "nt"
 ADDONS = ((("mmsource-linux.tar.gz", "metamod"), ("css-runtime-linux.zip", "counterstrikesharp")) if LINUX
@@ -56,7 +60,7 @@ def _fetch_linux(name, log=print):
     import urllib.request
     url, sha = LINUX_ADDONS[name]
     dest = os.path.join(HERE, name)
-    log(f"Downloading {name.split('-')[0]} for Linux…")
+    log(i18n.tr("Downloading {what} for Linux…", what=name.split("-")[0]))
     data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Wily"}), timeout=300).read()
     if hashlib.sha256(data).hexdigest() != sha:
         raise RuntimeError(f"{name}: the download does not match its expected SHA-256, nothing installed")
@@ -111,11 +115,50 @@ def _same_place(a, b):
     return os.stat(a).st_dev == os.stat(b).st_dev
 
 
+def _same_copy(s, d):
+    return filecmp.cmp(s, d) and not os.path.samefile(s, d)
+
+
+def _copy_over(s, d):
+    """The game's file over the server's own. cs2.exe was a link to the game's until 0.0.3: that name is put aside first (a
+    program that runs can be renamed, not written); held all the same, it stays the link it was."""
+    old = d + ASIDE if os.path.samefile(s, d) else None
+    if old:
+        try:
+            os.replace(d, old)
+        except OSError:
+            return
+    shutil.copy2(s, d)
+    if old:
+        _drop(old)
+
+
+def _drop(p):
+    try:
+        os.remove(p)
+    except OSError:   # not there, or the game runs: a name more until the next linking, no space taken
+        pass
+
+
+def _inf():
+    """The game's version file, as it is now (None: not there)."""
+    try:
+        with open(os.path.join(SRC, "game", "csgo", "steam.inf"), encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
 def current():
-    """The server copy has the game's version (an update replaces the game's files: the links then point to the old ones)."""
+    """The server copy has the game's version (an update replaces the game's files: the links then point to the old ones)
+    and its last linking went to its end (25/12: cut in the middle, the PC off or Wily installing its own update, the copy
+    passed for current with files missing, and no session started until Valve's next update)."""
     if not SRC:
         return False
     try:
+        with open(DONE, encoding="utf-8") as fh:
+            if fh.read() != _inf():
+                return False
         return os.path.samefile(os.path.join(SRC, "game", "csgo", "steam.inf"), os.path.join(DST, "game", "csgo", "steam.inf"))
     except OSError:
         return False
@@ -137,14 +180,21 @@ def _zip(name, log=print):
     raise RuntimeError(f"{name} is missing (Metamod:Source and CounterStrikeSharp go next to plugin/make_server.py)")
 
 
+PLUGIN_DST = os.path.join(DST, "game", "csgo", "addons", "counterstrikesharp", "plugins", "CoachReplay")
+
+
+def plugin_current():
+    """The server has this app's build of the coach's plugin, or this app has none to give. By its content: a file's date
+    is the update's own, or the archive's when Wily is installed again (25/12)."""
+    src, dst = os.path.join(PLUGIN, "CoachReplay.dll"), os.path.join(PLUGIN_DST, "CoachReplay.dll")
+    return not os.path.exists(src) or (os.path.exists(dst) and filecmp.cmp(src, dst, shallow=False))
+
+
 def plugin():
-    """The coach's plugin in the server, when it is missing or an older build. -> True when copied."""
-    src = os.path.join(PLUGIN, "CoachReplay.dll")
-    dst = os.path.join(DST, "game", "csgo", "addons", "counterstrikesharp", "plugins", "CoachReplay")
-    if not os.path.exists(src):
+    """The coach's plugin in the server, when it is missing or not this app's build. -> True when copied."""
+    if plugin_current():
         return False
-    if os.path.exists(os.path.join(dst, "CoachReplay.dll")) and os.path.getmtime(os.path.join(dst, "CoachReplay.dll")) >= os.path.getmtime(src):
-        return False
+    dst = PLUGIN_DST
     os.makedirs(dst, exist_ok=True)
     for f in ("CoachReplay.dll", "CoachReplay.pdb"):
         if os.path.exists(os.path.join(PLUGIN, f)):
@@ -153,15 +203,20 @@ def plugin():
 
 
 def _server_running():
-    """A dedicated server runs from this copy (its folder is its working one): its add-ons are not touched then."""
+    """A dedicated server runs from this copy: its add-ons are not touched then. Windows: known by its program's path, the
+    only thing asked (config.game_open says why). Linux: by its command line and its working folder."""
     try:
         import psutil
     except ImportError:
         return False
     root = os.path.normcase(os.path.realpath(DST)) + os.sep
-    for p in psutil.process_iter(["cmdline", "cwd"]):
+    for p in psutil.process_iter(["name"]):
         try:
-            if "-dedicated" in (p.info.get("cmdline") or []) and os.path.normcase(os.path.realpath(p.info.get("cwd") or "")).startswith(root):
+            if LINUX:
+                here = p.cwd() if "-dedicated" in p.cmdline() else ""
+            else:
+                here = os.path.dirname(p.exe()) if config.is_cs2(p.info.get("name")) else ""
+            if here and os.path.normcase(os.path.realpath(here)).startswith(root):
                 return True
         except (psutil.Error, OSError, ValueError):
             continue
@@ -213,7 +268,7 @@ def _addons(log=print):
         if os.path.isdir(folder) and _server_running():
             print(f"training server: a newer {sub_dir} waits for the server to stop", flush=True)   # the app's console only
             continue
-        log(f"Adding {'Metamod:Source' if sub_dir == 'metamod' else 'CounterStrikeSharp'}…")
+        log(i18n.tr("Adding {what}…", what="Metamod:Source" if sub_dir == "metamod" else "CounterStrikeSharp"))
         _extract(path, csgo)
         with open(os.path.join(folder, MARK), "w", encoding="utf-8") as fh:
             json.dump(new_mark, fh)
@@ -237,10 +292,13 @@ def addons(log=print):
 
 def _main(log=print):
     if not SRC or not os.path.isdir(os.path.join(SRC, "game", "csgo")):
-        raise RuntimeError("CS2 was not found in Steam's libraries: install it, then try again")
+        # the PC, not Wily alone: its folders are looked up once, when it starts, and it has no button to quit
+        raise RuntimeError(i18n.tr("CS2 was not found on this PC: install it in Steam, then restart the PC"))
     if not _same_place(SRC, DST):
-        raise RuntimeError(f"The training server must be on CS2's {'file system' if LINUX else 'drive'} ({SRC}): its files are links to the game's, not copies")
-    linked = copied = 0
+        raise RuntimeError(i18n.tr("The training server must be on the same drive as CS2 ({path}): its files are links to the game's, not copies", path=SRC))
+    linked, copied, inf = 0, 0, _inf()
+    for r in COPY_FILES:   # put aside while the game ran
+        _drop(os.path.join(DST, r) + ASIDE)
     for root, dirs, files in os.walk(SRC):
         rel = os.path.relpath(root, SRC)
         nrel = os.path.normcase(rel)
@@ -256,8 +314,9 @@ def _main(log=print):
             s, d = os.path.join(root, f), os.path.join(DST, rel, f)
             if os.path.exists(d):
                 if copy_here or r in COPY_FILES:
-                    if r in COPY_FILES and os.path.getmtime(s) > os.path.getmtime(d) + 1:   # gameinfo.gi of an update: patched again below
-                        shutil.copy2(s, d)
+                    # gameinfo.gi: the game's again, patched below. Any of them empty: its copy was cut (no room left, the PC off)
+                    if r in COPY_FILES and not _same_copy(s, d) or os.path.getsize(s) and not os.path.getsize(d):
+                        _copy_over(s, d)
                         copied += 1
                     continue
                 try:
@@ -273,11 +332,11 @@ def _main(log=print):
                 try:
                     os.link(s, d)
                 except OSError as e:
-                    raise RuntimeError(f"The game's files can't be linked there ({e.strerror}): the training server needs CS2's "
-                                       f"{'file system' if LINUX else 'drive, in NTFS'}") from e
+                    raise RuntimeError(i18n.tr("The game's files can't be linked ({why}): CS2 must be on a drive that allows links (NTFS on Windows)",
+                                               why=e.strerror)) from e
                 linked += 1
             if (linked + copied) % 2000 == 0:
-                log(f"Linking the game's files: {linked + copied}…")
+                log(i18n.tr("Linking the game's files: {n}…", n=linked + copied))
     csgo = os.path.join(DST, "game", "csgo")
     _addons(log)
     gi = os.path.join(csgo, "gameinfo.gi")
@@ -286,6 +345,10 @@ def _main(log=print):
         t = re.sub(r"(\n(\s*)Game\s+csgo\s*\n)", r"\n\2Game\tcsgo/addons/metamod\1", t, count=1)
         open(gi, "w", encoding="utf-8").write(t)
     new_plugin = plugin()
+    if inf:   # last: a linking cut before here is done again (current)
+        os.makedirs(os.path.dirname(DONE), exist_ok=True)
+        with open(DONE, "w", encoding="utf-8") as fh:
+            fh.write(inf)
     log(f"linked {linked}, copied {copied}; metamod in gameinfo: {'csgo/addons/metamod' in open(gi, encoding='utf-8').read()}"
         f"{'; the coach plugin added' if new_plugin else ''}")
     return {"linked": linked, "copied": copied, "plugin": new_plugin}

@@ -68,7 +68,7 @@ COLS = ["t", "type", "side", "X", "Y", "Z", "pitch", "yaw", "jump", "speed", "cr
 
 
 def _throws(mp):
-    """Every throw of the map in the base and the pro demos, with the pro's name for the pro ones."""
+    """Every throw of the map in the base and the pro demos, with the pro's name for the HLTV ones (not a LAN's player, 26/12)."""
     out = []
     for base, pro in ((config.DEEP, False), (os.path.join(config.OUT, "deep_pro"), True)):
         for d in glob.glob(os.path.join(base, "*")):
@@ -82,7 +82,7 @@ def _throws(mp):
             if "side" not in g.columns:
                 continue
             g = g[[c for c in COLS + ["thrower_name"] if c in g.columns]].assign(pro=pro)
-            if not pro and "thrower_name" in g.columns:
+            if (not pro or os.path.basename(d).startswith("pro_lan_")) and "thrower_name" in g.columns:
                 g = g.drop(columns=["thrower_name"])
             out.append(g)
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame(columns=COLS + ["pro"])

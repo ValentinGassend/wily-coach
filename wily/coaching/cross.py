@@ -466,8 +466,8 @@ def _map_part(me, match_ids, mp):
 
 
 def _won_pct(won, n):
-    """round(100 * won rate) as a pandas mean gives it (a numpy number, the same value)."""
-    return round(100 * np.float64(won / n))
+    """round(100 * won rate) as a pandas mean gives it (a numpy number, the same value); None: no duel at all."""
+    return round(100 * np.float64(won / n)) if n else None
 
 
 def run_parallel(me, match_ids=None, during=None, workers=6, ex=None):

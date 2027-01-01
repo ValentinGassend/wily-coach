@@ -126,7 +126,7 @@ def rules(M, cross, per_match=False):
         add("nades", un / n * 2.2, tr("{n} grenades died with you (${v})", n=int(un), v=num(M.get('nades_value', 0))),
             tr("Empty your pockets before 40 s"),
             [tr("{n} grenades not thrown when you died, out of {b} in your inventory ({p}%).", n=int(un), b=int(M.get('nades_bought', 0)), p=pct(un, M.get('nades_bought', 0))),
-             "{a}: {b}, {c}.".format(a=trn(int(M.get('flash_thrown', 0)), "{n} flash thrown", "{n} flashes thrown"),
+             tr("{a}: {b}, {c}.", a=trn(int(M.get('flash_thrown', 0)), "{n} flash thrown", "{n} flashes thrown"),
                 b=trn(int(M.get('flash_en', 0)), "{n} enemy flashed", "{n} enemies flashed"), c=trn(int(M.get('flash_mates', 0)), "{n} teammate flashed", "{n} teammates flashed"))],
             [tr("On attack, throw everything before 40 s into the round."), tr("On defense, molotov or HE at the first sound of a rush."),
              tr("Flash for a teammate who goes in.")])

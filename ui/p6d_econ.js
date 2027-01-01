@@ -189,7 +189,7 @@ function keyRadar(p,g,map,level,lay,top,legend,here){const k=keySit(p,g);if(!k)r
 
 // ---------- the bomb site after the plant, without a click: the read before the plant and when it went down ----------
 // CT: the A / B read of the round at the plant time; T: your path 1's site. Then the plant time against each site's
-// usual plant times (TS evidence.plants t_q). Returns the site and how sure.
+// usual plant times (TS evidence.plants t_q). Returns the site and how sure, or null when nothing says which.
 function autoSite(p,g){if(!g||g.bomb!=="planted")return null;const TS=(p.advice.plan||{}).tside,M=((TS||{}).maps||{})[g.map]||{},PL=(M.evidence||{}).plants||{};
   const tp=g.elapsed!=null&&g.since_plant!=null?Math.max(0,g.elapsed-g.since_plant):null;let pr={A:.5,B:.5};
   // where you stood when it went down (10/10: on Nuke the plan alone said A for a bomb on B, twice): you planted it, that
@@ -209,7 +209,8 @@ function autoSite(p,g){if(!g||g.bomb!=="planted")return null;const TS=(p.advice.
   else if(typeof tdirSel==="function"&&["A","B"].includes(tdirSel(g).dir)){const s=tdirSel(g).dir;pr={A:s==="A"?.8:.2,B:s==="B"?.8:.2}}   // T: the way you said, before the plan's
   else{const W=winsRank(p,Object.assign({},g,{bomb:null})),r1=W&&W.rows[0],s=r1?(r1.k.match(/[AB]$/)||r1.k.match(/^[AB]/)||[])[0]:null;if(s)pr={A:s==="A"?.7:.3,B:s==="B"?.7:.3}}
   const lik=s=>{const q=(PL[s]||{}).t_q;if(!q||tp==null)return 1;const sd=Math.max(6,(q[2]-q[0])/1.35);return Math.exp(-((tp-q[1])**2)/(2*sd*sd))/sd};
-  const a=pr.A*lik("A"),b=pr.B*lik("B"),pa=a/((a+b)||1),pc=calPlant(pa);return {site:pc>=.5?"A":"B",p:Math.round(100*Math.max(pc,1-pc)),p0:Math.round(100*Math.max(pa,1-pa)),tp}}
+  const a=pr.A*lik("A"),b=pr.B*lik("B"),pa=a/((a+b)||1),pc=calPlant(pa),ps=Math.round(100*Math.max(pc,1-pc));
+  return ps<=50?null:{site:pc>=.5?"A":"B",p:ps,p0:Math.round(100*Math.max(pa,1-pa)),tp}}
 // T after the plant: where the Ts hold in the rounds they win (each T's spot 3 to 30 s after the plant)
 function postplantRadar(p,g,map,level,top,legend,here,site,ct){const PP=((((((p.advice.plan||{}).tside||{}).maps||{})[map])||{}).postplant||{})[site];if(!PP)return;
   const hs=(PP.holds||[]).filter(here).slice(0,ct?4:3),c=ct?"var(--bad)":"var(--good)";   // CT: the same spots, to check on the retake

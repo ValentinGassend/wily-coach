@@ -3,12 +3,13 @@ warm-up needed; this PC had it, and every session failed at the players').
 
     <package>/python/python.exe -s tools/checks/check_package.py <package folder> [--jobs 3]        (make_beta.py runs it)
 
-1. every module the code imports, at the top or inside a function, is in the package's Python;
+1. every module the code imports, at the top or inside a function, is in the package's Python, and each of Wily's own loads;
 2. a new player's sessions, from the package's own files: the whole warm-up and each block, on each map of the base;
 3. a player who imported a demo (import_..., faceit_...: no number for its match) has their situations to replay.
 Nothing is written to this PC's training server (COACH_CS2SERVER: a temporary folder); the package's out/ keeps what the
 sessions leave there, like a player's. Exit code 1, and what failed, when one of them does not hold."""
 import ast
+import importlib
 import importlib.util
 import os
 import shutil
@@ -111,6 +112,16 @@ def main():
         print(f"BAD  {m} is not in the package's Python: {', '.join(w[:4])}")
     print(f"libraries: {len(bad)} missing", flush=True)
     sys.path.insert(0, root)
+    # each module of Wily's loaded once (25/12): a file left out of the package stopped Wily itself, and the sessions below
+    # don't go through it
+    own = sorted({w.split(":")[0][:-3].replace(os.sep, ".").removesuffix(".__init__") for ws in imports(root).values() for w in ws})
+    for m in own:
+        try:
+            importlib.import_module(m)
+        except Exception as e:
+            bad[m] = [str(e)]
+            print(f"BAD  {m} does not load: {type(e).__name__}: {e}")
+    print(f"modules: {len(own)} loaded", flush=True)
     from wily.training import train
     server = tempfile.mkdtemp(prefix="wily_check_")
     env = dict(os.environ, COACH_CS2SERVER=server, PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8")

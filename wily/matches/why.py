@@ -36,6 +36,7 @@ SAY = {
     "nodemo": N_("Valve doesn't have the demo."),
     "vsite": N_("Valve's demo server didn't give the demo: try again later."),
     "cut": N_("The demo's download was cut: check your internet connection, then try again."),
+    "short": N_("The demo stops before the end of the match. If its download was cut, download it again."),
     "disk": N_("There's no room left on the disk for the demo: free some space, then try again."),
     "away": N_("The demo is in an archive folder this PC can't reach right now (Google Drive, external disk): open it, then try again."),
     "nofile": N_("The demo is no longer on this PC: import it again."),

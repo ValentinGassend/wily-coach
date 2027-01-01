@@ -55,7 +55,7 @@ RULE_METRICS = {"trade": ["traded_pct", "last_alive_pct"], "nades": ["nades_unus
 EXTRA = {  # rules only triggered by the reference population (bottom third)
     "xhair": (N_("Your crosshair is far from the head when the duel starts"), N_("Crosshair at head height"),
               [N_("Median offset between your crosshair and the enemy's head, 125 ms before your first shot.")]),
-    "open": (N_("You lose your opening duels"), N_("No opening without a flash"), [N_("Opening kills of the round, won or lost.")]),
+    "open": (N_("You lose your opening duels"), N_("No opening without a flash"), [N_("Opening duels won")]),
     "flashmates": (N_("Your flashes blind your team"), N_("Flash for your team, not on it"), [N_("Teammates blinded for more than a second per flash thrown.")]),
     "early": (N_("Too many deaths early in the round"), N_("No free duel before 20 s"), [N_("Share of your deaths before 20 s into the round.")]),
     "lastalive": (N_("You often end up alone against several enemies"), N_("Regroup when your team falls"),
@@ -68,6 +68,11 @@ def fmt(v, unit):
         return "—"
     s = f"{v:.1f}" if abs(v) < 10 and unit != "%" else f"{v:.0f}"
     return s + ("%" if unit == "%" else unit)
+
+
+def _valued(what, b):
+    """A measure with the player's number and where it stands: "Opening duels won: 38% (better than 12% of players)"."""
+    return tr("{what}: {v} (better than {p}% of players)", what=what[0].upper() + what[1:], v=fmt(b["you"], b["unit"]), p=f"{b['percentile']:.0f}")
 
 
 def _lever(b):
@@ -93,7 +98,7 @@ def enrich(rules, bench):
         m = RULE_METRICS[rid][0]
         b = M.get(m)
         if rid not in have and b and b["you"] is not None and b["percentile"] is not None and b["percentile"] <= 30:
-            rules.append({"id": rid, "score": 12, "title": title, "short": short, "why": list(why), "do": []})
+            rules.append({"id": rid, "score": 12, "title": title, "short": short, "why": [_valued(tr(w).rstrip(".。"), b) for w in why], "do": []})
     for r in rules:
         rid = r["id"]
         r["sources"] = [{"label": a, "url": u} for a, u in SOURCES.get(rid, [])]
@@ -125,6 +130,5 @@ def strengths_from_bench(bench, limit=4):
     out = []
     for m, b in (bench or {}).get("metrics", {}).items():
         if b["you"] is not None and b["percentile"] is not None and b["percentile"] >= 75:
-            lab = tr(b["label"])   # reference.py's labels are N_() sentences
-            out.append((b["percentile"], tr("{what}: {v} (better than {p}% of players)", what=lab[0].upper() + lab[1:], v=fmt(b['you'], b['unit']), p=f"{b['percentile']:.0f}")))
+            out.append((b["percentile"], _valued(tr(b["label"]), b)))   # reference.py's labels are N_() sentences
     return [t for _, t in sorted(out, reverse=True)[:limit]]

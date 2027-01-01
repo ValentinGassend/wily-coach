@@ -31,7 +31,7 @@ function renderPlayers(){
   ${list.length>shown.length?`<div class="btns"><button type="button" id="jmore">${tl("Show {n} more ({left} left)",{n:Math.min(24,list.length-shown.length),left:list.length-shown.length})}</button></div>`:""}
   <div class="card"><h3>${tl("Analyze any player")}</h3>
     <p>${D.local?tl("Paste their Steam profile link, SteamID64 or custom URL name in the search at the top of the page: the analysis runs on your PC."):tl("In the local version (double-click <code>Wily.bat</code>), paste their Steam profile link or SteamID64 in the search at the top of the page. This published page can only show players already analyzed.")}</p>
-    <p class="note">${tl("Demo sources: the ones already downloaded, their recent matchmaking matches via Leetify (about a month), their share codes (<code>--sharecode</code>) or their whole history with their authentication code (<code>--authcode</code>). Without demos, a light profile is built from their Leetify stats.")}</p></div>`;
+    <p class="note">${tl("Demo sources: the ones already downloaded, their recent matchmaking matches via Leetify (about a month), their share codes or their whole history with their authentication code. Without demos, a light profile is built from their Leetify stats.")}</p></div>`;
   const jf=$("#jf",v);jf.oninput=()=>{jq=jf.value.trim().toLowerCase();jshow=24;const pos=jf.selectionStart;renderPlayers();const n=$("#jf");n.focus();n.setSelectionRange(pos,pos)};
   $$("[data-sort]",v).forEach(b=>b.onclick=()=>{jsort=b.dataset.sort;jshow=24;renderPlayers()});
   const jm=$("#jmore",v);if(jm)jm.onclick=()=>{const y=scrollY;jshow+=24;renderPlayers();scrollTo(0,y)};
@@ -60,7 +60,7 @@ function proDetail(x){const st=x.stats;const n=(v,s="")=>v==null?"—":String(v)
 async function renderPros(){const v=$("#v-pros");const ps=await loadPros();
   const list=ps.filter(x=>!pq||[x.handle,x.real_name,x.team,x.role_name].some(t=>(t||"").toLowerCase().includes(pq)));
   const sel=ps.find(x=>x.steamid===proSel);
-  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("{n} pro players analyzed on their recent match demos (HLTV)",{n:ps.length})}</span><h2>${tl("Pros")}</h2></div></div>
+  v.innerHTML=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("{n} players analyzed on the demos of their recent matches",{n:ps.length})}</span><h2>${tl("Pros")}</h2></div></div>
    ${sel?proDetail(sel):""}
    <div class="btns" style="align-items:center"><input id="pf" type="search" value="${esc(pq)}" placeholder="${tl("Filter by handle, name, team or role")}" aria-label="${tl("Filter pros")}" style="font:14px var(--f-body);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:6px 10px;min-width:260px"></div>
    <div class="players">${list.map(x=>`<button type="button" class="pcard" data-pro="${x.steamid}" aria-pressed="${x.steamid===proSel}"><b>${esc(x.handle)}${x.prole==="igl"?`<span class="probadge">IGL</span>`:""}</b>
@@ -168,7 +168,7 @@ const mayGo=()=>jobFrom!==null&&S.view===jobFrom;
 const openBtn=(sid,name,view)=>`<button type="button" class="jopen" data-open="${sid}" data-view="${view}">${name?tl("Open {name}",{name:esc(name)}):tl("Open the profile")}</button>`;
 function bindOpen(){$$("[data-open]",$("#job")).forEach(b=>b.onclick=async()=>{delete D.players[b.dataset.open];await setPlayer(b.dataset.open,true);go(b.dataset.view)})}
 // the buttons that start an analysis, back once it is over or refused (24/12: the setup guide's stayed off after a failure)
-const startsOn=()=>["#qbtn","#nyet",D.own?"#sg-go":""].forEach(k=>{const b=k&&$(k);if(b)b.disabled=false});
+const startsOn=()=>["#qbtn","#nyet",D.own?"#sg-go":""].forEach(k=>{if(k)$$(k).forEach(b=>{b.disabled=false})});   // the guide can be drawn in two tabs
 // the match page's own, apart: another one refused because this one runs must not put it back
 const reanalyzeOn=()=>{const b=$("#reanalyze");if(b){b.disabled=false;b.textContent=tl("Re-analyze this match")}};
 async function startAnalysis(q,after){
@@ -185,7 +185,7 @@ function poll(){clearTimeout(polling);polling=setTimeout(async()=>{
   if(j.running){$("#updbtn").disabled=j.query==="Steam sync";
     if(j.partial&&partialShown!==j.partial&&mayGo()){partialShown=j.partial;try{D.index=await (await fetch(`index.json?t=${Date.now()}`)).json();playerOptions();delete D.players[j.partial];await setPlayer(j.partial,true);go(j.partial===D.own?"review":"analysis");jobFrom=S.view}catch(e){}}
     const steps=Array.isArray(j.steps);
-    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${j.partial&&partialShown===j.partial?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")&&(!j.sid||String(j.sid)===String(D.own))?tl("Updating your matches…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc((IDX()[j.sid||j.query]||{}).name||j.sid||String(j.query).replace(/steam:\/\/\S*?(?=CSGO-)/gi,""))})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`,"",1);poll();return}
+    jobPanel(`<div class="jhead"><span class="spin" aria-hidden="true"></span><b>${j.partial&&partialShown===j.partial?tl("First preview shown. Full demo analysis running…"):j.view==="matches"?tl("Analyzing the match again…"):/^Steam sync/.test(j.query||"")&&(!j.sid||String(j.sid)===String(D.own))?tl("Updating your matches…"):j.query==="Demo import again"?tl("Reading again the demos the last version could not read…"):/^Demo import/.test(j.query||"")?tl("Analyzing your imported demos…"):tl("Analyzing {what}…",{what:esc((IDX()[j.sid||j.query]||{}).name||j.sid||String(j.query).replace(/steam:\/\/\S*?(?=CSGO-)/gi,""))})}</b>${curHtml(j)}<span class="jtime" aria-hidden="true">${j.t0?durTxt(Date.now()/1000-j.t0):""}</span>${steps?moreBtn(logs):""}</div>${trackHtml(j)}${logPre(logs||tl("Starting…"),!steps)}`,"",1);poll();return}
   const nt=importNote;importNote="";
   if(importWait){setTimeout(importWait);importWait=null}
   if(!j.query){jobHid=false;startsOn();$("#updbtn").disabled=false;updFrom=jobFrom=afterJob=qAsked=null;$("#job").hidden=true;reanalyzeOn();return}   // started again meanwhile: it runs nothing
@@ -256,7 +256,7 @@ $("#search").addEventListener("submit",async e=>{e.preventDefault();const q=$("#
     return}
   if(D.local){partialShown=null;qAsked=q;startAnalysis(q);return}
   const local=`http://127.0.0.1:8765/?q=${encodeURIComponent(q)}#ingame`;
-  jobPanel(`<b>${tl("This player isn't in this page yet.")}</b><p>${tl("The analysis runs on your PC. Click below: the local app opens in a new tab and starts the analysis right away (a first preview in seconds, the full profile in a few minutes).")}</p>
+  jobPanel(`<b>${tl("This player isn't in this page yet.")}</b><p>${tl("The analysis runs on your PC. Click below: the local app opens in a new tab with this player in its search, press Open there (a first preview in seconds, the full profile in a few minutes).")}</p>
     <p><a href="${esc(local)}" target="_blank" rel="noopener" style="display:inline-block;font:600 15px var(--f-body);padding:8px 14px;background:var(--ink);color:var(--bg);border-radius:3px;text-decoration:none">${tl("Analyze on my PC")}</a></p>
     <p class="note">${tl("I need to be running: double-click <code>Wily.bat</code> in my folder, or turn on its automatic start with <code>autostart.bat</code>.")}</p>`)});
 
@@ -333,7 +333,8 @@ async function openMatch(code,as){
   notYet(tl("This match ({what}) isn't analyzed: paste its share code (CSGO-…) in the search, or open /match/ with it.",{what}))}
 // an address of a player or match the app doesn't show yet: said, and one click analyzes it
 function notYet(msg,q,after){
-  if(!S.player){const d=defPlayer();if(d){S.player=d;loadPlayer(d).catch(()=>{})}}   // the menus keep working
+  if(!S.player){const d=defPlayer();if(d){S.player=d;   // the menus keep working, a tab opened meanwhile too: drawn once it is here, or asked again
+    const on=()=>{if(S.player===d&&$("#v-"+viewPage(S.view)+" .empty .spin"))show(S.view)};loadPlayer(d).then(on,()=>{S.lost=d;on()})}}
   if(!RENDER[S.view]||GLOBAL.includes(S.view))S.view=homeView(S.player);
   const v=$("#v-"+viewPage(S.view));$$("main>.view").forEach(x=>x.hidden=x!==v);navUpdate(S.view);
   v.innerHTML=`<div class="empty">${msg}${q&&D.local?`<div class="btns" style="justify-content:center;margin-top:12px"><button type="button" id="nyet">${tl("Analyze it")}</button></div>`:""}</div>`;
@@ -351,15 +352,18 @@ function show(view){view=ALIAS[view]||view;if(!RENDER[view])view="review";if(vie
   if(view==="team"){renderTeam();window.scrollTo(0,0);return}
   // no profile: the welcome (and on a new install, 05/10, everywhere until a first profile)
   if(!S.player){if(view==="ingame"||view==="review"||!Object.keys(IDX()).length)welcome(box);else box.innerHTML=`<div class="empty">${tl("Show me a profile first: yours from the home page, or anyone with the search at the top of the page.")}</div>`;return}
-  if(!D.players[S.player]){box.innerHTML=`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Loading the profile…")}</div>`;return}
+  if(!D.players[S.player]){if(S.lost===S.player){S.lost=null;setPlayer(S.player);return}   // it could not be loaded: asked again (25/12: "Loading" for good)
+    box.innerHTML=`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Loading the profile…")}</div>`;return}
   if(fd)FOLD_OPEN.add(fd);
   RENDER[view]();navUpdate(view);window.scrollTo(0,fd?partTop(view):0);   // a fold of Details: on screen, under the bar
   if(view==="maps"&&D.local){navQuiet++;try{syncUrl()}finally{navQuiet--}}   // the map is known once the page is drawn: /profile/maps/<map>
   if(view==="prepare"&&D.local)prepWatch();   // CS2 loads a map: Live takes over
   if(view==="ingame"&&D.local){if(!gsiStatus)fetch("/api/gsi/status").then(r=>r.json()).then(j=>{gsiStatus=j;if(S.view==="ingame"&&D.players[S.player])renderIngame()}).catch(()=>{});gsiPoll()}}
 async function setPlayer(id,force){if(id!==S.player)S.mall=false;S.player=id;store("player",id);S.match=0;S.mpin=false;if(!id){show(S.view);return}
-  if(!D.players[id]||force){leftAt=Math.round(scrollY);show(S.view);try{await loadPlayer(id,force)}catch(e){leftAt=null;$("#v-"+viewPage(S.view)).innerHTML=`<div class="empty">${tl("Couldn't load this profile ({why}).",{why:esc(e.message)})}</div>`;return}}
-  show(S.view);leftAt=null}
+  let set=false;   // Settings doesn't wait for the profile: drawn once, on arriving there, or what is typed in it is lost
+  if(!D.players[id]||force){leftAt=Math.round(scrollY);set=true;if(!force||S.view!=="settings")show(S.view);try{await loadPlayer(id,force)}catch(e){if(S.player!==id)return;leftAt=null;S.lost=id;document.body.classList.remove("ingame");if(S.view!=="settings"||id!==D.own)$("#v-"+viewPage(S.view)).innerHTML=`<div class="empty">${tl("Couldn't load this profile ({why}).",{why:esc(e.message)})}</div>`;return}}
+  if(set&&S.view==="settings")navUpdate(S.view);else show(S.view);
+  leftAt=null}
 S.map=HOST(store("map"))?null:store("map");S.side=store("side")||"T";
 // a #view link: that view, at its address (the same history entry); back and forward: what their address says
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1),v=ALIAS[h]||h;if(!D.local)return show(h);if(!RENDER[v])return;navQuiet++;try{show(v)}finally{navQuiet--}});
@@ -386,7 +390,7 @@ if(D.local){arrive(history.state);
 else setPlayer(defPlayer());
 if(D.local){
   const q0=new URLSearchParams(location.search).get("q");
-  if(q0){history.replaceState(null,"",location.pathname+location.hash);$("#q").value=q0;searchOpen(true);$("#search").requestSubmit()}
+  if(q0){history.replaceState(null,"",location.pathname+location.hash);$("#q").value=q0;searchOpen(true);$("#q").focus()}   // written, not sent (25/12): any site can link here, and none starts an analysis on your PC
   else fetch("/api/job").then(r=>r.json()).then(j=>{if(j.running)poll()}).catch(()=>{});
 }
 

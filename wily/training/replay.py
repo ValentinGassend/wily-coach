@@ -404,7 +404,7 @@ def _build(sid, mid, rnd, kind="death", t=None):
                         "death": death, "killer": kl, "kw": weapon_of.get(s.steamid, "") if kl else ""})
     me = next((q for q in players if q["me"]), None)
     if not me:
-        raise ValueError("you are not alive at the start of this situation")
+        raise ValueError(i18n.tr("you are not alive at the start of this situation"))
     teams = {q["sid"]: q["team"] for q in players}
     zone = (Dr[Dr.victim == sid].victim_zone.iloc[0] if kind == "death" and len(Dr[Dr.victim == sid]) else "")
     from wily.insights import nades
@@ -656,18 +656,14 @@ def rcon(cmd, timeout=3.0, wait=0.6):
 
 
 def _pid_alive(pid):
-    if not pid:
+    """A training server runs with that pid. Never the player's game: the pid kept here outlives a server that went with
+    the PC, Windows gives it again, and the game that got it was stopped as an empty server (25/12)."""
+    import psutil
+    try:
+        p = psutil.Process(int(pid)) if pid else None
+        return bool(p) and config.is_cs2(p.name()) and config.training_copy(p.cmdline()[0] if config.LINUX else p.exe())
+    except (psutil.Error, ValueError, IndexError):   # IndexError: ended meanwhile, no command line left
         return False
-    if os.name != "nt":
-        import psutil
-        try:
-            return config.is_cs2(psutil.Process(int(pid)).name())
-        except (psutil.Error, ValueError):
-            return False
-    # errors replaced: tasklist writes in the console's code page ("Aucune tâche ..."), which a UTF-8 Python (python -X utf8)
-    # cannot decode: its output came back None and the start of a server that was up failed (23/10)
-    r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, errors="replace", creationflags=NO_WINDOW)
-    return "cs2.exe" in (r.stdout or "")
 
 
 def installed():
@@ -869,13 +865,19 @@ def _update():
     make_server.plugin()   # a newer build of the coach's plugin (an update of the app)
 
 
+def _outdated():
+    """The server's copy is behind the player's CS2 (updated since), was linked only in part, or has another version of the
+    coach's plugin (Wily installed again by hand while an empty server ran on)."""
+    sys.path.insert(0, os.path.join(config.HERE, "plugin"))
+    import make_server
+    return bool(make_server.SRC) and not (make_server.current() and make_server.plugin_current())   # no CS2 found: nothing to compare with
+
+
 def end_outdated():
     """A server started before a CS2 update still runs the old maps: ended, its next start takes the new ones. Asked by the
     tools that check spots on a map, whose marks are dated of the map as it is now (23/12)."""
-    sys.path.insert(0, os.path.join(config.HERE, "plugin"))
-    import make_server
-    if _pid_alive(_state().get("pid")) and not make_server.current():
-        print("training server: CS2 was updated since its start, started again", flush=True)
+    if _pid_alive(_state().get("pid")) and _outdated():
+        print("training server: CS2 or the plugin was updated since its start, started again", flush=True)
         stop()
 
 
@@ -960,9 +962,15 @@ def install():
             INSTALL["error"] = str(e) or type(e).__name__
         finally:
             INSTALL["running"] = False
-    INSTALL.update(running=True, error=None, log="Starting…")
+    INSTALL.update(running=True, error=None, log=i18n.tr("Starting…"))
     threading.Thread(target=run, daemon=True).start()
     return status()
+
+
+def linking():
+    """The server's copy is being made, or linked again after a CS2 update (cut there, it starts over from the first file)."""
+    ms = sys.modules.get("make_server")
+    return INSTALL["running"] or bool(ms and ms._MAIN.locked())
 
 
 # one thing at a time on the training server (06/10 19:52: while a warm-up was built, the three photo buttons sent the
@@ -987,7 +995,7 @@ def release():
 
 
 def busy():
-    return _BUSY["what"] if _BUSY["what"] and time.monotonic() - _BUSY["t"] < 600 else None
+    return i18n.tr(_BUSY["what"]) if _BUSY["what"] and time.monotonic() - _BUSY["t"] < 600 else None
 
 
 def _steamclient_linux():
@@ -1047,6 +1055,20 @@ def _linux_pid(pr, secs=30):
     return pr.pid
 
 
+def _servers():
+    """The training servers running, this one's or another folder's: (process, its command line). On Windows only a copy
+    with the coach's plugin has its command line read, never the player's game (config.game_open says why)."""
+    import psutil
+    for p in psutil.process_iter(["name"]):
+        try:
+            if config.is_cs2(p.info.get("name")) and (config.LINUX or config.training_copy(p.exe())):
+                cmd = p.cmdline()
+                if "-dedicated" in cmd:
+                    yield p, cmd
+        except psutil.Error:
+            continue
+
+
 def _kill_port_servers():
     """A dedicated server of this training server's own folder still on its port, whatever its RCON password, stopped
     before another starts (31/10, the battery: the server's state had another password than the one still running, it was
@@ -1057,11 +1079,8 @@ def _kill_port_servers():
     except ImportError:
         return
     exe = os.path.normcase(os.path.abspath(EXE))
-    for p in psutil.process_iter(["name", "cmdline", "exe"]):
+    for p, cmd in _servers():
         try:
-            cmd = p.info.get("cmdline") or []
-            if not cmd or "-dedicated" not in cmd:
-                continue
             if os.path.normcase(os.path.abspath(cmd[0])) != exe:
                 continue
             port = cmd[cmd.index("-port") + 1] if "-port" in cmd and cmd.index("-port") + 1 < len(cmd) else "27015"
@@ -1081,21 +1100,10 @@ def _running_pid():
     this app gave it (random, kept in its state): a CS2 server of the player's own on that port is never taken over,
     so never stopped by start() either. Not by its folder: on Linux the training server's files are links to the
     game's, the process's executable is the game's own. -> its pid, or None."""
-    try:
-        import psutil
-    except ImportError:
-        return None
     pw = _state().get("rcon")
     if not pw:   # no password given yet: no server of ours ever started
         return None
-    for p in psutil.process_iter(["name", "cmdline"]):
-        try:
-            cmd = p.info.get("cmdline") or []
-            if config.is_cs2(p.info.get("name")) and "-dedicated" in cmd and str(PORT) in cmd and pw in cmd:
-                return p.pid
-        except psutil.Error:
-            continue
-    return None
+    return next((p.pid for p, cmd in _servers() if str(PORT) in cmd and pw in cmd), None)
 
 
 def _above_normal(pid):
@@ -1299,10 +1307,17 @@ def game_maps():
         return None
 
 
-def _has_map(mp):
-    """The map is in CS2, on the server and in the player's game (a Workshop one is fetched by both)."""
+def in_game(mp):
+    """The map is in the player's CS2 (a Workshop one is fetched)."""
     here = game_maps()
-    if mp not in WORKSHOP and (not os.path.exists(os.path.join(CSGO, "maps", mp + ".vpk")) or here is not None and mp not in here):
+    if mp not in WORKSHOP and here is not None and mp not in here:
+        raise RuntimeError(i18n.tr("{map} is not in CS2 any more", map=_map_name(mp)))
+
+
+def _has_map(mp):
+    """The map is in CS2, in the player's game and on the server."""
+    in_game(mp)
+    if mp not in WORKSHOP and not os.path.exists(os.path.join(CSGO, "maps", mp + ".vpk")):
         raise RuntimeError(i18n.tr("{map} is not in CS2 any more", map=_map_name(mp)))
 
 
@@ -1341,6 +1356,9 @@ def _start(mp, since):
         _drop(s)
     elif _pid_alive(s.get("pid")) and not h0.get("humans") and not _answers():   # nobody on it, and it won't listen: again
         print("training server: it refuses this app's RCON, started again", flush=True)
+        _drop(s)
+    elif _pid_alive(s.get("pid")) and not h0.get("humans") and _outdated():   # it runs on 20 minutes after a warm-up: the game, updated meanwhile, can't get in (25/12)
+        print("training server: CS2 or the plugin was updated since its start, started again", flush=True)
         _drop(s)
     wid = WORKSHOP.get(mp)
     if wid:
@@ -1388,6 +1406,11 @@ def _start(mp, since):
             break
         time.sleep(0.1)
     s = _note(gone=("asked",), pid=pid, map=mp, started=time.time(), beat0=beat0)
+    try:
+        _not_stopped(since)   # Stop clicked while it was being launched: there was no pid to end yet (25/12)
+    except RuntimeError:
+        _drop(s)
+        raise
     control(rcon=pw)   # the plugin sets it too: the server and this app always agree on it
     got = _first_beat(s, lambda: pr.poll() is not None)
     if got == "gone":

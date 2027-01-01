@@ -27,7 +27,7 @@ SITE = "https://wily.valentingassend.com"
 PUBLISHER = "Valentin Gassend"
 CONTACT = "contact@valentingassend.com"
 GITHUB = "https://github.com/ValentinGassend/wily-coach"   # 10/10: the code is public (Apache 2.0)
-UPDATED = {"en": "13 October 2026", "fr": "13 octobre 2026"}
+UPDATED = {"en": "1 January 2027", "fr": "1er janvier 2027"}
 # 13/10: the site in the app's seven languages (site_wily_langs: German, Russian, Portuguese, Spanish, Chinese). The English and
 # French pages keep their addresses; the others are <lang>.html, <lang>-privacy.html, <lang>-terms.html.
 LANGS = ("en", "fr", "de", "ru", "pt", "es", "zh")
@@ -73,7 +73,8 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 details.langs{position:relative}details.langs summary{cursor:pointer;color:var(--muted);font-weight:500;list-style:none}details.langs summary::-webkit-details-marker{display:none}
 details.langs[open] summary{color:var(--ink)}details.langs ul{position:absolute;right:0;top:28px;z-index:5;margin:0;padding:6px 0;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:140px}
 details.langs li a{display:block;padding:5px 14px;color:var(--ink);text-decoration:none}details.langs li a:hover{background:var(--line)}details.langs li a[aria-current]{color:var(--t)}
-@media (max-width:600px){details.langs ul{left:0;right:auto}}
+@media (max-width:400px){.doc h1{font-size:clamp(28px,9vw,36px);overflow-wrap:anywhere}}
+@media (max-width:700px){details.langs{position:static}nav.top{position:relative}details.langs ul{right:0;top:100%;margin-top:6px}}
 """
 
 
@@ -269,6 +270,21 @@ def media_size(name):
         return None
 
 
+_MEDIA_V = {}
+
+
+def media_v(h):
+    """Each picture and clip with its version in its address, like the stylesheet (01/01: two clips redone under their old
+    names; without it, a browser that knew the old ones keeps them)."""
+    def one(m):
+        f = os.path.join(HERE, "docs", "media", m.group(2))
+        if m.group(2) not in _MEDIA_V:
+            _MEDIA_V[m.group(2)] = hashlib.sha256(open(f, "rb").read()).hexdigest()[:10] if os.path.exists(f) else ""
+        v = _MEDIA_V[m.group(2)]
+        return f'{m.group(1)}{m.group(2)}?v={v}"' if v else m.group(0)
+    return re.sub(r'((?:src|poster|content)="(?:' + re.escape(SITE) + r'/)?media/)([\w-]+\.(?:mp4|jpg))"', one, h)
+
+
 def sized(fig):
     """A figure's picture or video with its width and height (03/11: no layout shift while it loads)."""
     def add(m):
@@ -392,7 +408,7 @@ def linux_note(rel, lang):
 HOME = {
 "en": lambda rel: f"""
 <h1>Hi, I'm Wily.</h1>
-<p class="lede">Your CS2 coach. I put bots back exactly where you were killed in your real matches, inside CS2, so you take the duel again until you win it. During your matches I give you live advice on your second screen, and after them I tell you clearly what to fix. I learn from your demos and from a base of thousands of matches. Free and open source alpha for Windows and Linux: the first version open to all, expect rough edges.</p>
+<p class="lede">Your CS2 coach. I put bots back exactly where you were killed in your real matches, inside CS2, so you take the duel again until you win it. During your matches I give you live advice on your second screen, and after them I tell you clearly what to fix. I learn from your demos and from a base of thousands of matches. Free and open source alpha for Windows and Linux: an early version open to all, expect rough edges.</p>
 <section id="download">{download_block("en", rel)}<p class="note"><b>Open source</b> (Apache 2.0): every line of the app is on <a href="{GITHUB}">GitHub</a>. Each release is published there too, with the same SHA-256 as on this page, tied to the exact commit it was built from: <a href="{GITHUB}/releases">releases</a>.</p></section>
 <div class="grid">
  <article class="card"><span class="eyebrow">Live</span><h3>During the match</h3><ul><li>What to buy for this round and the next</li><li>Where the Ts are likely to go, updated with the clock and what you see</li><li>Your paths and your strong spots on the radar, the grenades worth throwing now</li></ul></article>
@@ -401,9 +417,9 @@ HOME = {
 </div>
 <h2 id="see">See it</h2>
 <div class="shots">
- <figure><video src="media/deaths.mp4" poster="media/deaths.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Your own deaths, replayed.</b> Bots come back exactly where they killed you in your real match (here round 3 on Nuke, Hut Roof, your path in blue): take the duel again until you win it.</figcaption></figure>
+ <figure><video src="media/deaths.mp4" poster="media/deaths.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Your own deaths, replayed.</b> Bots come back exactly where they killed you in your real match (here round 8 on Nuke, recorded in French). The gold line leads you to the spot, outlined in blue: take the duel again until you win it.</figcaption></figure>
  <figure><video src="media/live.mp4" poster="media/live.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Live</b> on the second screen, a round on Nuke (6× speed): after the plant, then the next round's plan with its odds, the ways and the grenades on the radar.</figcaption></figure>
- <figure><video src="media/training.mp4" poster="media/training.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Training server</b>, a grenade drill on Mirage: where to stand, where to aim, and whether it landed in time.</figcaption></figure>
+ <figure><video src="media/training.mp4" poster="media/training.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Training server</b>, a grenade drill on Mirage: where to stand, where to aim, where it lands, and what the enemies see from their side.</figcaption></figure>
  <figure><img src="media/prepare.jpg" alt="The Prepare page: maps to train, the rounds you lose lately, the warm-up blocks and your level" loading="lazy"><figcaption><b>Prepare</b>: the warm-up starts where you lose rounds lately.</figcaption></figure>
 </div>
 <h2 id="how">How it works</h2>
@@ -415,14 +431,14 @@ HOME = {
 <p class="note">Needs Windows 10 or 11 (64-bit) or Linux (Python 3.11+), CS2 on Steam, a PC with 8 GB of RAM (for the game and Wily together), 4 GB of free disk space to install, then about 250 MB per match for your demos. The app speaks English, French, German, Russian, Portuguese, Spanish and Chinese.</p>
 <h2>Fair play and privacy</h2>
 <div class="grid">
- <article class="card"><h3>Only what Valve provides</h3><p>Game State Integration (the game's official feature for HUDs and RGB keyboards), the console log CS2 writes, the Steam Web API, the demos of your matches. I never read the game's memory or network traffic and I never play for you. The training server is a local copy of the game that only you join. You can check all of it: <a href="{GITHUB}">the code is public</a>.</p></article>
- <article class="card"><h3>What stays here, what is shared</h3><p>Your demos, profile, Steam codes and voice never leave your PC (without a Steam key of your own, your match list goes through this site to Steam, nothing kept). <b>Shared by default, anonymized:</b> the tables I extract from your new matches (positions, duels, grenades, buys, rounds; every SteamID replaced by a random id, no names, no match id), to grow the base, and anonymous usage counters. My first launch tells you, and one click turns both off (or later in Settings). <a href="privacy.html">Privacy policy</a></p></article>
- <article class="card"><h3>Free alpha</h3><p>Free while it is tested. It's the first version open to all players: tell me what breaks with the <b>alpha · report</b> tag at the top of my page (you see what is sent), or by email. My updates are signed by my author, and I check them before installing anything. Questions or bugs: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p></article>
+ <article class="card"><h3>From the game, only what Valve provides</h3><p>Game State Integration (the game's official feature for HUDs and RGB keyboards), the console log CS2 writes, the Steam Web API, the demos of your matches. Your public stats also come from Leetify, asked with your SteamID. I never read the game's memory or network traffic and I never play for you. The training server is a local copy of the game that only you join. You can check all of it: <a href="{GITHUB}">the code is public</a>.</p></article>
+ <article class="card"><h3>What stays here, what is shared</h3><p>Your demos, profile and voice never leave your PC. Your Steam history code only goes to Steam, through this site if you have no Steam key of your own (nothing kept). <b>Shared by default, anonymized:</b> the tables I extract from your new matches (positions, duels, grenades, buys, rounds; every SteamID replaced by a random id, no names, no match id), to grow the base, and anonymous usage counters. My first launch tells you, and one click turns both off (or later in Settings). <a href="privacy.html">Privacy policy</a></p></article>
+ <article class="card"><h3>Free alpha</h3><p>Free while it is tested. It's an early version open to all players: tell me what breaks with the <b>alpha · report</b> tag at the top of my page (you see what is sent), or by email. My updates are signed by my author, and I check them before installing anything. Questions or bugs: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p></article>
 </div>
 """,
 "fr": lambda rel: f"""
 <h1>Salut, moi c'est Wily.</h1>
-<p class="lede">Ton coach CS2. Je remets des bots exactement là où on t'a tué dans tes vrais matchs, dans CS2 même, pour que tu rejoues le duel jusqu'à le gagner. Pendant tes matchs, je te conseille en direct sur ton deuxième écran, et après, je te dis clairement quoi corriger. J'apprends de tes démos et d'une base de milliers de matchs. Alpha gratuite et open source pour Windows et Linux : la première version ouverte à tous, des défauts restent à corriger.</p>
+<p class="lede">Ton coach CS2. Je remets des bots exactement là où on t'a tué dans tes vrais matchs, dans CS2 même, pour que tu rejoues le duel jusqu'à le gagner. Pendant tes matchs, je te conseille en direct sur ton deuxième écran, et après, je te dis clairement quoi corriger. J'apprends de tes démos et d'une base de milliers de matchs. Alpha gratuite et open source pour Windows et Linux : une version encore jeune, ouverte à tous, des défauts restent à corriger.</p>
 <section id="download">{download_block("fr", rel)}<p class="note"><b>Open source</b> (Apache 2.0) : tout le code de l'app est sur <a href="{GITHUB}">GitHub</a>. Chaque version y est aussi publiée, avec le même SHA-256 que sur cette page, liée au commit exact dont elle est construite : <a href="{GITHUB}/releases">les versions</a>.</p></section>
 <div class="grid">
  <article class="card"><span class="eyebrow">Live</span><h3>Pendant le match</h3><ul><li>Quoi acheter pour ce round et le suivant</li><li>Où les T vont probablement aller, mis à jour avec le chrono et ce que tu vois</li><li>Tes chemins et tes bons spots sur le radar, les grenades à lancer maintenant</li></ul></article>
@@ -431,9 +447,9 @@ HOME = {
 </div>
 <h2 id="see">En images</h2>
 <div class="shots">
- <figure><video src="media/deaths.mp4" poster="media/deaths.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Tes propres morts, rejouées.</b> Les bots reviennent exactement là où ils t'ont tué dans ton vrai match (ici le round 3 sur Nuke, Hut Roof, ton chemin en bleu) : reprends le duel jusqu'à le gagner.</figcaption></figure>
+ <figure><video src="media/deaths.mp4" poster="media/deaths.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Tes propres morts, rejouées.</b> Les bots reviennent exactement là où ils t'ont tué dans ton vrai match (ici le round 8 sur Nuke). La ligne dorée te mène à l'endroit, entouré en bleu : reprends le duel jusqu'à le gagner.</figcaption></figure>
  <figure><video src="media/live.mp4" poster="media/live.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Live</b> sur le deuxième écran, un round sur Nuke (×6) : après le plant, puis le plan du round suivant avec ses chances, les chemins et les grenades sur le radar.</figcaption></figure>
- <figure><video src="media/training.mp4" poster="media/training.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Serveur d'entraînement</b>, un exercice de grenade sur Mirage : où se placer, où viser, et si elle est arrivée à temps.</figcaption></figure>
+ <figure><video src="media/training.mp4" poster="media/training.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption><b>Serveur d'entraînement</b>, un exercice de grenade sur Mirage : où se placer, où viser, où elle tombe, et ce que les adversaires voient de leur côté.</figcaption></figure>
  <figure><img src="media/prepare.jpg" alt="La page Préparer : les maps à travailler, les rounds que tu perds en ce moment, les blocs d'échauffement et ton niveau" loading="lazy"><figcaption><b>Préparer</b> : l'échauffement commence là où tu perds des rounds en ce moment.</figcaption></figure>
 </div>
 <h2 id="how">Comment ça marche</h2>
@@ -445,9 +461,9 @@ HOME = {
 <p class="note">Il faut Windows 10 ou 11 (64 bits) ou Linux (Python 3.11+), CS2 sur Steam, un PC avec 8 Go de RAM (pour le jeu et Wily ensemble), 4 Go libres sur le disque pour l'installation, puis environ 250 Mo par match pour tes démos. L'app parle français, anglais, allemand, russe, portugais, espagnol et chinois.</p>
 <h2>Fair-play et vie privée</h2>
 <div class="grid">
- <article class="card"><h3>Seulement ce que Valve fournit</h3><p>Le Game State Integration (la fonction officielle du jeu pour les HUD et les claviers RGB), le journal de console que CS2 écrit, l'API Steam, les démos de tes matchs. Je ne lis jamais la mémoire du jeu ni son trafic réseau, et je ne joue jamais à ta place. Le serveur d'entraînement est une copie locale du jeu que toi seul rejoins. Tu peux tout vérifier : <a href="{GITHUB}">le code est public</a>.</p></article>
- <article class="card"><h3>Ce qui reste ici, ce qui est partagé</h3><p>Tes démos, ton profil, tes codes Steam et ta voix ne quittent jamais ton PC (sans ta propre clé Steam, ta liste de matchs passe par ce site jusqu'à Steam, rien n'est gardé). <b>Partagé par défaut, anonymisé :</b> les tables que j'extrais de tes nouveaux matchs (positions, duels, grenades, achats, rounds ; chaque SteamID remplacé par un identifiant aléatoire, sans pseudo, sans identifiant de match), pour enrichir la base, et des compteurs d'usage anonymes. Mon premier lancement te le dit, et un clic coupe les deux (ou plus tard dans les Réglages). <a href="confidentialite.html">Politique de confidentialité</a></p></article>
- <article class="card"><h3>Alpha gratuite</h3><p>Gratuite pendant les tests. C'est la première version ouverte à tous les joueurs : dis-moi ce qui casse avec l'étiquette <b>alpha · report</b> en haut de ma page (tu vois ce qui est envoyé), ou par e-mail. Mes mises à jour sont signées par mon auteur, et je les vérifie avant d'installer quoi que ce soit. Questions ou bugs : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p></article>
+ <article class="card"><h3>Du jeu, seulement ce que Valve fournit</h3><p>Le Game State Integration (la fonction officielle du jeu pour les HUD et les claviers RGB), le journal de console que CS2 écrit, l'API Steam, les démos de tes matchs. Tes stats publiques viennent aussi de Leetify, interrogé avec ton SteamID. Je ne lis jamais la mémoire du jeu ni son trafic réseau, et je ne joue jamais à ta place. Le serveur d'entraînement est une copie locale du jeu que toi seul rejoins. Tu peux tout vérifier : <a href="{GITHUB}">le code est public</a>.</p></article>
+ <article class="card"><h3>Ce qui reste ici, ce qui est partagé</h3><p>Tes démos, ton profil et ta voix ne quittent jamais ton PC. Ton code d'historique Steam ne va qu'à Steam, en passant par ce site si tu n'as pas ta propre clé Steam (rien n'est gardé). <b>Partagé par défaut, anonymisé :</b> les tables que j'extrais de tes nouveaux matchs (positions, duels, grenades, achats, rounds ; chaque SteamID remplacé par un identifiant aléatoire, sans pseudo, sans identifiant de match), pour enrichir la base, et des compteurs d'usage anonymes. Mon premier lancement te le dit, et un clic coupe les deux (ou plus tard dans les Réglages). <a href="confidentialite.html">Politique de confidentialité</a></p></article>
+ <article class="card"><h3>Alpha gratuite</h3><p>Gratuite pendant les tests. C'est une version encore jeune, ouverte à tous les joueurs : dis-moi ce qui casse avec l'étiquette <b>alpha · report</b> en haut de ma page (tu vois ce qui est envoyé), ou par e-mail. Mes mises à jour sont signées par mon auteur, et je les vérifie avant d'installer quoi que ce soit. Questions ou bugs : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p></article>
 </div>
 """,
 }
@@ -455,11 +471,11 @@ HOME = {
 PRIVACY = {
 "en": f"""<div class="doc"><h1>Privacy policy</h1><p class="note">Last updated: {UPDATED['en']}</p>
 <p><b>Who we are.</b> Wily is a free app published by {PUBLISHER} (France), contact: <a href="mailto:{CONTACT}">{CONTACT}</a>. This website is hosted by Infomaniak Network SA (Switzerland).</p>
-<p><b>In short.</b> The app runs on your PC: your matches, your profile, your voice recordings and your Steam codes stay there (without a Steam key of your own, the app lists your matches through this site, which keeps nothing: see 6). There are no accounts. What reaches this website: the app's update checks, anonymous usage counters (you can turn them off), the bug reports you choose to send, and your matches, anonymized (shared by default, you can turn it off). This website sets no cookies and has no analytics, advertising or tracking.</p>
+<p><b>In short.</b> The app runs on your PC: your demos, your profile and your voice recordings stay there. Your Steam history code only goes to Steam, through this site if you have no Steam key of your own (nothing kept: see 6). There are no accounts. What reaches this website: the app's update checks, anonymous usage counters (you can turn them off), the bug reports you choose to send, and your matches, anonymized (shared by default, you can turn it off). This website sets no cookies and has no analytics, advertising or tracking.</p>
 <h2>1. This website</h2>
 <p>When you visit it or download the app, the host's servers record technical logs (IP address, date and time, page or file requested, browser) for security and operation. The host keeps them for a limited time; we do not use them for anything else. The site loads nothing from other servers.</p>
 <h2>2. Update checks</h2>
-<p>The app downloads <code>releases/latest.json</code> from this site at start-up and every few hours, and the update files when you choose to install them. These requests carry no identifier; like any web request, they show your IP address to the host (see 1).</p>
+<p>The app downloads <code>releases/latest.json</code> and <code>releases/notices.json</code> (announcements) from this site at start-up and every few hours. It then downloads the update files and installs them by itself when you're not using it, unless you turn that off (Settings → App updates): then only when you click Install the update. These requests carry no identifier; like any web request, they show your IP address to the host (see 1).</p>
 <h2>3. Sharing your matches (on by default, you can turn it off)</h2>
 <p>Unless you turn it off (in the notice shown at the first launch, or at any time in Settings → <i>Share my matches with the base</i>), the app sends, once you have seen that notice, for each new match analyzed on your PC, the tables it extracted from the demo (player positions every half second, duels, grenades, purchases, rounds), after anonymizing them on your PC:</p>
 <ul><li>every SteamID is replaced by an identifier drawn with a random key used for that match only and never kept: no one, including us, can link it back to an account or link a player across two matches;</li>
@@ -471,12 +487,12 @@ PRIVACY = {
 <li><b>In the base:</b> the matches are then anonymous data. They cannot be linked to you or to the other players, and are kept as long as the base exists.</li>
 <li><b>Before that:</b> you can ask us to delete what your installation sent, with your installation identifier (Settings → Share my matches with the base).</li></ul>
 <h2>4. Bug reports and feedback (only when you send them)</h2>
-<p>The <i>alpha · report</i> button of the app sends what you write, your email address only if you give it (to answer you), the app's version, your installation identifier, and, if you leave the box ticked, technical details: versions, Windows version, the page you were on and its last errors, and the end of the app's log with SteamIDs, email addresses, in-game names it knows and your Windows user name removed. You see all of it before sending. The short "how was it?" asked after a warm-up or a match sends, only if you press Send, the face, the tags and the words you chose, with what it was about (the warm-up's score, or the map and score of the match). The <i>!report</i> command of the training server sends what you type with the drill you were on and where you stood on the map.</p>
+<p>The <i>alpha · report</i> button of the app sends what you write, your email address only if you give it (to answer you), the app's version, your installation identifier, and, if you leave the box ticked, technical details: versions, Windows version, the page you were on and its last errors, and the end of the app's log with SteamIDs, email addresses, in-game names it knows and your Windows user name removed. You see all of it before sending. The short "how was it?" asked after a warm-up or a match sends, only if you press Send, the face, the tags and the words you chose, with what it was about (the warm-up's score and each of its drills with its result, or the map and score of the match), your installation's identifier and the app's version. The <i>!report</i> command of the training server sends what you type with the drill you were on, where you stood on the map, your installation's identifier and the app's version.</p>
 <ul><li><b>Purpose:</b> fixing and improving the app. <b>Legal basis:</b> your consent, given by sending.</li>
 <li><b>Retention:</b> the report waits on the host until the publisher's computer retrieves it (usually within an hour), then is deleted there; the publisher keeps it until the problem is solved, at most one year.</li>
 <li>To have a report deleted, or to know what we keep: write to us.</li></ul>
 <h2>5. Anonymous usage statistics (you can turn them off)</h2>
-<p>To know which parts of the app are used and which are not, and to rework it on that basis, the app counts, per day: the pages opened and the time spent on each (only while the page is shown), the buttons used (identified by the page and the element, never by what is written on them), the number of errors the page meets, the time Live runs during a match, plus the app's version and a screen size class. Nothing else: no identifier (not even the installation's), no SteamID, no name, nothing you write, no match data.</p>
+<p>To know which parts of the app are used and which are not, and to rework it on that basis, the app counts, per day: the pages opened and the time spent on each (only while the page is shown), the buttons used and the sections unfolded (identified by the page and the element, never by what is written on them), the number of errors the page meets, the time Live runs during a match, plus the app's version and a screen size class. Nothing else: no identifier (not even the installation's), no SteamID, no name, nothing you write, no match data.</p>
 <ul><li>A day once over is sent to this site, added to that day's totals for all players, and the report itself is thrown away: only sums per day are kept, which cannot be linked to anyone. Your IP address is not kept (see 3 for the daily salted hash used to limit sending).</li>
 <li><b>Legal basis:</b> our legitimate interest in measuring the use of the app, under the conditions the CNIL sets for exempted audience measurement (anonymous statistics only, for the publisher alone). <b>You can object at any time</b>: Settings → Usage statistics → Turn it off; nothing more is counted or sent. The app tells you about it the first time it opens.</li>
 <li><b>Retention:</b> the daily totals, at most 25 months; the counters kept on your PC, 30 days.</li></ul>
@@ -487,10 +503,10 @@ PRIVACY = {
 <h2>7. What the app does on your PC (not sent to us)</h2>
 <ul><li><b>Match history code (and your own Steam Web API key, if you add one):</b> stored in <code>out/settings.json</code> on your PC, sent to Valve's Steam Web API to list your matches, directly with your key or through this site (see 6).</li>
 <li><b>Your matches' demos</b> (downloaded from Valve's servers through your Steam client) and what the app extracts from them, including the other players of your matches (their SteamIDs and in-game names, as in any demo): processed on your PC to coach you, kept on your PC.</li>
-<li><b>Voice (optional, off by default):</b> the app can record your microphone during matches and transcribe it on your PC. Recording your teammates (your PC's sound output) needs their agreement for each match; the app starts it only after you confirm it in game. Recordings never leave your PC.</li>
-<li><b>Services the app contacts from your PC</b> when you use the related feature, under their own privacy policies: Valve (Steam Web API, Steam Community, the game coordinator through your Steam client, demo servers), Leetify's public API (statistics of the players you analyze), GitHub (map radars, a lineup book), Hugging Face (the speech recognition model, if you use voice).</li></ul>
+<li><b>Voice (optional, off by default):</b> the app can record your microphone during matches and transcribe it on your PC. Recording your teammates (your PC's sound output) needs their agreement for each match; the app starts it only after you confirm it, in game or on the Live page. Recordings never leave your PC.</li>
+<li><b>Services the app contacts from your PC</b> when you use the related feature, under their own privacy policies: Valve (Steam Web API, Steam Community, the game coordinator through your Steam client, demo servers), Leetify's public API (statistics of the players analyzed, you included: their SteamID is sent at each analysis), GitHub (map radars, a lineup book), PyPI (a small module that opens FACEIT's .zst demos, installed at the first one you import), Hugging Face (the speech recognition model, if you use voice). On Linux, also PyPI for the app's Python modules, GitHub for the small tool that lists your matches (boiler-writter), and AlliedModders and GitHub for the training server's modules.</li></ul>
 <h2>8. The base that comes with the app</h2>
-<p>The app ships reference tables computed from Counter-Strike 2 matchmaking demos. Every player in them has a made-up identifier and no name. Professional matches (from public demos published by HLTV.org) keep the players' public names; if you are one of them and want a data point removed, contact us.</p>
+<p>The app ships reference tables computed from Counter-Strike 2 matchmaking demos. Every player in them has a made-up identifier and no name. Professional matches (from public demos published by HLTV.org) and matches of French amateur and semi-pro LANs (from demos published by white-gaming.fr) keep the players' public names and SteamIDs; if you are one of them and want a data point removed, contact us.</p>
 <h2>9. Your rights</h2>
 <p>Under the GDPR you have the right to access, rectify and erase your personal data, to restrict or object to its processing, to data portability and to withdraw your consent. Contact: <a href="mailto:{CONTACT}">{CONTACT}</a>. You can also lodge a complaint with the CNIL (<a href="https://www.cnil.fr">www.cnil.fr</a>) or the supervisory authority of your country.</p>
 <h2>10. Where the data is</h2>
@@ -498,11 +514,11 @@ PRIVACY = {
 <h2>11. Changes</h2><p>This page changes when the app's use of data changes; the date at the top is the last update.</p></div>""",
 "fr": f"""<div class="doc"><h1>Politique de confidentialité</h1><p class="note">Dernière mise à jour : {UPDATED['fr']}</p>
 <p><b>Qui sommes-nous.</b> Wily est une application gratuite éditée par {PUBLISHER} (France), contact : <a href="mailto:{CONTACT}">{CONTACT}</a>. Ce site est hébergé par Infomaniak Network SA (Suisse).</p>
-<p><b>En bref.</b> L'application tourne sur ton PC : tes matchs, ton profil, tes enregistrements de voix et tes codes Steam y restent (sans ta propre clé Steam, l'application liste tes matchs par ce site, qui ne garde rien : voir 6). Il n'y a pas de compte. Ce qui arrive sur ce site : les vérifications de mise à jour de l'application, des compteurs d'usage anonymes (tu peux les désactiver), les signalements de bug que tu choisis d'envoyer, et tes matchs, anonymisés (partagés par défaut, tu peux le désactiver). Ce site ne dépose aucun cookie et n'a ni statistiques de visite, ni publicité, ni pistage.</p>
+<p><b>En bref.</b> L'application tourne sur ton PC : tes démos, ton profil et tes enregistrements de voix y restent. Ton code d'historique Steam ne va qu'à Steam, en passant par ce site si tu n'as pas ta propre clé Steam (rien n'est gardé : voir 6). Il n'y a pas de compte. Ce qui arrive sur ce site : les vérifications de mise à jour de l'application, des compteurs d'usage anonymes (tu peux les désactiver), les signalements de bug que tu choisis d'envoyer, et tes matchs, anonymisés (partagés par défaut, tu peux le désactiver). Ce site ne dépose aucun cookie et n'a ni statistiques de visite, ni publicité, ni pistage.</p>
 <h2>1. Ce site</h2>
 <p>Quand tu le visites ou télécharges l'application, les serveurs de l'hébergeur enregistrent des journaux techniques (adresse IP, date et heure, page ou fichier demandé, navigateur) pour la sécurité et le fonctionnement. L'hébergeur les conserve une durée limitée ; nous ne les utilisons pas à d'autres fins. Le site ne charge rien depuis d'autres serveurs.</p>
 <h2>2. Vérifications de mise à jour</h2>
-<p>L'application télécharge <code>releases/latest.json</code> depuis ce site au démarrage puis toutes les quelques heures, et les fichiers de mise à jour quand tu choisis de les installer. Ces requêtes ne portent aucun identifiant ; comme toute requête web, elles montrent ton adresse IP à l'hébergeur (voir 1).</p>
+<p>L'application télécharge <code>releases/latest.json</code> et <code>releases/notices.json</code> (les annonces) depuis ce site au démarrage puis toutes les quelques heures. Elle télécharge ensuite les fichiers de mise à jour et les installe toute seule quand tu ne t'en sers pas, sauf si tu coupes cette option (Réglages → Mises à jour de l'app) : dans ce cas, seulement quand tu cliques sur Installer la mise à jour. Ces requêtes ne portent aucun identifiant ; comme toute requête web, elles montrent ton adresse IP à l'hébergeur (voir 1).</p>
 <h2>3. Partage de tes matchs (activé par défaut, tu peux le désactiver)</h2>
 <p>Sauf si tu le désactives (dans l'avis affiché au premier lancement, ou à tout moment dans Réglages → <i>Partager mes matchs avec la base</i>), l'application envoie, une fois que tu as vu cet avis, pour chaque nouveau match analysé sur ton PC, les tables extraites de la démo (positions des joueurs toutes les demi-secondes, duels, grenades, achats, rounds), après les avoir anonymisées sur ton PC :</p>
 <ul><li>chaque SteamID est remplacé par un identifiant tiré avec une clé aléatoire propre à ce match et jamais conservée : personne, nous compris, ne peut remonter à un compte ni relier un joueur d'un match à l'autre ;</li>
@@ -514,12 +530,12 @@ PRIVACY = {
 <li><b>Dans la base :</b> les matchs sont alors des données anonymes. Ils ne peuvent être reliés ni à toi ni aux autres joueurs, et sont conservés tant que la base existe.</li>
 <li><b>Avant cela :</b> tu peux nous demander de supprimer ce que ton installation a envoyé, avec son identifiant (Réglages → Partager mes matchs avec la base).</li></ul>
 <h2>4. Signalements de bug et avis (seulement quand tu les envoies)</h2>
-<p>Le bouton <i>alpha · report</i> de l'application envoie ce que tu écris, ton adresse e-mail seulement si tu la donnes (pour te répondre), la version de l'application, l'identifiant de ton installation et, si tu laisses la case cochée, des détails techniques : versions, version de Windows, la page où tu étais et ses dernières erreurs, et la fin du journal de l'application dont sont retirés les SteamID, les adresses e-mail, les pseudos connus de l'application et ton nom d'utilisateur Windows. Tu vois tout avant d'envoyer. Le court « comment c'était ? » proposé après un échauffement ou un match envoie, seulement si tu appuies sur Envoyer, le visage, les étiquettes et les mots que tu as choisis, avec ce dont il s'agit (le score de l'échauffement, ou la carte et le score du match). La commande <i>!report</i> du serveur d'entraînement envoie ce que tu tapes avec l'exercice en cours et l'endroit où tu étais sur la carte.</p>
+<p>Le bouton <i>alpha · report</i> de l'application envoie ce que tu écris, ton adresse e-mail seulement si tu la donnes (pour te répondre), la version de l'application, l'identifiant de ton installation et, si tu laisses la case cochée, des détails techniques : versions, version de Windows, la page où tu étais et ses dernières erreurs, et la fin du journal de l'application dont sont retirés les SteamID, les adresses e-mail, les pseudos connus de l'application et ton nom d'utilisateur Windows. Tu vois tout avant d'envoyer. Le court « comment c'était ? » proposé après un échauffement ou un match envoie, seulement si tu appuies sur Envoyer, le visage, les étiquettes et les mots que tu as choisis, avec ce dont il s'agit (le score de l'échauffement et chacun de ses exercices avec son résultat, ou la carte et le score du match), l'identifiant de ton installation et la version de l'application. La commande <i>!report</i> du serveur d'entraînement envoie ce que tu tapes avec l'exercice en cours, l'endroit où tu étais sur la carte, l'identifiant de ton installation et la version de l'application.</p>
 <ul><li><b>Finalité :</b> corriger et améliorer l'application. <b>Base légale :</b> ton consentement, donné en envoyant.</li>
 <li><b>Conservation :</b> le signalement attend chez l'hébergeur que l'ordinateur de l'éditeur le récupère (en général dans l'heure), puis y est supprimé ; l'éditeur le garde jusqu'à ce que le problème soit réglé, un an au plus.</li>
 <li>Pour faire supprimer un signalement ou savoir ce que nous gardons : écris-nous.</li></ul>
 <h2>5. Statistiques d'usage anonymes (tu peux les désactiver)</h2>
-<p>Pour savoir quelles parties de l'application servent et lesquelles ne servent pas, et la retravailler sur cette base, l'application compte, par jour : les pages ouvertes et le temps passé sur chacune (seulement quand la page est affichée), les boutons utilisés (désignés par la page et l'élément, jamais par ce qui y est écrit), le nombre d'erreurs rencontrées par la page, le temps où Live tourne pendant un match, ainsi que la version de l'application et une classe de taille d'écran. Rien d'autre : aucun identifiant (pas même celui de l'installation), aucun SteamID, aucun pseudo, rien de ce que tu écris, aucune donnée de match.</p>
+<p>Pour savoir quelles parties de l'application servent et lesquelles ne servent pas, et la retravailler sur cette base, l'application compte, par jour : les pages ouvertes et le temps passé sur chacune (seulement quand la page est affichée), les boutons utilisés et les volets dépliés (désignés par la page et l'élément, jamais par ce qui y est écrit), le nombre d'erreurs rencontrées par la page, le temps où Live tourne pendant un match, ainsi que la version de l'application et une classe de taille d'écran. Rien d'autre : aucun identifiant (pas même celui de l'installation), aucun SteamID, aucun pseudo, rien de ce que tu écris, aucune donnée de match.</p>
 <ul><li>Une journée terminée est envoyée à ce site, ajoutée aux totaux de ce jour pour tous les joueurs, et le rapport lui-même est jeté : ne restent que des sommes par jour, qui ne peuvent être reliées à personne. Ton adresse IP n'est pas conservée (voir 3 pour l'empreinte salée du jour qui limite les envois).</li>
 <li><b>Base légale :</b> notre intérêt légitime à mesurer l'usage de l'application, dans les conditions fixées par la CNIL pour la mesure d'audience exemptée de consentement (statistiques anonymes, pour l'éditeur seul). <b>Tu peux t'y opposer à tout moment</b> : Réglages → Statistiques d'utilisation → Désactiver ; plus rien n'est compté ni envoyé. L'application te le signale à sa première ouverture.</li>
 <li><b>Conservation :</b> les totaux par jour, 25 mois au plus ; les compteurs gardés sur ton PC, 30 jours.</li></ul>
@@ -530,10 +546,10 @@ PRIVACY = {
 <h2>7. Ce que l'application fait sur ton PC (rien ne nous est envoyé)</h2>
 <ul><li><b>Code d'historique des matchs (et ta propre clé Steam Web API, si tu en ajoutes une) :</b> enregistrés dans <code>out/settings.json</code> sur ton PC, envoyés à l'API Steam de Valve pour lister tes matchs, directement avec ta clé ou par ce site (voir 6).</li>
 <li><b>Les démos de tes matchs</b> (téléchargées depuis les serveurs de Valve via ton client Steam) et ce que l'application en extrait, y compris les autres joueurs de tes matchs (leurs SteamID et pseudos, comme dans toute démo) : traités sur ton PC pour te coacher, conservés sur ton PC.</li>
-<li><b>Voix (facultatif, désactivé par défaut) :</b> l'application peut enregistrer ton micro pendant tes matchs et le transcrire sur ton PC. Enregistrer tes coéquipiers (la sortie son de ton PC) demande leur accord à chaque match ; l'application ne le démarre qu'après ta confirmation en jeu. Les enregistrements ne quittent jamais ton PC. En France, enregistrer la parole d'autrui sans son consentement est puni par l'article 226-1 du Code pénal.</li>
-<li><b>Services contactés depuis ton PC</b> quand tu utilises la fonction concernée, selon leurs propres politiques : Valve (API Steam, Steam Community, le coordinateur de jeu via ton client Steam, serveurs de démos), l'API publique de Leetify (statistiques des joueurs que tu analyses), GitHub (radars des maps, un livre de lineups), Hugging Face (le modèle de reconnaissance vocale, si tu utilises la voix).</li></ul>
+<li><b>Voix (facultatif, désactivé par défaut) :</b> l'application peut enregistrer ton micro pendant tes matchs et le transcrire sur ton PC. Enregistrer tes coéquipiers (la sortie son de ton PC) demande leur accord à chaque match ; l'application ne le démarre qu'après ta confirmation, en jeu ou sur la page Live. Les enregistrements ne quittent jamais ton PC. En France, enregistrer la parole d'autrui sans son consentement est puni par l'article 226-1 du Code pénal.</li>
+<li><b>Services contactés depuis ton PC</b> quand tu utilises la fonction concernée, selon leurs propres politiques : Valve (API Steam, Steam Community, le coordinateur de jeu via ton client Steam, serveurs de démos), l'API publique de Leetify (statistiques des joueurs analysés, toi compris : leur SteamID est envoyé à chaque analyse), GitHub (radars des maps, un livre de lineups), PyPI (un petit module pour ouvrir les démos .zst de FACEIT, installé à la première que tu importes), Hugging Face (le modèle de reconnaissance vocale, si tu utilises la voix). Sous Linux, aussi PyPI pour les modules Python de l'application, GitHub pour le petit outil qui liste tes matchs (boiler-writter), et AlliedModders et GitHub pour les modules du serveur d'entraînement.</li></ul>
 <h2>8. La base fournie avec l'application</h2>
-<p>L'application contient des tables de référence calculées à partir de démos de matchmaking de Counter-Strike 2. Chaque joueur y a un identifiant inventé et aucun pseudo. Les matchs professionnels (issus des démos publiques publiées par HLTV.org) gardent les noms publics des joueurs ; si tu es l'un d'eux et veux qu'une donnée soit retirée, contacte-nous.</p>
+<p>L'application contient des tables de référence calculées à partir de démos de matchmaking de Counter-Strike 2. Chaque joueur y a un identifiant inventé et aucun pseudo. Les matchs professionnels (issus des démos publiques publiées par HLTV.org) et ceux de LAN françaises amateurs et semi-pros (issus des démos publiées par white-gaming.fr) gardent les noms publics des joueurs et leur SteamID ; si tu es l'un d'eux et veux qu'une donnée soit retirée, contacte-nous.</p>
 <h2>9. Tes droits</h2>
 <p>Le RGPD te donne un droit d'accès, de rectification et d'effacement de tes données personnelles, de limitation et d'opposition à leur traitement, de portabilité et de retrait de ton consentement. Contact : <a href="mailto:{CONTACT}">{CONTACT}</a>. Tu peux aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr">www.cnil.fr</a>).</p>
 <h2>10. Où sont les données</h2>
@@ -543,20 +559,20 @@ PRIVACY = {
 
 TERMS = {
 "en": f"""<div class="doc"><h1>Terms of use and legal notice</h1><p class="note">Last updated: {UPDATED['en']}</p>
-<h2>1. The app</h2><p>Wily is a free app for Windows and Linux that analyzes your Counter-Strike 2 matches on your PC and coaches you during, before and after them. It is an alpha, the first version open to all: features can change, break or stop.</p>
+<h2>1. The app</h2><p>Wily is a free app for Windows and Linux that analyzes your Counter-Strike 2 matches on your PC and coaches you during, before and after them. It is an alpha, an early version open to all: features can change, break or stop.</p>
 <h2>2. Free, as is</h2><p>The app is provided free of charge and "as is", without warranty that it is accurate, uninterrupted or fit for a particular purpose. Its advice comes from statistics and can be wrong.</p>
 <h2>3. Your use</h2><p>You may use the app for your own, non-commercial use. You may not sell it or distribute modified versions of it. You are responsible for using it lawfully: recording other people's voices needs their consent (in France, article 226-1 of the Penal Code), and the app records your teammates only after you confirm they agreed.</p>
-<h2>4. Fair play</h2><p>The app only uses what Valve provides for third-party tools: Game State Integration, the console log the game writes, the Steam Web API and your matches' demos. It never reads the game's memory or network traffic and never acts in the game for you. The training server is a separate local copy of the game that only you join. Valve alone decides how its rules apply.</p>
+<h2>4. Fair play</h2><p>From the game, the app only uses what Valve provides for third-party tools: Game State Integration, the console log the game writes, the Steam Web API and your matches' demos. It never reads the game's memory or network traffic and never acts in the game for you. The training server is a separate local copy of the game that only you join. Valve alone decides how its rules apply.</p>
 <h2>5. Valve</h2><p>Wily is not affiliated with, endorsed or sponsored by Valve Corporation. Counter-Strike, Counter-Strike 2, CS2 and Steam are trademarks of Valve Corporation.</p>
 <h2>6. Third-party components</h2><p>The app ships third-party software and data under their own licenses: see <a href="licenses.html">Licenses</a>.</p>
 <h2>7. Liability</h2><p>As far as the law allows, the publisher is not liable for indirect damage, loss of data or of in-game results caused by the app. Nothing in these terms limits a liability the law does not allow to limit.</p>
 <h2>8. Law</h2><p>These terms are governed by French law. If you are a consumer, you keep the protection of the mandatory rules of your country.</p>
 <h2>9. Legal notice</h2><p><b>Publisher and director of publication:</b> {PUBLISHER}, <a href="mailto:{CONTACT}">{CONTACT}</a>.<br><b>Host:</b> {HOST}.</p></div>""",
 "fr": f"""<div class="doc"><h1>Conditions d'utilisation et mentions légales</h1><p class="note">Dernière mise à jour : {UPDATED['fr']}</p>
-<h2>1. L'application</h2><p>Wily est une application gratuite pour Windows et Linux qui analyse tes matchs de Counter-Strike 2 sur ton PC et te coache pendant, avant et après. C'est une alpha, la première version ouverte à tous : ses fonctions peuvent changer, casser ou s'arrêter.</p>
+<h2>1. L'application</h2><p>Wily est une application gratuite pour Windows et Linux qui analyse tes matchs de Counter-Strike 2 sur ton PC et te coache pendant, avant et après. C'est une alpha, une version encore jeune, ouverte à tous : ses fonctions peuvent changer, casser ou s'arrêter.</p>
 <h2>2. Gratuite, en l'état</h2><p>L'application est fournie gratuitement et « en l'état », sans garantie d'exactitude, de continuité ou d'adéquation à un usage particulier. Ses conseils viennent de statistiques et peuvent se tromper.</p>
 <h2>3. Ton usage</h2><p>Tu peux utiliser l'application pour ton usage personnel et non commercial. Tu ne peux ni la vendre ni en distribuer des versions modifiées. Tu es responsable d'un usage conforme à la loi : enregistrer la parole d'autrui exige son consentement (article 226-1 du Code pénal), et l'application n'enregistre tes coéquipiers qu'après ta confirmation de leur accord.</p>
-<h2>4. Fair-play</h2><p>L'application n'utilise que ce que Valve fournit aux outils tiers : le Game State Integration, le journal de console écrit par le jeu, l'API Steam et les démos de tes matchs. Wily ne lit jamais la mémoire du jeu ni son trafic réseau et n'agit jamais en jeu à ta place. Le serveur d'entraînement est une copie locale séparée du jeu que toi seul rejoins. Valve reste seul juge de l'application de ses règles.</p>
+<h2>4. Fair-play</h2><p>Du jeu, l'application n'utilise que ce que Valve fournit aux outils tiers : le Game State Integration, le journal de console écrit par le jeu, l'API Steam et les démos de tes matchs. Wily ne lit jamais la mémoire du jeu ni son trafic réseau et n'agit jamais en jeu à ta place. Le serveur d'entraînement est une copie locale séparée du jeu que toi seul rejoins. Valve reste seul juge de l'application de ses règles.</p>
 <h2>5. Valve</h2><p>Wily n'a aucun lien avec Valve Corporation : ni affiliation, ni approbation, ni sponsoring de sa part. Counter-Strike, Counter-Strike 2, CS2 et Steam sont des marques de Valve Corporation.</p>
 <h2>6. Composants tiers</h2><p>L'application contient des logiciels et des données de tiers sous leurs propres licences : voir <a href="licenses.html">Licences</a>.</p>
 <h2>7. Responsabilité</h2><p>Dans la mesure permise par la loi, l'éditeur n'est pas responsable des dommages indirects, pertes de données ou de résultats en jeu causés par l'application. Rien dans ces conditions ne limite une responsabilité que la loi ne permet pas de limiter.</p>
@@ -584,12 +600,12 @@ Require all denied
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "no-referrer"
 Header always set Content-Security-Policy "default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-<FilesMatch "^latest\\.json(\\.sig)?$">
+<FilesMatch "^(latest|notices)\\.json(\\.sig)?$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
 # pages, stylesheet and script checked with the server at each visit, a 304 when unchanged (17/12: with no header,
-# browsers kept the 10/10 stylesheet for days under the 03/11 pages)
-<FilesMatch "\\.(html|css|js|xml|txt)$">
+# browsers kept the 10/10 stylesheet for days under the 03/11 pages); the installers too (22/12)
+<FilesMatch "\\.(html|css|js|xml|txt|exe|sh)$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
@@ -626,9 +642,9 @@ def llms_txt(rel):
 > Wily is a free, open-source (Apache 2.0) coach for Counter-Strike 2 (CS2) on Windows and Linux. On a local training
 > server, bots replay the exact duels and clutches where you died in your real matches; during matches it gives live
 > advice on a second screen (Game State Integration); after them it reviews your demos round by round. It runs on your PC,
-> with no account, and reads only what Valve provides (no memory reading, no cheating).
+> with no account, and reads from the game only what Valve provides (no memory reading, no cheating).
 
-{ver} Alpha: the first version open to all players. Made by {PUBLISHER} (France). Not affiliated with Valve Corporation.
+{ver} Alpha: an early version open to all players. Made by {PUBLISHER} (France). Not affiliated with Valve Corporation.
 
 ## Pages
 
@@ -711,7 +727,7 @@ def build():
             pages[f] = (l, title, body(C))
             descs[f] = d
     for f, (lang, title, body) in pages.items():
-        open(os.path.join(OUT, f), "w", encoding="utf-8").write(page(lang, title, body, f, descs.get(f, desc[lang])))
+        open(os.path.join(OUT, f), "w", encoding="utf-8").write(media_v(page(lang, title, body, f, descs.get(f, desc[lang]))))
     open(os.path.join(OUT, ".htaccess"), "w", encoding="utf-8", newline="\n").write(HTACCESS)
     open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write(
         f"User-agent: *\nDisallow: /api/\nDisallow: /releases/\n\nSitemap: {SITE}/sitemap.xml\n")

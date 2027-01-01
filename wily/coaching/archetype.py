@@ -1,6 +1,6 @@
 """Player archetype from weapons, movement, game sense, playstyle and reactions, relative to the reference base."""
 from wily.insights.nades import _timer  # the game clock (1:55 at the start of the round)
-from wily.core.i18n import N_, tr
+from wily.core.i18n import N_, colon, tr
 import numpy as np
 import pandas as pd
 
@@ -252,7 +252,7 @@ def profile(steamid, xhair_pct=None):
                           "peers": fmt(peers[m].median(), KIND.get(m, "n")), "best": fmt(top[m].median(), KIND.get(m, "n"))})
     role = ROLES[main]
     name = tr("Versatile rifler, leaning {role}", role=tr(role["name"])) if versatile else tr(role["name"])
-    desc = [f"{tr('Versatile profile') if versatile else tr(role['name'])}: {tr(role['what'])}"]
+    desc = [f"{tr('Versatile profile') if versatile else tr(role['name'])}{colon()}{tr(role['what'])}"]
     desc.append(tr("Weapons: {r}% of your kills with rifles, {a}% with the AWP, {s}% with SMGs, {p}% with pistols.", r=weapons['shares']['rifles'],
                    a=weapons['shares']['AWP'], s=weapons['shares']['SMG'], p=weapons['shares']['pistols'])
                 + (" " + tr("Favorites: {list}.", list=", ".join(f"{t['weapon']} ({t['kills']})" for t in weapons["top"][:3])) if weapons["top"] else ""))

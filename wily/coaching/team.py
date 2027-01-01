@@ -18,7 +18,7 @@ import pandas as pd
 from wily.core import config
 from wily.coaching import knowledge as K
 from wily.demos.map_analysis import humanize
-from wily.core.i18n import N_, num, tr, trn, tr_static
+from wily.core.i18n import N_, colon, num, tr, trn, tr_static
 
 # the zone groups' names (R.group()): English while the plan is built, translated where it is saved
 _GROUPS = [N_("A site"), N_("B site"), N_("Mid"), N_("A approach (T side)"), N_("B approach (T side)"), N_("CT side / rotations"), N_("Spawns")]
@@ -895,7 +895,7 @@ def build(ids, owner=None):
                          "t_plays": plays, "vocab": vocabulary(ref, R), "plants": (meta.get(mp) or {}).get("plants") or {},
                          "levels": ref.get("levels"), "site_px": {L: (TH or {}).get("geo_sites", {}).get(L, {}).get("px") for L in ("A", "B")} if TH else (meta.get(mp) or {}).get("site_px"),
                          "videos": K.src(*K.MAP_VIDEOS.get(mp, []))}
-    ct_summary = {sid: " · ".join(f"{mp[3:].capitalize()}: {lab}" for mp, lab in d.items()) for sid, d in ct_by_member.items()}
+    ct_summary = {sid: " · ".join(f"{mp[3:].capitalize()}{colon()}{lab}" for mp, lab in d.items()) for sid, d in ct_by_member.items()}
     plan = {"id": team_id(ids), "created": dt.datetime.now().isoformat(timespec="minutes"), "owner": str(owner or ids[0]),
             "members": [{"steamid": m["steamid"], "name": m["name"], "archetype": m["arch"].get("name"), "icon": m["arch"].get("icon"),
                          "light": m["light"], "has_scores": m["has_scores"], "scores": m["scores"],
@@ -908,7 +908,6 @@ def build(ids, owner=None):
             "playbook": [{**{k: v for k, v in p.items() if k != "src"}, "src": K.src(*p["src"])} for p in K.PLAYBOOK
                          if set(p["tags"]) & {"rotation", "retake", "advantage", "postplant"}],
             "party": {k: {"title": v["title"], "items": v["items"], "src": K.src(*v["src"])} for k, v in K.PARTY.items()}}
-    plan["party_key"] = {2: "duo", 3: "trio", 4: "quatuor", 5: "five"}[len(M)]
     config.write_json(os.path.join(TEAMS, f"{plan['id']}.json"), tr_static(json.loads(json.dumps(plan, default=str))))   # its fixed sentences in the player's language
     return plan
 

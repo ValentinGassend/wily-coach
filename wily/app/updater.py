@@ -132,8 +132,9 @@ def _available(man, cur):
 def check(force=False):
     """latest.json and its signature: what can be installed. Kept in out/update.json."""
     st = _state()
-    due = st.get("next", st.get("checked", 0) + EVERY)
-    if not enabled() or (not force and time.time() < due <= time.time() + EVERY):   # later than that: noted while the clock was ahead
+    due, by = st.get("next", st.get("checked", 0) + EVERY), current().get("build")
+    # later than that: noted while the clock was ahead. Another version's check: this one makes its own at its first start (18/12: its messages came up to 6 hours late)
+    if not enabled() or (not force and st.get("by") == by and time.time() < due <= time.time() + EVERY):
         return status()
     try:
         raw = _get(URL + "latest.json").read()
@@ -153,7 +154,7 @@ def check(force=False):
             got["notices"] = []
     except Exception as e:   # offline: the last ones kept
         print("notices:", e, flush=True)
-    _note(**got)
+    _note(by=by, **got)
     return status()
 
 
@@ -634,6 +635,18 @@ def _old_layout_gone():
     return n
 
 
+def _made_again():
+    """What the version before wrote from the base, with this one's rules (26/12): the list of the pros when it names someone
+    else (0.0.2 and 0.0.3 put 588 players of amateur LANs in it), each profile at its next update."""
+    from wily.app import build_app, pipeline
+    from wily.base import proref
+    pipeline.recount_all()
+    f = os.path.join(build_app.SITE, "pros.json")
+    pros = proref.load()
+    if pros and {str(p.get("steamid")) for p in config.read_json(f, []) or []} - set(map(str, pros[0].index)):
+        config.write_json(f, proref.pro_profiles())
+
+
 def after_start(reread=None):
     """At start-up: the old layout's files gone (an update to the new tree), a base left half written made whole, what the
     update left on the disk removed, the profile analyzed again when a base came with it (three tries at most: a PC
@@ -659,6 +672,10 @@ def after_start(reread=None):
     if left:
         _mine_again()
     if new:
+        try:
+            _made_again()
+        except Exception as e:
+            print("update: made again:", type(e).__name__, e, flush=True)
         _note(started=cur["build"])
         if reread:
             reread()

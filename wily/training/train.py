@@ -2833,7 +2833,7 @@ def clip_drills(sid, mp):
             if chk and not chk.get("ok"):
                 continue   # the guided bot found no way of throwing it that lands
             name = {"smoke": i18n.tr("Smoke"), "flash": i18n.tr("Flash"), "he": "HE", "molotov": i18n.tr("Molotov")}[typ]
-            seen = i18n.tr("{n} throws in the base, {p} by pros", n=x['uses'], p=x['pro_uses']) if x.get("uses") else i18n.tr("not in the base yet")
+            seen = i18n.trn(x["uses"], "{n} throw in the base, {p} by pros", "{n} throws in the base, {p} by pros", p=x['pro_uses']) if x.get("uses") else i18n.tr("not in the base yet")
             out.append({"id": f"clip:{c['id']}:{i}", "kind": "nade", "map": mp, "clip": c["id"], "step": i,
                         "title": f"{name} → {x['to']}" + (f" ({i + 1}/{n})" if n > 1 else ""),
                         "tip": f"{i18n.tr(c['title'])} · " + i18n.tr("@{handle}'s clip", handle=c['handle']) + f" · {seen}",
@@ -3137,7 +3137,7 @@ def build(sid, minutes=20, where="random", difficulty=2, focus=None, record=True
     mine = maps(sid)
     base = base_maps()
     if not mine and not any(m in base for m in str(where).split(",")):
-        raise ValueError("no match with a demo yet")
+        raise ValueError(i18n.tr("no match with a demo yet"))
     names = list(mine)
     try:
         S = struggles(sid)
@@ -3265,7 +3265,7 @@ def build(sid, minutes=20, where="random", difficulty=2, focus=None, record=True
             if drills:
                 blocks.append({"map": mp, "kind": kind, "seconds": int(secs), "drills": drills})
     if not blocks:
-        raise ValueError(i18n.tr("nothing of this module on this map yet") if focus else "nothing to train on these maps yet")
+        raise ValueError(i18n.tr("nothing of this module on this map yet") if focus else i18n.tr("nothing to train on these maps yet"))
     chosen = chosen or list(dict.fromkeys(b["map"] for b in blocks))   # a focus Crossfire on the aim map
     sid_ = f"{tag}_{time.strftime('%Y%m%d_%H%M%S')}" if tag else time.strftime("s%Y%m%d_%H%M%S")   # tag: a self-test's
     sess = {"id": sid_, "minutes": minutes, "where": where, "maps": chosen, "difficulty": int(difficulty),
@@ -3513,18 +3513,6 @@ def last_session(p=None):
             "ok": sum(1 for d in drills if d["ok"]), "n": len(drills), "drills": drills, "again": again}
 
 
-def _game_running():
-    """The game runs (the training server is a cs2.exe too: the one started with -dedicated)."""
-    import subprocess
-    if os.name != "nt":   # Linux: the game's process and its command line through psutil
-        import psutil
-        return any(config.is_cs2(p.info.get("name")) and "-dedicated" not in " ".join(p.info.get("cmdline") or [])
-                   for p in psutil.process_iter(["name", "cmdline"]))
-    ps = "Get-CimInstance Win32_Process -Filter \"name='cs2.exe'\" | ForEach-Object { $_.CommandLine }"
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, creationflags=replay.NO_WINDOW)
-    return any(ln.strip() and "-dedicated" not in ln for ln in r.stdout.splitlines())
-
-
 def _console():
     from wily.live import chatcalls
     f = chatcalls.console_file()
@@ -3605,8 +3593,16 @@ def _launch_game():
     _open("steam://run/730")
 
 
+def _server_up():
+    """The server the game is sent to is still wanted: Stop forgets it (25/12: the game was sent there all the same, twice,
+    up to 3 minutes later)."""
+    return bool(replay._state().get("pid"))
+
+
 def _wait_menu(start):
     for _ in range(180):
+        if not _server_up():
+            return
         if _menu_since(start):
             break
         time.sleep(1)
@@ -3622,20 +3618,25 @@ def _connect():
     the 06/10 19:57 drop was that too) is said in Prepare (replay.JOIN) instead of waiting."""
     urls = [f"steam://rungame/730/76561202255233023/+connect%20127.0.0.1:{replay.PORT}", f"steam://connect/127.0.0.1:{replay.PORT}"]
     recent = _LAUNCH and time.time() - _LAUNCH.get("t", 0) < 240
-    if not _game_running() and not (recent and time.time() - _LAUNCH["t"] < 60):
+    replay.JOIN.clear()   # why the last try failed: gone with it
+    if not config.game_open() and not (recent and time.time() - _LAUNCH["t"] < 60):
         _launch_game()
         _wait_menu(_LAUNCH["start"])
     elif recent and not _menu_since(_LAUNCH["start"]):
         _wait_menu(_LAUNCH["start"])   # started a moment ago (play()): its menu first
     f = _console()
-    replay.JOIN.clear()
     replay.JOIN.update(state="joining", t=time.time())
     for url in urls:
+        if not _server_up():
+            replay.JOIN.clear()
+            return False
         start = os.path.getsize(f) if f else 0
         _open(url)
         t0, wait, loading = time.time(), (30 if url.startswith("steam://rungame") else 60), False
         while time.time() - t0 < wait:
             time.sleep(1)
+            if not _server_up():
+                break
             h = replay.heartbeat()
             if h and h.get("humans"):
                 time.sleep(10)   # still there 10 s later: in game (a connect cut while loading drops you before)
@@ -3651,9 +3652,12 @@ def _connect():
                 replay.JOIN.update(state="refused", why=why, t=time.time())
                 print("training join:", why, flush=True)
                 return False
-        if loading:
+        if loading and _server_up():
             replay.JOIN.update(state="failed", why=i18n.tr("CS2 reached the server but did not get into the game"), t=time.time())
             return False   # it got to the server but not in the game: no second connect (Prepare's Rejoin is there)
+    if not _server_up():
+        replay.JOIN.clear()
+        return False
     replay.JOIN.update(state="failed", why=i18n.tr("CS2 did not reach the training server"), t=time.time())
     return False
 
@@ -3704,9 +3708,9 @@ def play_recette(sid, difficulty=2, seed=None):
     """The recette played as one Play: built, the server on its first map, the plugin told, the game sent to it."""
     import threading
     if not replay.claim("the recette"):
-        raise RuntimeError(f"{replay.busy()} is starting on the training server: wait for it")
+        raise RuntimeError(i18n.tr("{what} is starting on the training server: wait for it", what=replay.busy()))
     try:
-        if not _game_running():
+        if not config.game_open():
             _launch_game()
         sess = recette_build(sid, difficulty, seed)
         replay.start(sess["blocks"][0]["map"])
@@ -3724,8 +3728,8 @@ def play(sid, minutes=20, where="random", difficulty=2, focus=None, exec_key=Non
     """One Play: the session built, the server on its first map, the plugin told, and the game sent to the server
     (started first if it is closed). You only follow what the game shows."""
     import ctypes
-    if not replay.claim("a warm-up"):
-        raise RuntimeError(f"{replay.busy()} is starting on the training server: wait for it")
+    if not replay.claim(i18n.N_("a warm-up")):
+        raise RuntimeError(i18n.tr("{what} is starting on the training server: wait for it", what=replay.busy()))
     try:
         # the build reads the hard disk a while: below the server and the game (the request's thread only)
         ctypes.windll.kernel32.SetThreadPriority(ctypes.windll.kernel32.GetCurrentThread(), -1)
@@ -3746,14 +3750,17 @@ def _play(sid, minutes, where, difficulty, focus=None, exec_key=None, weapon=Non
     named = [m for m in str(where).split(",") if m in maps(sid) or m in base_maps()]
     if focus in FOCUS:   # a focus block: one map
         named = named[:1]
-    for m in named:   # before anything starts: past 5 minutes the plugin goes on to it by itself, with nobody to say it is gone
-        replay._has_map(m)
+    replay.JOIN.clear()
+    # before anything starts: past 5 minutes the plugin goes on to it by itself, with nobody to say it is gone. Looked for in
+    # the game: the server's copy may be a CS2 update behind, linked again at its start (25/12: a map just added was refused)
+    for m in named:
+        replay.in_game(m)
     cf = next((m for m in named if (crossfire.load(m, build=False) or {}).get("spots")), None)   # Crossfire's map (13/10)
     if focus in FOCUS and focus != "crossfire":
         first = next(iter(named), None)
     else:   # 5 min: no aim, straight to the map
         first = (cf or aim_map()) if focus == "crossfire" or aim_seconds(minutes) else next(iter(named), None)
-    if not _game_running():   # CS2 comes up while the session is built (its menu is needed before a connect)
+    if not config.game_open():   # CS2 comes up while the session is built (its menu is needed before a connect)
         _launch_game()
     pre = threading.Thread(target=lambda: _quiet_start(first), daemon=True) if first else None
     if pre:   # the server starts while the session is built (06/10: a minute and a half before anything happened)

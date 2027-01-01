@@ -5,6 +5,7 @@ import glob
 import json
 import os
 import re
+import urllib.parse
 import urllib.request
 
 from wily.core import config
@@ -41,8 +42,10 @@ def resolve_steamid(s):
     site didn't answer, so nothing is known about it."""
     s = str(s).strip().rstrip("/")
     m = re.search(r"(7656\d{13})", s)
-    url = f"https://steamcommunity.com/profiles/{m.group(1)}" if m else \
-        (s if s.startswith("http") else f"https://steamcommunity.com/id/{s}")
+    # the link as it is pasted: with or without https://, and what follows the name (/games, ?l=french) left out (25/12)
+    v = re.search(r"steamcommunity\.com/id/([^/?#\s]+)", s, re.I)
+    url = f"https://steamcommunity.com/profiles/{m.group(1)}" if m else f"https://steamcommunity.com/id/{v.group(1)}" if v else \
+        (s if s.startswith("http") else f"https://steamcommunity.com/id/{urllib.parse.quote(s, safe='')}")
     try:
         xml = _get(url + "/?xml=1").decode("utf-8", "replace")
         sid = re.search(r"<steamID64>(\d+)</steamID64>", xml)

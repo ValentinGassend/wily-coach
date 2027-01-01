@@ -165,7 +165,7 @@ def grenade_audit(steamid, my_matches):
             continue
         meta = json.load(open(mp, encoding="utf-8"))
         if meta["map"] in maps:
-            g = pd.read_parquet(os.path.join(pro_dir, pid, "grenades.parquet")).assign(map=meta["map"])
+            g = pd.read_parquet(os.path.join(pro_dir, pid, "grenades.parquet")).assign(map=meta["map"], lan=pid.startswith("pro_lan_"))
             pro.append(g)
     pro = pd.concat(pro, ignore_index=True) if pro else pd.DataFrame()
     out = {}
@@ -201,7 +201,7 @@ def grenade_audit(steamid, my_matches):
                 how = " + ".join(x for x, ok in (("jumpthrow", b.jump), ("running", b.speed > 150), ("crouching", b.crouch)) if ok) or "standing still"
                 res["missing"].append({"type": b["type"], "from": humanize(str(b.zone), m), "to": humanize(str(b.land_zone), m) if b.land_zone else None,
                                        "pro_uses": int(len(g)), "side": b.side, "t": round(float(g.t.median())), "how": how,
-                                       "by": str(b.thrower_name), "setpos": f"setpos {b.X:.1f} {b.Y:.1f} {b.Z:.1f}; setang {b.pitch:.2f} {b.yaw:.2f} 0",
+                                       "by": None if b.lan else str(b.thrower_name), "setpos": f"setpos {b.X:.1f} {b.Y:.1f} {b.Z:.1f}; setang {b.pitch:.2f} {b.yaw:.2f} 0",
                                        "from_px": [round(b.px), round(b.py)], "to_px": [round(b.land_px), round(b.land_py)], "level": b.level})
             res["missing"].sort(key=lambda x: -x["pro_uses"])
             res["missing"] = res["missing"][:10]

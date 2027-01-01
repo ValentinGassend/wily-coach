@@ -276,7 +276,7 @@ function vPathStuff(p,g,r){const E=((((p.advice.plan||{}).nades||{}).maps||{})[g
   return `<div class="vstuff">${L.map(x=>`<span style="--c:${NADE_C[x.type]||"#ccc"}"><i>${vLetter[x.type]||"?"}</i>${vShort(x.to)}<small>${esc(x.from||"")} · ${esc(HOWL(x.how||""))}${x.timer?` · ${x.timer}`:""}</small></span>`).join("")}</div>`}
 // hostage maps: the CTs' ways (attack: rounds won; defense: share of the CT walks, where they come from)
 function vHostRoutes(p,g,def){const W=hostageRank(p,g);if(!W)return "";
-  return vHead(def?tl("THEY COME FROM · OF CT WALKS"):tl("YOUR WAYS · ROUNDS WON"))+vRows(W.rows.map((r,i)=>({l:`${r.rank} · ${vShort(r.route.zones.slice(-2).join(" > "))} · ${clock(r.t_end)}`,v:def?r.share:r.wr,c:r.col,o:[1,.8,.65][i]})))}
+  return vHead(def?tl("THEY COME FROM · OF CT WALKS"):tl("YOUR WAYS · ROUNDS WON"))+vRows(W.rows.map((r,i)=>({l:`${r.rank} · ${clock(r.t_end)} · ${vShort(r.route.zones.slice(-2).join(" > "))}`,v:def?r.share:r.wr,c:r.col,o:[1,.8,.65][i]})))}
 // a lineup book of the map (made by a player: where to stand, where to aim): the lineups of the site you go to for the
 // grenades you have (none yet at the buy time: the site's), two at most, as the aim picture and the title
 function bookFor(p,g,r){const B=((p.advice.plan||{}).lineups||{})[g.map];if(!B||!(B.lineups||[]).length)return null;let sites=[];
@@ -423,7 +423,7 @@ function nowVisual(p,g,following){
       const left=g.phase_left!=null?g.phase_left:Math.max(0,RLEN()-el);
       if(left<=45)put("alert",`<div class="vbig bad"><b>${tl("PLANT")} ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,"0")}</b><span>${left>20?tl("commit now"):tl("plant or save")}</span></div>`);
       else if(!dead&&!TDm)put("tchips",vTchips(p,g))}}
-  else if(ph==="over"){const nx=nextBuy(p,g);put("call",`<div class="vsit"><span>${tl("ROUND {n}",{n:g.round})}</span>${g.win_team?`<b class="${g.win_team===g.side?"good":"bad"}">${g.win_team===g.side?tl("WON"):tl("LOST")}</b>`:""}</div>${nx?`<div class="vnext">${tl("Next round")} · <b>${nx}</b></div>`:""}`)}
+  else if(ph==="over"){const nx=g.map_phase==="gameover"?null:nextBuy(p,g);put("call",`<div class="vsit"><span>${tl("ROUND {n}",{n:g.round})}</span>${g.win_team?`<b class="${g.win_team===g.side?"good":"bad"}">${g.win_team===g.side?tl("WON"):tl("LOST")}</b>`:""}</div>${nx?`<div class="vnext">${tl("Next round")} · <b>${nx}</b></div>`:""}`)}
   const html=slotted(g,P);
   return `<div class="vz">${html||`<div class="vsit"><span>${tl("ROUND {n}",{n:g.round||""})}</span></div>`}</div>`}
 // the buy notification of the full-screen view: one compact card, no paragraph, never scrolls

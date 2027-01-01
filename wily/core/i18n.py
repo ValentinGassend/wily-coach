@@ -85,6 +85,12 @@ def current():
     return _LANG["v"]
 
 
+def changed():
+    """The language was just saved: read again at the next call, not a second later (18/12: an announcement stayed in the
+    language before, on the page loaded right after the choice)."""
+    _LANG["t"] = None
+
+
 def page_lang(header):
     """The page's language for a request: the choice in Settings, else the browser's (remembered for the analyses)."""
     s = config.settings()
@@ -94,6 +100,7 @@ def page_lang(header):
     if s.get("ui_lang_seen") != v:
         s["ui_lang_seen"] = v
         config.save_settings(s)
+        changed()   # 26/12: the first page's first answers were still in English
     return v
 
 
@@ -136,6 +143,11 @@ _THOUSANDS = {"en": ",", "fr": "\u202f", "de": ".", "ru": "\u202f", "pt": ".", "
 def num(v, lang=None):
     """A whole number as the language writes it (21/10: "4,300 $" in French): 4,300 · 4 300 · 4.300."""
     return f"{int(round(v)):,}".replace(",", _THOUSANDS.get(lang or current(), ","))
+
+
+def colon(lang=None):
+    """The colon between two texts the code puts together, as the language writes it (French: a no-break space first)."""
+    return {"fr": "\u00a0: ", "zh": "\uff1a"}.get(lang or current(), ": ")
 
 
 def fill(s, kw):
@@ -195,7 +207,8 @@ def _source():
 # word of the team plan's groups), whatever they say
 _KEEP = frozenset(("zone", "name", "from", "to", "key", "gate", "site", "map", "place", "land", "id", "kind", "type", "side", "role",
                    "k", "to_key", "from_key", "zones", "route", "lane", "verdict", "level", "status", "template", "metric", "unit",
-                   "result", "dyn", "tags", "src", "url", "icon", "weapon", "steamid", "group_key", "category", "cat", "unit_n"))
+                   "result", "dyn", "tags", "src", "url", "icon", "weapon", "steamid", "group_key", "category", "cat", "unit_n",
+                   "party_mode"))
 
 
 def tr_static(obj, lang=None):
