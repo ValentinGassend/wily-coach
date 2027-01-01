@@ -255,27 +255,33 @@ def pending_demos(reg, sid, own=False):
                  or own and m.get("me") and acc in (m.get("accounts") or [acc]) and not config.has_demo(mid) and not out_of_reach(mid))}
 
 
+def _disk_full():
+    import shutil
+    try:
+        return shutil.disk_usage(config.CACHE).free < 200 * 2 ** 20
+    except OSError:
+        return False
+
+
+NO_ROOM = set()   # the matches whose demo is here but could not be read for want of room on the disk
+
+
 def _demo_cause(m, e):
     """Why this match's demo did not come (why.py)."""
     import errno
-    import shutil
     if isinstance(e, DemoGone):   # Valve's site doesn't have it: kept about a month, there a few minutes after the match
         return "gone" if not _recent(m) else "soon" if _recent(m, 1 / 3) else "nodemo"
     e = getattr(e, "err", None) or e   # DemoCut: what stopped it
     if hasattr(e, "code"):   # an HTTPError: Valve's demo server answered, with an error (502, 503)
         return "vsite"
-    try:
-        full = shutil.disk_usage(config.CACHE).free < 200 * 2 ** 20
-    except OSError:
-        full = False
-    return "disk" if full or getattr(e, "errno", None) == errno.ENOSPC or getattr(e, "winerror", None) == 112 else "cut"
+    return "disk" if _disk_full() or getattr(e, "errno", None) == errno.ENOSPC or getattr(e, "winerror", None) == 112 else "cut"
 
 
 def _why_unseen(mid, miss):
     """Why this match has no analysis here (why.py), None when it has one. miss: the causes known, {match: cause}."""
     if os.path.exists(os.path.join(config.DEEP, str(mid), "samples.parquet")):
         return None
-    return "unread" if config.has_demo(mid) else miss.get(mid) or "gone"
+    return ("disk" if mid in NO_ROOM else "unread") if config.has_demo(mid) else miss.get(mid) or "gone"
 
 
 def _lost(mids, miss, reg, fresh=()):
@@ -456,6 +462,10 @@ def _deep_failed(mid=None, ok=None):
     if mid is None:
         return d
     v = _fail_key(mid)
+    NO_ROOM.discard(mid)
+    if not ok and _disk_full():   # its demo isn't the cause: read again at each update, until there is room (25/12)
+        NO_ROOM.add(mid)
+        return d
     if ok:
         if d.pop(mid, None) is None:
             return d
@@ -483,7 +493,7 @@ def _deep_todo():
     failed = _deep_failed()
     todo = []
     for f in sorted(os.listdir(config.CACHE)):
-        if not f.endswith(".dem"):
+        if not f.endswith(".dem") or f.startswith("_upload_"):   # not yet: the page is still importing it
             continue
         mid = f[:-4]
         if mid in dirs and led.settled(mid, dirs[mid]):
@@ -494,6 +504,14 @@ def _deep_todo():
             todo.append(mid)
     led.save()
     return todo
+
+
+def _base_tables_gone(mid):
+    """A match just read whose tables came with the base: they name nobody, so it did not count for its player (26/12). Made
+    again from its demo right after."""
+    for sub in ("", "midround", "routes"):
+        _rm(os.path.join(config.OUT, "population", sub, f"{mid}.parquet"))
+    _rm(os.path.join(config.OUT, "style", f"{mid}.parquet"))
 
 
 def _ensure_deep(deep):
@@ -516,6 +534,8 @@ def _ensure_deep(deep):
         stage("extract", got[0], len(todo))
         log(f"[{mid}] extraction ERROR: {err}" if err else f"[{mid}] detailed extraction")
         _deep_failed(mid, ok=not err)   # a failure: tried again at the next sync (DEEP_TRIES)
+        if not err:
+            _base_tables_gone(mid)
 
     if multiprocessing.current_process().name != "MainProcess":   # already a worker: stay in it
         for mid in todo:
@@ -524,6 +544,7 @@ def _ensure_deep(deep):
             try:
                 _extract(config.demo(mid), os.path.join(config.DEEP, mid))
                 _deep_failed(mid, ok=True)
+                _base_tables_gone(mid)
             except Exception as e:
                 log(f"[{mid}] extraction ERROR: {e}")
                 _deep_failed(mid, ok=False)
@@ -536,6 +557,8 @@ def _ensure_deep(deep):
         if not rounds.done(out):
             jobs.append(((mid, "rounds"), ("rounds", config.demo(mid), out)))
     _in_workers(_deep_job, jobs, 2, one_done, batch=2, wait=lambda: config.wait_for_match_end(log, "demo extraction"))
+    for mid in NO_ROOM.intersection(todo):   # half written on the full disk (its process gone, the file is free): it would pass for read
+        _rm(os.path.join(config.DEEP, mid, "samples.parquet"))
 
 
 _PM = {"key": None, "index": {}}
@@ -797,6 +820,7 @@ def analyze_player(steamid, reg):
         adv = leetify.light_advice(prof, lm, steamid)
         adv["light"] = True
         config.write_json(os.path.join(pdir, "advice.json"), _written(adv), separators=(",", ":"))
+        _rm(_recount(steamid))
         log(f"No demo available: light profile built from Leetify ({prof.get('total_matches')} matches)")
         return pdir
     stage("profile")
@@ -810,6 +834,7 @@ def analyze_player(steamid, reg):
     if prof:
         adv["leetify"] = leetify.light_advice(prof, lt.get("matches"), steamid)["leetify"]
     config.write_json(os.path.join(pdir, "advice.json"), _written(adv, lang0), separators=(",", ":"))
+    _rm(_recount(steamid))
     return pdir
 
 
@@ -819,7 +844,7 @@ def _written(adv, lang0=None):
     sentences were made; the app's language changed meanwhile (21/10: an analysis written in English, marked French,
     never written again): marked with the first, so the page has it written again."""
     adv["written_lang"] = lang0 or i18n.current()
-    return i18n.tr_static(adv)
+    return i18n.tr_static(json.loads(json.dumps(adv, default=str)))   # a copy (25/12): the fixed tables (drills, roles) keep their own words for the next language
 
 
 def rebuild_advice(steamid):
@@ -853,6 +878,9 @@ def reanalyze_match(steamid, mid):
     sid, mid = int(steamid), str(mid)   # an imported demo has no number: import_…, faceit_…
     if not SAFE_ID.fullmatch(mid):
         raise ValueError("invalid match")
+    _listed()
+    if _faceit_id(mid) and not os.path.exists(config.demo(mid)):   # read under its file's name by the version before, listed just now under its own
+        mid = _faceit_id(mid)
     dem = config.demo(mid)
     reg = registry()
     if not os.path.exists(dem):
@@ -877,7 +905,7 @@ def reanalyze_match(steamid, mid):
     _deep_failed(mid, ok=True)   # asked by hand: tried again even after DEEP_TRIES failures
     ensure_deep()
     if not os.path.exists(os.path.join(config.DEEP, mid, "meta.json")):
-        raise ValueError(why.say("unread"))
+        raise ValueError(why.say("disk" if mid in NO_ROOM else "unread"))
     from wily.demos import population
     from wily.demos import style
     log(f"[{mid}] reference population and style")
@@ -947,7 +975,7 @@ def attach_plan(sid):
         log(f"Progress plan unavailable: {e}")
         traceback.print_exc()
         adv["plan_error"] = f"{type(e).__name__}: {e}"[:200]   # the previous plan stays; the page says it is not up to date
-        config.write_json(p, _written(adv), separators=(",", ":"), default=str)
+        config.write_json(p, _written(adv, not adv.get("light") and adv.get("written_lang")), separators=(",", ":"), default=str)
         return
     try:   # the focus of the week: the first axis, kept 7 days (Live, Prepare and Review show it)
         from wily.coaching import focus
@@ -975,7 +1003,9 @@ def attach_plan(sid):
     except Exception as e:
         log(f"Map notes unavailable: {e}")
         adv["plan"].setdefault("unavailable", []).append("map notes")
-    config.write_json(p, _written(adv), separators=(",", ":"), default=str)
+    # the rules' own language, as they are not made again here (25/12: chosen meanwhile, the new one was noted, and they stayed
+    # in the old); a profile without demos has no rule to write again
+    config.write_json(p, _written(adv, not adv.get("light") and adv.get("written_lang")), separators=(",", ":"), default=str)
 
 
 PARTIAL_HOOK = None  # called with the SteamID once a first profile can be displayed
@@ -1022,7 +1052,7 @@ def search_parts(query):
     codes += [w for w in words if cut.match(w)]
     words = [w for w in words if not cut.match(w)]
     who = next((w for w in words if "steamcommunity.com/" in w.lower() or re.fullmatch(r"7656\d{13}", w)), None)
-    return list(dict.fromkeys(codes)), who or (words[0] if words and (not codes or len(words) == 1) else "")
+    return list(dict.fromkeys(codes)), who or (" ".join(words) if not codes or len(words) == 1 else "")
 
 
 def extras(sid):
@@ -1050,7 +1080,7 @@ def attach_extras(sid, ex=None):
         return
     adv = json.load(open(p, encoding="utf-8"))
     adv.update(ex if ex is not None else extras(sid))
-    config.write_json(p, _written(adv), separators=(",", ":"))
+    config.write_json(p, _written(adv, not adv.get("light") and adv.get("written_lang")), separators=(",", ":"))
 
 
 def minimal_profile(sid, ex, none=False):
@@ -1082,6 +1112,15 @@ def minimal_profile(sid, ex, none=False):
     adv = {"rules": rules, "strengths": [], "maps": {}, "match_notes": {}, "light": True, "minimal": True, **ex}
     os.makedirs(config.player_dir(sid), exist_ok=True)
     config.write_json(os.path.join(config.player_dir(sid), "advice.json"), _written(adv), separators=(",", ":"))
+
+
+def _listed():
+    """The demos put in the cache folder by hand (FACEIT's...) listed first, whatever is asked: read under its file's name
+    by a search, then under its own at the next update, a FACEIT match counted twice (25/12)."""
+    try:
+        register_local()
+    except Exception as e:
+        log(f"local demos: {e}")
 
 
 def run_for(query, fetch=True):
@@ -1119,6 +1158,7 @@ def run_for(query, fetch=True):
     if codes:
         log(f"{len(codes)} share code(s): fetching the matches from Valve…")
     args = SimpleNamespace(steamid=sid, sharecode=codes, authcode=None, knowncode=None, no_fetch=not fetch, own=False)
+    _listed()
     before, rep = set(registry()), {}
     reg = collect(args, own_id, rep)
     new = set(reg) - before
@@ -1145,6 +1185,7 @@ def run_for(query, fetch=True):
     if not sid and not any(config.has_demo(m) or not _why_unseen(m, miss) for m in code_ids):   # nothing to read: said at once
         raise ValueError(" ".join([codes_said(blocked=True)] + ([tell("", ["web"])] if who and name is False else [])))
     ensure_deep()
+    _forget_doubles()
     from wily.demos import population
     from wily.demos import style
     population.run_all()
@@ -1155,7 +1196,8 @@ def run_for(query, fetch=True):
     if sid:
         made, seen = analyze_player(sid, reg), bool(player_matches(sid))
         void, said = not made and not ex.get("steam") and not ex.get("csstats"), []   # void: nothing to show, only the causes
-        lost = _lost((set(rep["ids"].values()) | new | pend) - code_ids - {None}, miss, reg, new if own else ())
+        room = {m for m in NO_ROOM if int(sid) - 76561197960265728 in ((reg.get(m) or {}).get("accounts") or ())}
+        lost = _lost((set(rep["ids"].values()) | new | pend | room) - code_ids - {None}, miss, reg, new if own else ())
         if mute:
             said.append(tell(i18n.tr("Your matches couldn't be checked."), [mute], blocked=not seen))
         elif not seen and not lost and (own or void):   # nothing to show: why the recent matches known are not here
@@ -1280,12 +1322,10 @@ def sync_steam(sid=None):
     s = config.settings()
     sid = int(sid or s.get("own_steamid") or own_id)
     stage("history")
+    _listed()   # before the next line: a file being read is not deleted
     prefetch(sid)   # your files read while Steam answers and the demo downloads
     pool(start=True)   # and the worker processes started meanwhile
-    try:   # demos put in the cache folder by hand (FACEIT's...): listed, then read below like the new ones
-        register_local()
-    except Exception as e:
-        log(f"local demos: {e}")
+    held = set(NO_ROOM)   # demos here, not read last time for want of room: said again as long as they aren't
     p = (s.get("players") or {}).get(str(sid)) or {}
     hist = "ok" if p.get("authcode") and p.get("last_code") else None   # the linked history: "ok", or why it didn't answer
     try:
@@ -1345,6 +1385,8 @@ def sync_steam(sid=None):
     if checked and came - set(fresh):
         stage("history", note={"new": len(came | set(fresh))})
 
+    cut = set()   # put in the folder by hand, and they stop before the end of their match: on no page (26/12)
+
     def said(blocked=False):
         """What this update could not do, on the page. -> the same in one text"""
         out, title = [], i18n.tr("Your matches couldn't be checked.") if mine else i18n.tr("This player's matches couldn't be checked.")
@@ -1352,7 +1394,8 @@ def sync_steam(sid=None):
             k = [x for x in (rep["list"], hist) if x and x != "ok"]
             k = k[:1] + [x for x in k[1:] if x in ("hcode", "hkey")]   # the history's other troubles end once Steam answers
             out.append(tell(title, k or ["other" if own_id else "closed"], blocked))
-        lost = _lost({*rep["ids"].values(), *want} - {None}, miss, reg, fresh)
+        room = {m for m in held | NO_ROOM if acc in ((reg.get(m) or {}).get("accounts") or ())}
+        lost = _lost({*rep["ids"].values(), *want, *room} - {None}, miss, reg, fresh) + ["short"] * len(cut)
         if lost:
             out.append(tell(_lost_title(len(lost)), lost, blocked))
         if not out and not player_matches(sid):   # nothing of them to show: why their recent matches are not here
@@ -1367,7 +1410,8 @@ def sync_steam(sid=None):
         if hist in ("hcode", "hkey") and (checked or left):
             out.append(tell("", [hist], blocked))
         return " ".join(out)
-    if not fresh and not came and not _deep_todo() and os.path.exists(advice):   # nothing to read, and the profile is made
+    left_todo = set(_deep_todo()) - (held if _disk_full() else set())   # still no room for those: not read again at each update
+    if not fresh and not came and not left_todo and not os.path.exists(_recount(sid)) and os.path.exists(advice):   # nothing to read, and the profile is made
         if not checked:
             raise ValueError(said(blocked=True))
         if not said():
@@ -1376,12 +1420,15 @@ def sync_steam(sid=None):
         return sid
     early = early_matches(sid, sorted(want), reg)   # your new matches: your analysis of them from now on
     ensure_deep()
+    _forget_doubles()   # renamed by 0.0.3, read under its own name just now
     from wily.demos import population
     from wily.demos import style
     population.run_all()
     style.run_all(workers=4)
     early_done(early)
     late = came | unseen() | set(fresh)   # with the ones read just now: a demo put in the folder by hand, or here before a cut
+    cut.update(m for m in late - came - set(fresh) if _ends(config.demo(m)) is False)
+    late -= cut
     if checked and late - came - set(fresh):
         stage("history", note={"new": len(late)})
     made = analyze_player(sid, reg)
@@ -1397,6 +1444,7 @@ def sync_steam(sid=None):
 
 # ---------- demos given by hand (16/10, the user: FACEIT's, while its download API waits for its approval) ----------
 FACEIT_NAME = __import__("re").compile(r"^(1-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})", __import__("re").I)
+FACEIT_MAP = __import__("re").compile(r"-([2-9])-\d")   # after the room: the map of the match, then the recording
 SAFE_ID = __import__("re").compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
@@ -1431,8 +1479,16 @@ def _unpack(src, out):
         shutil.copyfile(src, out)
     elif head[:4] == b"\x28\xb5\x2f\xfd":   # zstd: FACEIT's .dem.zst
         z = _zstd()
+        d = z.ZstdDecompressor().decompressobj()
         with open(src, "rb") as fi, open(out, "wb") as fo:
-            z.ZstdDecompressor().copy_stream(fi, fo)
+            while b := fi.read(1 << 20):
+                while b:
+                    if d.eof:   # several frames, one after the other
+                        d = z.ZstdDecompressor().decompressobj()
+                    fo.write(d.decompress(b))
+                    b = d.unused_data if d.eof else b""
+        if not d.eof:   # cut (25/12: copy_stream took it for whole); the other formats raise it by themselves
+            raise EOFError
     elif head[:2] == b"\x1f\x8b":
         import gzip
         with gzip.open(src, "rb") as fi, open(out, "wb") as fo:
@@ -1460,12 +1516,26 @@ def _unpack(src, out):
             raise ValueError(i18n.tr("This file is not a CS2 demo."))
 
 
+def _faceit_id(name):
+    """faceit_<match room> for a FACEIT demo (its file name: <room>-1-1.dem.zst), faceit_<room>-2 for the second map of a
+    best of three (<room>-2-1.dem.zst); None: not one of FACEIT's."""
+    m = FACEIT_NAME.match(name)
+    k = m and FACEIT_MAP.match(name[m.end():])
+    return m and f"faceit_{m.group(1).lower()}" + (f"-{k.group(1)}" if k else "")
+
+
 def _demo_id(path, name):
-    """faceit_<match room> for a FACEIT demo (its file name: <room>-1-1.dem.zst), else import_<its digest>."""
+    """A FACEIT demo's id (_faceit_id), else import_<its digest>."""
     import hashlib
-    m = FACEIT_NAME.match(os.path.basename(name))
-    if m:
-        return f"faceit_{m.group(1).lower()}", True
+    i = _faceit_id(os.path.basename(name))
+    if i:
+        room = "faceit_" + FACEIT_NAME.match(os.path.basename(name)).group(1).lower()   # any map of the match, up to 0.0.3: that very demo keeps it
+        here, read = config.demo(room), _map_of(room)
+        if os.path.exists(here) or read != room:   # taken: by this map of the match, or by another one, which keeps it
+            a, b = _header_map(path), read if read != room else _header_map(here)
+            same = a == b if a and b else not os.path.exists(here) or os.path.getsize(here) == os.path.getsize(path)
+            i = room if same else i if i != room else room + "-1"
+        return i, True
     h = hashlib.sha1()
     with open(path, "rb") as f:
         h.update(f.read(1 << 20))
@@ -1482,70 +1552,224 @@ def _register(mid, path, name, mtime, faceit):
         p = DemoParser(path)
         mp = p.parse_header().get("map_name")
         n = int(len(p.parse_player_info()))
-    except Exception:
+    except BaseException:   # an empty file: the parser's panic is no Exception (as _extract)
         mp, n = None, 10
     reg = registry()
     e = reg.get(mid) or {}
     entry = {"match_id": mid, "time": dt.datetime.fromtimestamp(mtime or os.path.getmtime(path)).isoformat(timespec="minutes"),
-             "players": n or 10, "source": "faceit" if faceit else "import", **e, "file": os.path.basename(name), "map": mp}
+             "players": n or 10, "source": "faceit" if faceit else "import", "file": os.path.basename(name), **e, "map": mp}   # its first name: _forget_doubles knows it by that one
     save_registry({mid: entry})
     return mp
+
+
+def _header_map(path):
+    from demoparser2 import DemoParser
+    try:
+        return DemoParser(path).parse_header().get("map_name")
+    except BaseException:   # as _register
+        return None
+
+
+def _ends(path):
+    """Whether this demo goes to the end of its match (its last message names the players): the others show no match. None:
+    it can't be read."""
+    from demoparser2 import DemoParser
+    try:
+        return len(DemoParser(path).parse_player_info()) > 0
+    except BaseException:   # as _register
+        return None
+
+
+def _cut_off(path):
+    """Whether the demo's header puts its end further than the file goes. Only to say why one can't be read: a recording
+    that was never closed says so too, and it reads well."""
+    try:
+        with open(path, "rb") as f:
+            return int.from_bytes(f.read(12)[8:], "little") > os.path.getsize(path)
+    except OSError:
+        return False
+
+
+def _longer(path, here):
+    """Whether path is the match of the demo that is here, and more of it: that one was cut on its way (a download that
+    stopped), or the map was recorded twice. The one that goes to the end first, whatever its size, then the bigger one."""
+    a, b = os.path.getsize(path), os.path.getsize(here)   # the same size: a file whose room was taken ahead, and its end never written
+    return _header_map(path) == _header_map(here) and (bool(_ends(path)), a) > (bool(_ends(here)), b)
 
 
 def import_demo(src, name, mtime=None):
     """A demo given by the page (Import, drag and drop): .dem or packed (FACEIT's .dem.zst, .gz, .bz2, .xz, .zip),
     unpacked into the cache and listed with the matches. Its analysis: analyze_local(). -> {"id", "map", "new"}"""
-    tmp = src + ".dem"
+    tmp = src + ".unpacked"   # not a .dem yet: no list of the demos takes it for one
     try:
-        _unpack(src, tmp)
+        try:
+            _unpack(src, tmp)
+        except (EOFError, __import__("zipfile").BadZipFile):   # an archive that stops before its end
+            raise ValueError(why.say("cut")) from None
         mid, faceit = _demo_id(tmp, name)
-        dst = os.path.join(config.CACHE, f"{mid}.dem")
-        new = not os.path.exists(config.demo(mid))
+        here = config.demo(mid)
+        new = not os.path.exists(here)
+        beside = os.path.join(config.CACHE, _faceit_id(os.path.basename(name))[7:] + "-1.dem") if faceit else ""
         if new:
-            os.replace(tmp, dst)
+            os.replace(tmp, os.path.join(config.CACHE, f"{mid}.dem"))
+        elif faceit and _longer(tmp, here) and not (os.path.exists(beside) and _longer(beside, tmp)):   # beside it, under its file's name: in its place when the demos are read (register_local), not while an analysis runs
+            os.replace(tmp, beside)
+            new = True
+        elif not os.path.exists(os.path.join(config.DEEP, mid, "meta.json")):
+            _deep_failed(mid, ok=True)   # its tries used up: given again by hand, it gets them back, and its cause is said
+        todo = new or mid in _deep_todo()   # here, but never read (no Steam account known then, Wily closed meanwhile): read now
+        if not todo and _ends(tmp) is False and _ends(here) is False:   # the cut one given again: why it shows no match, not "already here"
+            raise ValueError(why.say("short"))
         mp = _register(mid, config.demo(mid), name, mtime, faceit)
         log(f"[{mid}] {'imported' if new else 'already here'}: {os.path.basename(name)} ({mp})")
-        return {"id": mid, "map": mp, "new": new}
+        return {"id": mid, "map": mp, "new": todo}
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
 
 
+def _map_of(mid):
+    try:
+        return (config.read_json(os.path.join(config.DEEP, mid, "meta.json"), {}) or {}).get("map") or mid
+    except (OSError, ValueError):
+        return mid
+
+
+def _same_match(a, b):
+    """Whether two analyses are of one match: its map, its rounds, its players."""
+    def of(mid):
+        try:
+            m = config.read_json(os.path.join(config.DEEP, mid, "meta.json"), {}) or {}
+        except (OSError, ValueError):
+            m = {}
+        return m.get("map"), m.get("rounds"), {s for s, mids in _match_index().items() if mid in mids}
+    return of(a) == of(b)
+
+
+def _recount(sid):
+    """The mark of a profile that counted a match forgotten since: made again at its next update, nothing new or not. A
+    file (25/12): Wily may close before that."""
+    return os.path.join(config.player_dir(sid), "recount")
+
+
+def recount_all():
+    """A new version of Wily: each profile made again at its next update, a new match or not, with this one's rules (26/12)."""
+    for p in os.listdir(config.PLAYERS) if os.path.isdir(config.PLAYERS) else []:
+        if os.path.exists(os.path.join(config.PLAYERS, p, "advice.json")):
+            try:
+                open(_recount(p), "w").close()
+            except OSError:
+                pass
+
+
+def _forget(name):
+    """The analysis made under a demo's file name, in the profiles too (their pages list their own matches), with its
+    tables: the plan counts every one that is there. Only a name that is in the folder: ".dem" gives "", which would be
+    the folder itself."""
+    import shutil
+    import time
+    players = os.listdir(config.PLAYERS) if os.path.isdir(config.PLAYERS) else []
+    at = {p: d for p, d in [(None, config.DEEP)] + [(p, os.path.join(config.PLAYERS, p, "matches")) for p in players] if os.path.isdir(d) and name in os.listdir(d)}
+    if at:
+        counted = {str(s) for s, mids in _match_index().items() if name in mids}   # with or without a folder of it (its demo had already changed name)
+        for p in players:
+            if p in at or p in counted:
+                try:
+                    open(_recount(p), "w").close()
+                except OSError:
+                    pass
+        for path in [os.path.join(config.OUT, "population", s, f"{name}.parquet") for s in ("midround", "routes", "buys", "tside", "")] + [
+                os.path.join(config.OUT, "style", f"{name}.parquet")] + [os.path.join(config.PLAYERS, p, "facts", f"{name}.json") for p in players] + [
+                os.path.join(d, name) for d in reversed(list(at.values()))]:   # the analysis last: what is left goes at the next update (Wily closed in the middle)
+            for _ in range(20):   # a page is reading it: again, for two seconds
+                shutil.rmtree(path, ignore_errors=True) if os.path.isdir(path) else _rm(path)
+                if not os.path.exists(path):
+                    break
+                time.sleep(0.1)
+            else:
+                return
+
+
 def register_local():
     """The demos put in the cache folder by hand (not from Valve, not imported): FACEIT's renamed faceit_<room>, a
     name with other characters renamed import_<digest>, each listed with the matches. -> how many."""
+    import time
     reg = registry()
     n = 0
     for f in sorted(os.listdir(config.CACHE)) if os.path.isdir(config.CACHE) else []:
+        path = os.path.join(config.CACHE, f)
+        if f.startswith("_upload_"):   # an import on its way; one that Wily's end cut is cleared the next day (100 to 400 MB)
+            try:
+                if time.time() - os.path.getmtime(path) > 86400:
+                    os.remove(path)
+            except OSError:
+                pass
+            continue
         if not f.endswith(".dem") or f[:-4] in reg:
             continue
-        path = os.path.join(config.CACHE, f)
-        mid, faceit = _demo_id(path, f)
-        if FACEIT_NAME.match(f) or not SAFE_ID.match(f[:-4]):
-            if os.path.exists(os.path.join(config.CACHE, f"{mid}.dem")):
-                continue
-            os.replace(path, os.path.join(config.CACHE, f"{mid}.dem"))
-            path = os.path.join(config.CACHE, f"{mid}.dem")
-        else:
-            mid = f[:-4]
+        try:
+            mid, faceit = _demo_id(path, f)
+            if FACEIT_NAME.match(f) or not SAFE_ID.match(f[:-4]):
+                dst = os.path.join(config.CACHE, f"{mid}.dem")
+                a, b = _map_of(mid), _map_of(f[:-4])
+                if a != mid and b != f[:-4] and a != b:   # both read already, on two maps: two matches, whatever the file's number says
+                    continue
+                here = config.demo(mid)
+                cut = os.path.exists(here) and _longer(path, here)
+                if cut:   # what was read of its beginning goes first: not all of it (a file in use, Wily closed), both demos stay, and the next time does it
+                    _forget(mid)
+                    if os.path.isdir(os.path.join(config.DEEP, mid)):
+                        continue
+                if cut or not os.path.exists(dst):
+                    os.replace(path, dst)
+                elif os.path.getsize(dst) == os.path.getsize(path) or _header_map(dst) == _header_map(path):   # the same demo given twice, or only its beginning: set aside, not read
+                    os.replace(path, path + ".double")
+                else:   # another map of the same FACEIT match
+                    continue
+                _forget(f[:-4])   # read before under its file's name: once, under its own
+                path = dst
+            else:
+                mid = f[:-4]
+        except OSError as e:   # still being copied: the others now, this one next time
+            log(f"local demo {f}: {e}")
+            continue
         if mid in reg:
             continue
         _register(mid, path, f, os.path.getmtime(path), faceit)
         log(f"[{mid}] a demo put in the cache: {f}")
         n += 1
+    _forget_doubles()
     return n
 
 
-def analyze_local(sid=None):
-    """The demos given by hand (Import, or put in the cache): read, then your profile, plan and page. -> the SteamID64."""
+def _forget_doubles():
+    """A match read under both names by 0.0.3, its file's and its own: once now (another map: another match)."""
+    for d in os.listdir(config.DEEP) if os.path.isdir(config.DEEP) else []:
+        m = FACEIT_NAME.match(d)
+        room = m and f"faceit_{m.group(1).lower()}"
+        if m and not os.path.exists(config.demo(d)) and _map_of(d) in {d, _map_of(_faceit_id(d)), _map_of(room), _map_of(room + "-1")}:   # -1: the room's name was taken by another map; d: no map, what a file in use left of it
+            _forget(d)
+    for mid, e in registry().items():   # "my match (1).dem"
+        d = str(e.get("file") or "")[:-4]
+        if mid.startswith("import_") and d and not SAFE_ID.match(d) and os.path.isdir(os.path.join(config.DEEP, d)) and not os.path.exists(config.demo(d)) and (
+                _map_of(d) == d or not os.path.exists(os.path.join(config.DEEP, d, "samples.parquet")) or _same_match(d, mid)):   # no positions: what a file in use left of it
+            _forget(d)
+
+
+def analyze_local(sid=None, again=False):
+    """The demos given by hand (Import, or put in the cache): read, then your profile, plan and page. again: the ones an
+    older version could not read, nobody asked for them. -> the SteamID64 (None: again, and nothing to show for you)."""
     own_id, _ = config.logged_in_account()
-    sid = int(sid or config.settings().get("own_steamid") or own_id)
+    sid = sid or config.settings().get("own_steamid") or own_id
+    if not sid:
+        raise ValueError(i18n.tr("Open Steam and sign in to your account, then reload this page. Or sign in on Steam's website: it confirms your account to Wily, which never sees your password."))
+    sid = int(sid)
     register_local()
     reg, todo = registry(), _deep_todo()
     ensure_deep()
-    lost = [k for k in (_why_unseen(m, {}) for m in todo) if k]
-    if lost:   # 24/12: "is analyzed", and not a word about the demo just given
-        tell(_lost_title(len(lost)), lost)
+    _forget_doubles()   # its analysis under the file's name, kept until this one was there
+    named = lambda m, k: ((reg.get(m) or {}).get("file") if len(todo) > 1 else None, k)   # which one, when there are several (26/12)
+    lost = [named(m, "short" if k == "unread" and _cut_off(config.demo(m)) else k) for m, k in ((m, _why_unseen(m, {})) for m in todo) if k]
     from wily.demos import population
     from wily.demos import style
     population.run_all()
@@ -1553,6 +1777,18 @@ def analyze_local(sid=None):
     if analyze_player(sid, reg):
         attach_extras(sid)
         attach_plan(sid)
+    read = [m for m in todo if os.path.exists(os.path.join(config.DEEP, m, "meta.json"))]
+    if not again:   # 26/12: yours, and it stops before the end of the match: on no page
+        cut = {m for m in read if m in player_matches(sid) and not os.path.exists(os.path.join(config.player_dir(sid), "matches", m, "stats.json")) and not _ends(config.demo(m))}
+        lost, seen = lost + [named(m, "short") for m in sorted(cut)], [m for m in read if m not in cut]
+    none = not os.path.exists(os.path.join(config.player_dir(sid), "advice.json")) or bool(   # 25/12: "is analyzed", with nothing to show
+        read and not again and not set(seen) & set(player_matches(sid)))   # or not one of these demos shows a match of the player's
+    if lost:   # 24/12: "is analyzed", and not a word about the demo just given
+        said = tell(_lost_title(len(lost)), lost, blocked=none)
+    if none and again and not lost:
+        return None
+    if none:
+        raise ValueError(said if lost else i18n.tr("Your account isn't in the demos you imported: nothing to analyze for you. To see one of their players, search for their Steam profile."))
     log("Import done")
     return sid
 

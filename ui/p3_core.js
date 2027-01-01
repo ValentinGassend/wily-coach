@@ -14,6 +14,7 @@ const TLEN=s=>{let n=0;for(const c of String(s??""))n+=/[\u1100-\u115F\u2E80-\uA
 // (its translations come in D.LV for every language: the voice may speak another language than the page). Not t():
 // t is a local name in hundreds of places here
 const LANG=D.lang||"en",L=D.L||{},LV=D.LV||{},LOCS={en:"en-US",fr:"fr-FR",de:"de-DE",ru:"ru-RU",pt:"pt-BR",es:"es-419",zh:"zh-CN"},LOC=LOCS[LANG]||"en-US";
+const CLN=LANG==="fr"?"\u00a0: ":LANG==="zh"?"\uff1a":": ";   // the colon between two texts the page puts together, as the language writes it
 const fill=(s,p)=>p?String(s).replace(/\{(\w+)\}/g,(m,k)=>k in p?p[k]:m):s;
 function tl(s,p){const v=L[s];return fill(typeof v==="string"&&v?v:s,p)}
 const PLR=(()=>{try{return new Intl.PluralRules(LOC)}catch(e){return null}})();
@@ -85,10 +86,11 @@ const chipSep=(a,i,f=x=>x)=>HOST(f(a[i]))&&(i===0||!HOST(f(a[i-1])))?`<span clas
 function mapsOf(p){let c=(p.cross.maps||[]).map(m=>({map:m.map,n:m.matches}));
   const lb=(p.advice.leetify||{}).by_map||{};if(!c.length)c=Object.entries(lb).map(([map,b])=>({map,n:b.n}));
   if(!c.length)c=((p.advice.csstats||{}).maps||[]).map(m=>({map:m.map,n:m.wins}));return bombFirst(c.sort((a,b)=>b.n-a.n),x=>x.map)}
+const sinceD=x=>/\D \d{4}$/.test(x)&&!isNaN(new Date(x))?new Date(x).toLocaleDateString(LOC,{dateStyle:"long"}):x;   // Steam writes "February 18, 2017"
 function extrasBlock(p,compact){const st=p.advice.steam,cs=p.advice.csstats;if(!st&&!cs)return "";
   const fmtR=v=>v==null?"—":v.toLocaleString(LOC);
   return `<div class="card"><div style="display:flex;gap:12px;align-items:center">${st&&st.avatar?`<img src="${esc(st.avatar)}" alt="" width="48" height="48" style="border-radius:3px">`:""}
-    <div><h3>${compact?tl("Public rankings"):tl("Public profile and rankings")}</h3><span class="note">${st?[st.member_since?tl("Steam account since {date}",{date:esc(st.member_since)}):"",st.location?esc(st.location):"",st.vac_banned?`<b class='bad'>${tl("VAC ban on record")}</b>`:""].filter(Boolean).join(" · "):""}</span></div></div>
+    <div><h3>${!cs?tl("Public Steam profile"):compact?tl("Public rankings"):tl("Public profile and rankings")}</h3><span class="note">${st?[st.member_since?tl("Steam account since {date}",{date:esc(sinceD(st.member_since))}):"",st.location?esc(st.location):"",st.vac_banned?`<b class='bad'>${tl("VAC ban on record")}</b>`:""].filter(Boolean).join(" · "):""}</span></div></div>
     ${cs&&cs.premier&&cs.premier.length?`<div class="tbl"><table><thead><tr><th>Premier</th><th class="n">${tl("Wins")}</th><th class="n">${tl("Current")}</th><th class="n">${tl("Best")}</th></tr></thead><tbody>${cs.premier.map(x=>`<tr><td>${esc(x.season)} · ${x.year}</td><td class="n">${esc(x.wins??"—")}</td><td class="n">${fmtR(x.current)}</td><td class="n">${fmtR(x.best)}</td></tr>`).join("")}</tbody></table></div>`:""}
     ${cs&&cs.competitive?`<p class="note">${tl("Competitive: {rank} (best {best}) · {wins} wins · last match {date}",{rank:esc(cs.competitive.current||"—"),best:esc(cs.competitive.best||"—"),wins:cs.competitive.wins,date:esc(cs.competitive.last_match)})}</p>`:""}
     ${cs&&cs.maps&&cs.maps.length?`<div class="tbl"><table><thead><tr><th>${tl("Map")}</th><th>${tl("Competitive rank")}</th><th class="n">${tl("Wins")}</th></tr></thead><tbody>${cs.maps.map(m=>`<tr><td>${MAPN(m.map)}</td><td>${esc(m.rank_name)||`<span class="note">${tl("Unranked")}</span>`}</td><td class="n">${m.wins}</td></tr>`).join("")}</tbody></table></div>`:""}
@@ -97,7 +99,7 @@ function extrasBlock(p,compact){const st=p.advice.steam,cs=p.advice.csstats;if(!
 function leetMap(p,map){const b=((p.advice.leetify||{}).by_map||{})[map];if(!b)return "";
   return `<div class="card"><h3>${tl("{map} according to Leetify",{map:MAPN(map)})}</h3><div class="stats"><div class="stat"><b class="num">${b.w}/${b.n}</b><span>${tl("matches won")}</span></div>
   <div class="stat"><b class="num">${(b.k/Math.max(b.d,1)).toFixed(2)}</b><span>K/D</span></div><div class="stat"><b class="num">${Math.round(b.dmg/Math.max(b.rounds,1))}</b><span>ADR</span></div></div>
-  <p class="note">${tl("No recent demo of this player, so no positions or grenades yet. FACEIT demos need a FACEIT API key. Matchmaking demos are fetched automatically while Valve keeps them (about a month).")}</p></div>`}
+  <p class="note">${tl("No recent demo of this player, so no positions or grenades yet. For FACEIT, import the demo files yourself: your menu (top right) → Import demos (FACEIT…). Matchmaking demos are fetched automatically while Valve keeps them (about a month).")}</p></div>`}
 function leetBlock(p){const L=p.advice.leetify;if(!L)return "";const r=L.ratings||{},st=L.stats||{};
   const n=(v,d=0)=>v==null?"—":Number(v).toFixed(d);
   return `<h3>${tl("Leetify profile")}</h3><div class="stats">
@@ -189,7 +191,7 @@ function findings(list){return (list||[]).map((f,i)=>`<article class="finding ${
 const fmtU=(v,u)=>v==null?"—":((Math.abs(v)<10&&u!=="%")?v.toFixed(1):Math.round(v).toString())+(u==="%"?"%":u);
 function benchExtra(bl){if(!bl||!bl.length)return "";const b=bl[0];const parts=[];
   if(b.same!=null)parts.push(tl("players of your rank {v}",{v:fmtU(b.same,b.unit)}));if(b.higher!=null)parts.push(tl("higher-ranked players {v}",{v:fmtU(b.higher,b.unit)}));
-  return (parts.length?`<span>${parts.join(" · ")}</span>`:"")+bl.slice(1).map(x=>`<span>${esc(x.label)}: ${tl("you {v}",{v:fmtU(x.you,x.unit)})} · ${tl("median {v}",{v:fmtU(x.median,x.unit)})}</span>`).join("")}
+  return (parts.length?`<span>${parts.join(" · ")}</span>`:"")+bl.slice(1).map(x=>`<span>${esc(x.label)}${CLN}${tl("you {v}",{v:fmtU(x.you,x.unit)})} · ${tl("median {v}",{v:fmtU(x.median,x.unit)})}</span>`).join("")}
 const SKILL=["","Silver I","Silver II","Silver III","Silver IV","Silver Elite","Silver Elite Master","Gold Nova I","Gold Nova II","Gold Nova III","Gold Nova Master","Master Guardian I","Master Guardian II","Master Guardian Elite","Distinguished Master Guardian","Legendary Eagle","Legendary Eagle Master","Supreme","Global Elite"];
 function benchSection(p){const B=p.advice.bench;if(!B||!B.metrics)return "";
   const rows=Object.entries(B.metrics).filter(([k,m])=>m.you!=null&&m.percentile!=null&&!(READ_BENCH.has(k)&&readsOf().all)).sort((a,b)=>a[1].percentile-b[1].percentile);
@@ -197,6 +199,7 @@ function benchSection(p){const B=p.advice.bench;if(!B||!B.metrics)return "";
   const row=([k,m])=>`<div class="row"><span class="lb">${esc(m.label[0].toUpperCase()+m.label.slice(1))}</span>
     <div class="pbar" title="${tl("Better than {p}% of players",{p:Math.round(m.percentile)})}"><i style="width:${Math.max(2,m.percentile)}%;background:${col(m.percentile)}"></i><b></b></div>
     <span class="v">${tl("you {v}",{v:fmtU(m.you,m.unit)})} · ${tl("median {v}",{v:fmtU(m.median,m.unit)})}${m.higher_rank_median!=null?` · ${tl("higher ranks {v}",{v:fmtU(m.higher_rank_median,m.unit)})}`:""}</span></div>`;
+  if(!rows.length)return "";   // nothing of yours to compare yet: no empty frame
   const top=rows.length>9?[...rows.slice(0,4),...rows.slice(-3)]:rows,rest=rows.filter(r=>!top.includes(r));
   return `<h3>${tl("You against the reference base")} ${itip(tl("Base: {p} players, {r} player-match records from {m} demos (your matches, players you looked up and randomly collected players).",{p:B.n_players,r:B.n_rows,m:B.n_matches})+(B.my_rank?" "+tl("Your median competitive rank: {rank} ({same} players of your level, {higher} higher-ranked in the base).",{rank:SKILL[B.my_rank]||B.my_rank,same:B.n_same,higher:B.n_higher}):"")+" "+tl("The bar shows your percentile: further right, you do better than most players. The line marks the median."))}</h3>
   <div class="card bench">${top.map(row).join("")}</div>${fold(tln(rest.length,"The {n} other stat","The {n} other stats"),rest.length?`<div class="card bench">${rest.map(row).join("")}</div>`:"")}`}
@@ -227,7 +230,7 @@ function archCard(p){const A=p.advice.archetype;if(!A)return "";
     ${A.traits.length?`<div class="traits">${A.traits.map(t=>`<span title="${esc(t.text)}">${esc(tEN(t.label))}</span>`).join("")}</div>`:""}
     <div class="arch-grid"><div style="display:grid;gap:12px;min-width:0">
       <ul class="desc">${A.description.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
-      ${A.traits.length?`<ul class="desc note">${A.traits.map(t=>`<li><b>${esc(tEN(t.label))}</b>: ${esc(t.text)}</li>`).join("")}</ul>`:""}
+      ${A.traits.length?`<ul class="desc note">${A.traits.map(t=>`<li><b>${esc(tEN(t.label))}</b>${CLN}${esc(t.text)}</li>`).join("")}</ul>`:""}
       <div><span class="lbl4" style="color:var(--muted)">${tl("Weapons (share of kills)")}</span>
         <div class="wbar">${Object.entries(A.weapons.shares).filter(([k,v])=>v>0).map(([k,v])=>`<i style="width:${v}%;background:${WCOL[k]||"var(--muted)"}" title="${esc(WFAM[k]||k)} ${v}%"></i>`).join("")}</div>
         <div class="wleg">${Object.entries(A.weapons.shares).filter(([k,v])=>v>0).map(([k,v])=>`<span><b style="background:${WCOL[k]||"var(--muted)"}"></b>${esc(WFAM[k]||k)} ${v}%</span>`).join("")}</div></div>
@@ -263,7 +266,7 @@ function deepCard(p){const X=p.deep;if(!X)return "";const r=X.reaction,a=X.preai
     ${(()=>{const row=z=>`<tr><td>${MAPN(z.map)}</td><td>${z.side}</td><td>${esc(z.zone)}</td><td class="n">${z.my_duels}</td><td class="n ${z.my_duels>=8?(z.my_win-z.pro_win>=8?"good":z.my_win-z.pro_win<=-10?"bad":""):""}">${z.my_win}%</td><td class="n">${z.pro_win}% <span class="note">(${z.pro_duels})</span></td><td class="n">${z.my_hold}% / ${z.pro_hold}%</td></tr>`,
       main=X.zones_vs_pros.filter(z=>z.my_duels>=6),rest=X.zones_vs_pros.filter(z=>z.my_duels<6);
       return main.map(row).join("")+(rest.length?`</tbody></table></div><details><summary>${tln(rest.length,"{n} zone with fewer than 6 duels of yours (too few to judge)","{n} zones with fewer than 6 duels of yours (too few to judge)")}</summary><div class="tbl"><table><tbody>${rest.map(row).join("")}`:"")})()}
-    </tbody></table></div>${X.zones_vs_pros.some(z=>z.my_duels<6)?"</details>":""}<p class="note">${tl("Duels won in the zone, per side. Colored from 8 duels of yours. Pros come from the analyzed HLTV demos.")}</p>`:""}</article>`}
+    </tbody></table></div>${X.zones_vs_pros.some(z=>z.my_duels<6)?"</details>":""}<p class="note">${tl("Duels won in the zone, per side. Colored from 8 duels of yours. Pros come from the analyzed demos: HLTV and French LANs.")}</p>`:""}</article>`}
 function midCard(p){const M0=(p.advice.plan||{}).mid;if(!M0)return "";const own=x=>!(READ_MID.has(x.id)&&readsOf().all),M={weak:M0.weak.filter(own),strong:M0.strong.filter(own)};
   if(!M.weak.length&&!M.strong.length)return "";
   return `<article class="card"><h3>${tl("Mid-round at a glance")}</h3><ul>${M.weak.slice(0,3).map(w=>`<li>${esc(w.text)}${w.fix?` <b>${esc(w.fix)}</b>`:""}</li>`).join("")}${M.strong.slice(0,2).map(s=>`<li class="good">${esc(s.text)}</li>`).join("")}</ul>
@@ -329,7 +332,7 @@ function readCard(i,M,bench,foldWhere){const mt=M[i.id]||{},ref=i.ref||{},hb=mt.
    ${(i.where||[]).length?(w=>foldWhere?`<details class="rd-where"><summary>${tln(i.where.length,"Where it happened ({n} match)","Where it happened ({n} matches)")}</summary>${w}</details>`:w)(`<div class="where">${i.where.map(x=>`<span><span class="note">${esc(fmtDate(x.time).split(",").slice(0,2).join(","))} · ${esc(MAPN(x.map))}</span>${rchips(x.rounds.slice(0,6),x.id)}</span>`).join("")}</div>`):""}
   </article>`}
 function readsSection(p,set,title,note){if(!set||!set.matches||!(set.items||[]).length)return "";const M=readsOf().meta||{};
-  return `<h3>${title} ${itip(`${note} ${tl("On each bar, the black tick is the base median and the gold one the pros.")}`)}</h3><div class="rd-cards">${set.items.map(i=>readCard(i,M,p.advice.bench,true)).join("")}</div>`}
+  return `<h3>${title} ${itip(`${note} ${tl("On each bar, the black tick is the base median and the gold one the pros (HLTV and French LANs).")}`)}</h3><div class="rd-cards">${set.items.map(i=>readCard(i,M,p.advice.bench,true)).join("")}</div>`}
 // a round button (R7): the match's 2D replay at that round (another match: opened first)
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-goround]");if(!b)return;const n=+b.dataset.goround,mid=b.dataset.mid,p=P();if(!p)return;
   if(mid&&(S.view!=="matches"||((p.matches[S.match]||{}).id!==mid))){const i=p.matches.findIndex(x=>x.id===mid);if(i<0)return;S.match=i;S.mpin=true;S.goRound=n;go("matches");return}
@@ -355,7 +358,7 @@ function briefOf(fn,...a){BRIEF_CAP=[];try{fn(...a)}catch(e){}const o=BRIEF_CAP[
 function secNav(items){items=items.filter(Boolean);return items.length<2?"":`<nav class="tier-nav sec-nav" aria-label="${tl("Sections")}">${items.map(([id,t])=>`<a href="#${id}" data-sec="${id}">${t}</a>`).join("")}</nav>`}
 const anchor=id=>`<span class="sec-anchor" id="${id}"></span>`;
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-sec]");if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});   // not a #view link
-const readTxt=i=>`${esc(((readsOf().meta||{})[i.id]||{}).title||i.id)}: <b>${i.pct}%</b>${i.ref&&i.ref.median!=null?` <span class="note">· ${i.ref.pro!=null?tl("base {b}, pros {p}",{b:pc0(i.ref.median),p:pc0(i.ref.pro)}):tl("base {b}",{b:pc0(i.ref.median)})}</span>`:""}`;
+const readTxt=i=>`${esc(((readsOf().meta||{})[i.id]||{}).title||i.id)}${CLN}<b>${i.pct}%</b>${i.ref&&i.ref.median!=null?` <span class="note">· ${i.ref.pro!=null?tl("base {b}, pros {p}",{b:pc0(i.ref.median),p:pc0(i.ref.pro)}):tl("base {b}",{b:pc0(i.ref.median)})}</span>`:""}`;
 const mRating=x=>{const s=x.sum,nr=typeof x.rounds==="number"?x.rounds:(x.per_round||[]).length;return nr&&s.kast!=null&&s.adr!=null?rating2(s.kills,s.deaths,s.assists,s.adr,s.kast,nr):null};
 // Full analysis: the coach's first priority and the analyst's worst reads, your strengths and best reads
 function analysisBrief(p,auto){const I=((readsOf().all||{}).items)||[],good=I.filter(i=>i.severity==="positive"),bad=I.filter(i=>(i.severity==="high"||i.severity==="medium")&&i.id!=="spot");
@@ -369,7 +372,7 @@ function mapBrief(p,m){const ms=p.matches.filter(x=>x.map===m.map),w=ms.filter(x
   const rts=ms.map(mRating).filter(x=>x!=null),avg=rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:null;
   const rec=ms.length?(avg!=null?tl("{w}-{l} on {map}, rating {r}",{w,l,map:esc(MAPN(m.map)),r:rtBadge(avg)}):tl("{w}-{l} on {map}",{w,l,map:esc(MAPN(m.map))})):null;
   const zs=[];Object.entries(m.sides).forEach(([sd,x])=>(x.zones||[]).forEach(z=>zs.push({...z,side:sd})));
-  const zl=z=>`${z.side} · <b>${esc(z.name)}</b>: ${tl("you {v}",{v:`${z.k}-${z.d}`})}${z.win!=null?` (${z.win}%)`:""} <span class="note">· ${tl("others {v}%",{v:z.others_win??"—"})}</span>`;
+  const zl=z=>`${z.side} · <b>${esc(z.name)}</b>${CLN}${tl("you {v}",{v:`${z.k}-${z.d}`})}${z.win!=null?` (${z.win}%)`:""} <span class="note">· ${tl("others {v}%",{v:z.others_win??"—"})}</span>`;
   const GA=((p.deep||{}).grenades||{})[m.map],g=GA&&GA.missing&&GA.missing[0],note=Object.values((p.cross_notes||{})[m.map]||{})[0];
   return tabBrief({id:"mp-brief",works:[w>=l?rec:null,...zs.filter(z=>z.verdict==="exploit").slice(0,2).map(zl)],
     fix:[w<l?rec:null,...zs.filter(z=>z.verdict==="avoid").slice(0,2).map(zl)],
@@ -408,7 +411,7 @@ function renderAnalysis(){
     ${fold((p.advice.archetype||{}).name?tl("Your role: {name} · weapons, score per role, how to play it",{name:esc(p.advice.archetype.name)}):tl("Your role · weapons, score per role, how to play it"),archCard(p))}
     ${fold(tl("Deep analysis · reaction time, crosshair placement, your zones against pros"),deepCard(p))}
     ${fold(`${tl("Pros who play like you")}${((p.advice.pros||{}).similar||[]).length?` · ${p.advice.pros.similar.slice(0,3).map(x=>esc(x.handle||x.name||"")).join(", ")}…`:""}`,prosBlock(p))}
-    ${fold(tl("Public profile and rankings · Premier, Competitive, ranks per map"),extrasBlock(p))}
+    ${fold(p.advice.csstats?tl("Public profile and rankings · Premier, Competitive, ranks per map"):tl("Public Steam profile"),extrasBlock(p))}
     ${leetBlock(p)}
     ${Object.entries(PFOLDS).map(([k,[t]])=>fold(t,`<div class="view" id="v-${k}"></div>`,"pf-"+k)).join("")}
     ${fold(`${tl("Sources")} <small>${src.length}</small>`,src.length?`<ul class="srclist">${src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></li>`).join("")}</ul>`:"","an-sources")}`;
@@ -431,7 +434,7 @@ function storyBlock(m){const side={};m.per_round.forEach(r=>side[r.round]=r.side
     const parts=[tln(c("rush"),"{n} rush","{n} rushes"),tln(c("exec"),"{n} execute","{n} executes"),tln(c("late"),"{n} late hit","{n} late hits")];if(c("fast"))parts.push(tln(c("fast"),"{n} fast push by 1-2 Ts","{n} fast pushes by 1-2 Ts"));if(c("none"))parts.push(tln(c("none"),"{n} round without a real attack","{n} rounds without a real attack"));
     const pc={};xs.forEach(s=>{if(s.play_name&&s.play!=="none")pc[s.play_name]=(pc[s.play_name]||0)+1});
     const top=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${esc(k)} ×${n}`).join(", ");
-    return `<li><b>${who}</b>: ${tln(xs.length,"{list} in {n} round.","{list} in {n} rounds.",{list:parts.join(", ")})} A ${A}, B ${B}. ${tln(L,"A T died alone before the attack in {n} round.","A T died alone before the attack in {n} rounds.")}${top?` ${tl("Most used: {list}.",{list:top})}`:""}</li>`};
+    return `<li><b>${who}</b>${CLN}${tln(xs.length,"{list} in {n} round.","{list} in {n} rounds.",{list:parts.join(", ")})} A ${A}, B ${B}. ${tln(L,"A T died alone before the attack in {n} round.","A T died alone before the attack in {n} rounds.")}${top?` ${tl("Most used: {list}.",{list:top})}`:""}</li>`};
   const feed=s=>[...s.td.map(d=>({t:d[1],h:`<span class="kt${d[2]?" alone":""}">T</span> ${esc(d[0])} ${clock(d[1])}${d[2]?` <i>${tl("alone")}</i>`:""}`})),...s.cd.map(d=>({t:d[1],h:`<span class="kc">CT</span> ${esc(d[0])} ${clock(d[1])}`}))].sort((a,b)=>a.t-b.t).map(e=>e.h).join(" · ")||"—";
   const att=s=>{if(s.site!=="A"&&s.site!=="B")return `<b>${tl("No clear attack")}</b>`;
     const b=[s.play_name?`<b>${esc(s.play_name)}</b>${/^Rush/.test(s.play_name)?"":` · ${esc(DYN_EN[s.dyn]||"")}`}`:`<b>${s.site} · ${esc(DYN_EN[s.dyn]||"")}</b>`];
@@ -553,7 +556,7 @@ async function replayBlock(host,strip,p,m){
 // ---------- view: maps and grenades ----------
 function renderMaps(){
   const p=P(),v=$("#v-maps"),c=p.cross,maps=mapsOf(p);
-  if(!c||!c.contexts){v.innerHTML=`<div class="empty">${tl("Positions and grenades need demos, and none is available for this player yet: it takes their recent share codes (matchmaking), or a FACEIT API key for their FACEIT matches.")}</div>`;return}
+  if(!c||!c.contexts){v.innerHTML=`<div class="empty">${tl("Positions and grenades need demos, and none is available for this player yet: it takes their recent share codes (matchmaking), or the demo files of their FACEIT matches, imported from your menu (top right → Import demos).")}</div>`;return}
   const ctx=Object.fromEntries(c.contexts.map(x=>[x.name,x.rows])),row=(g,i)=>(ctx[g]||[])[i]||{};
   const cmp=(rows,meOnly)=>`<div class="cmp">${rows.map(([lb,r])=>`<div class="row"><span class="lb">${tl("{label} · you",{label:lb})}</span><div class="meter ${r.win<45?"low":""}"><i style="width:${r.win||0}%"></i></div><span class="v">${r.win??"—"}%</span></div>
     ${meOnly?"":`<div class="row"><span class="lb">${tl("{label} · others",{label:lb})}</span><div class="meter oth"><i style="width:${r.others_win||0}%"></i></div><span class="v">${r.others_win??"—"}%</span></div>`}`).join("")}</div>`;
@@ -564,7 +567,7 @@ function renderMaps(){
   const rp=c.repeek||{moved:{},stayed:{}};
   const TECH=[[tl("Jiggle-peek for info"),tl("One step to the side then straight back (A-D) to see the angle without exposing yourself. You force the enemy to peek at you.")],
     (()=>{const mv=rp.moved.win,st=rp.stayed.win,txt=tl("Next duel after a kill: {a}% won when you change position, {b}% when you stay in the same spot",{a:mv??"—",b:st??"—"});
-      return mv!=null&&st!=null&&mv-st<3?[tl("After a kill: no gain from moving yet"),`${txt}: ${tl("no clear difference for you. Repositioning still keeps you unpredictable; only re-peek with a teammate ready to trade.")}`]:[tl("Move after a kill"),`${txt}.`]})(),
+      return mv!=null&&st!=null&&mv-st<3?[tl("After a kill: no gain from moving yet"),`${txt}${CLN}${tl("no clear difference for you. Repositioning still keeps you unpredictable; only re-peek with a teammate ready to trade.")}`]:[tl("Move after a kill"),`${txt}.`]})(),
     [tl("Utility ready before the contact"),tl("Each map sheet gives the time of the first contact in your zones. Have your molotov or flash in hand 3 seconds before.")],
     [tl("Hurt: fall back"),tl("Under 50 HP, call your HP, fall back one angle and cover a healthy teammate's trade.")],
     [tl("Shot next to you = move"),tl("If a teammate dies near you, back off a meter: the enemy pre-aims the standard angle.")],
@@ -604,7 +607,7 @@ function renderMaps(){
       more.insertAdjacentHTML("beforeend",miss.length?`<div><h4 class="lbl4" style="color:var(--muted);margin-bottom:6px">${tl("Pro grenades to add to your {side} game",{side:st.side})}</h4>
         <p class="note">${tl("Thrown by pros from the zones you play, to spots you never throw at.")}</p>
         <div class="lineups">${miss.map(x=>`<article class="lu" data-type="${x.type}"><div class="top"><span class="ty">${TYPE[x.type]} · ${tln(x.pro_uses,"{n} pro throw","{n} pro throws")}</span><span class="pill">${clock(x.t)}</span></div>
-          <div class="route">${esc(x.from)} → ${esc(nTo(x,S.cmap)||"?")}</div><div class="meta">${esc(HOWL(x.how))} · ${tl("seen from {who}",{who:esc(x.by)})}</div>
+          <div class="route">${esc(x.from)} → ${esc(nTo(x,S.cmap)||"?")}</div><div class="meta">${esc(HOWL(x.how))}${x.by?` · ${tl("seen from {who}",{who:esc(x.by)})}`:""}</div>
           <div class="cmd"><code>${esc(x.setpos)}</code><button type="button">${tl("Copy")}</button></div></article>`).join("")}</div></div>`:"");
       const clipHost=document.createElement("div");$("#zl",host).insertBefore(clipHost,$("#zl-more",host));   // your clips in view
       clipsReady.then(()=>{const cs=clipsOf(m.map,st.side);if(!cs.length||!clipHost.isConnected)return;

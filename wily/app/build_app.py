@@ -201,7 +201,8 @@ def shell_html(index, local=False, lang=None, relang=False):
             "lang": lang, "L": i18n.page_catalog(lang), "LV": i18n.voice_catalogs(_voice_keys()), "langs": i18n.LANGS,
             "ui_lang": s.get("ui_lang") if s.get("ui_lang") in i18n.LANGS else "auto",
             "relang": bool(relang)}   # your analysis is being written again in the page's language (serve.relang_own)
-    return open(TEMPLATE, encoding="utf-8").read().replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    # "<" written as its code: a player's nickname may hold "</script>", and the page would end there and run what follows (25/12)
+    return open(TEMPLATE, encoding="utf-8").read().replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
 
 
 def build(out_dir=SITE, local=False, players=None):
@@ -215,14 +216,14 @@ def build(out_dir=SITE, local=False, players=None):
     index.sort(key=lambda e: (e["steamid"] != str(config.settings().get("own_steamid")), -e["n"], e["name"].lower()))
     config.write_json(os.path.join(out_dir, "index.json"), index)
     try:
+        write_teams(out_dir)
+    except Exception as e:
+        print("teams:", e)
+    try:   # the longest, last: the zones of the pro matches
         from wily.base import proref
         config.write_json(os.path.join(out_dir, "pros.json"), proref.pro_profiles())
     except Exception as e:
         print("pros.json:", e)
-    try:
-        write_teams(out_dir)
-    except Exception as e:
-        print("teams:", e)
     open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8").write(shell_html(index, local))
     return index
 

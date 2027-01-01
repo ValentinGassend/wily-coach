@@ -19,6 +19,17 @@ def runs(cmdline, module):
     return any(a == module or os.path.basename(a) == name for a in cmdline or [])
 
 
+def pid_runs(pid, module):
+    """The app's own process of that pid runs that module. Its name first: a pid kept in a file may be another program's by
+    now, the game's too, and only the app's own command line is read (see game_open)."""
+    try:
+        import psutil
+        p = psutil.Process(int(pid))
+        return "python" in p.name().lower() and runs(p.cmdline(), module)
+    except Exception:
+        return False
+
+
 def _own_libraries_only():
     """A player's copy runs on its own embedded Python (python/ next to the app): the libraries a Python user
     installed on that PC (%APPDATA%\\Python, the "user site") must not mix with the app's own (05/10: the first
@@ -56,6 +67,52 @@ def is_cs2(name):
     return (name or "").lower() in CS2_PROCS
 
 
+def training_copy(exe):
+    """That CS2 program is a training server's copy (the coach's plugin is in it), never the player's game."""
+    csgo = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(exe))), "csgo")
+    return os.path.isdir(os.path.join(csgo, "addons", "counterstrikesharp", "plugins", "CoachReplay"))
+
+
+def _steams(exe):
+    """Windows: that CS2 program, not a training copy, is one Steam starts, known by its file (two of its libraries can hold
+    the game): not a server of the player's own (SteamCMD's; taken for the game, a warm-up did not start CS2). Steam's is
+    not found, or a file that cannot be looked at: it counts as the game."""
+    try:
+        own = [os.path.join(d, "game", "bin", "win64", "cs2.exe") for ok, d in _installs() if ok]
+        return not own or any(os.path.samefile(exe, x) for x in own)
+    except (OSError, TypeError):
+        return True
+
+
+def cs2_running():
+    """The CS2 programs running: a set of "game" (the player's, its menu or a match), "training" (a server of Wily's) and
+    "other" (a server of the player's own). Windows tells a program's path without opening it. Its command line and its
+    folder, psutil takes them out of its memory there, and Wily never reads the game's (25/12): only a training server's
+    are read (replay._servers). Linux: the system gives them, a server is known by its command line."""
+    import psutil
+    up = set()
+    for p in psutil.process_iter(["name"]):
+        if not is_cs2(p.info.get("name")):
+            continue
+        try:
+            if LINUX:
+                cmd = p.cmdline()
+                up.add("game" if "-dedicated" not in cmd else "training" if training_copy(cmd[0]) else "other")
+            else:
+                exe = p.exe()
+                up.add("training" if training_copy(exe) else "game" if _steams(exe) else "other")
+        except psutil.NoSuchProcess:   # closed meanwhile
+            continue
+        except psutil.Error:   # a CS2 this app may not look at: the player's
+            up.add("game")
+    return up
+
+
+def game_open():
+    """The player's CS2 runs (cs2_running)."""
+    return "game" in cs2_running()
+
+
 def steam_path():
     if LINUX:   # the native Steam client, then its Flatpak and Snap packages
         h = os.path.expanduser("~")
@@ -88,9 +145,9 @@ def logged_in_account():
     return (best[1], best[2]) if best else (None, None)
 
 
-def cs2_dir():
-    """CS2's install folder on any PC, found through Steam's library list: the library Steam installed it in (its
-    appmanifest_730.acf) with the game in it. A library can keep an old partial copy (here 19 GB on C: without cs2.exe)."""
+def _installs():
+    """CS2's folders in Steam's libraries: (Steam installed it there, by its appmanifest_730.acf, and the game is in it;
+    the folder). A library can keep an old partial copy (here 19 GB on C: without cs2.exe)."""
     sp = steam_path()
     libs = [sp]
     try:
@@ -104,6 +161,12 @@ def cs2_dir():
         if os.path.isdir(os.path.join(d, "game", "csgo")):
             found.append((os.path.exists(os.path.join(lib, "steamapps", "appmanifest_730.acf"))
                           and os.path.exists(os.path.join(d, "game", "bin", *(("linuxsteamrt64", "cs2") if LINUX else ("win64", "cs2.exe")))), d))
+    return found
+
+
+def cs2_dir():
+    """CS2's install folder on any PC, found through Steam's library list; None: no CS2 here."""
+    found = _installs()
     return max(found, key=lambda f: f[0])[1] if found else None
 
 
@@ -113,7 +176,7 @@ def cs2server_dir():
     p = os.environ.get("COACH_CS2SERVER") or settings().get("cs2server")
     if p:
         return p
-    if os.path.isdir(r"E:\CS2Server"):
+    if training_copy(r"E:\CS2Server\game\bin\win64\cs2.exe"):   # with the coach's plugin in it: never a server of the player's own
         return r"E:\CS2Server"
     g = cs2_dir()
     if LINUX:   # in the game's Steam library (its file system: the links need it), never at the root

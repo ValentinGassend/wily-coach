@@ -148,7 +148,7 @@ const BOMB_S=40,postAt=u=>u&&u.pt?(u.pt.best!=null?u.pt.best:u.pt.t):null;
 function vBombLine(P,g){const U=((P&&P.stacks)||[]).flat().filter(u=>postAt(u)!=null);if(!U.length)return "";
   const W=300,H=34,x=t=>6+(W-12)*Math.min(1,Math.max(0,t/BOMB_S)),now=g&&g.since_plant!=null?g.since_plant:null,seen=[];
   const marks=U.map(u=>{const t=postAt(u),k=seen.filter(q=>Math.abs(q-x(t))<11).length;seen.push(x(t));const cx=x(t)+k*11,cy=H-14;
-    return `<g class="vnm"><title>${esc(`${NSHORT[u.type]||u.type} ${u.from} → ${u.to}: ${tl("{s} s left on the bomb",{s:Math.round(BOMB_S-t)})}${u.pt.win!=null?" "+tl("(rounds won {a}% vs {b}%)",{a:u.pt.win,b:u.pt.base}):""}`)}</title><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" style="fill:${NADE_C[u.type]||"#ccc"}"/><text x="${cx.toFixed(1)}" y="${cy+3.5}" text-anchor="middle">${NADE_L[u.type]||"?"}</text></g>`}).join("");
+    return `<g class="vnm"><title>${esc(`${NSHORT[u.type]||u.type} ${u.from} → ${u.to}${CLN}${tl("{s} s left on the bomb",{s:Math.round(BOMB_S-t)})}${u.pt.win!=null?" "+tl("(rounds won {a}% vs {b}%)",{a:u.pt.win,b:u.pt.base}):""}`)}</title><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" style="fill:${NADE_C[u.type]||"#ccc"}"/><text x="${cx.toFixed(1)}" y="${cy+3.5}" text-anchor="middle">${NADE_L[u.type]||"?"}</text></g>`}).join("");
   const ticks=[0,10,20,30,40].map(t=>`<text x="${x(t)}" y="${H-1}" text-anchor="middle" class="ax">${BOMB_S-t}</text>`).join("");
   return `<div class="vhead">${tl("BOMB · WHEN TO THROW")} <small>${tl("(seconds left)")}</small></div><svg class="vdcurve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tl("When to throw each grenade on the bomb's clock")}">
     <line x1="6" x2="${W-6}" y1="${H-10}" y2="${H-10}" class="base"/>${ticks}${now!=null?`<line x1="${x(now)}" x2="${x(now)}" y1="0" y2="${H-8}" class="now"/>`:""}${marks}</svg>`}
@@ -156,7 +156,7 @@ function vBombLine(P,g){const U=((P&&P.stacks)||[]).flat().filter(u=>postAt(u)!=
 // it is thrown, in its colour, with its letter
 function nadeMarks(P,x,H){if(!P||!P.stacks||!P.stacks.length||P.post)return "";const seen=[];
   return P.stacks.flat().map(u=>{const t=nadeT(u,P.tempo),k=seen.filter(q=>Math.abs(q-x(t))<11).length;seen.push(x(t));const cx=x(t)+k*11,cy=H-7;
-    return `<g class="vnm"><title>${esc(`${NSHORT[u.type]||u.type} ${u.from} → ${u.to}: ${clock(t)}`)}</title><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" style="fill:${NADE_C[u.type]||"#ccc"}"/><text x="${cx.toFixed(1)}" y="${cy+3.5}" text-anchor="middle">${NADE_L[u.type]||"?"}</text></g>`}).join("")}
+    return `<g class="vnm"><title>${esc(`${NSHORT[u.type]||u.type} ${u.from} → ${u.to}${CLN}${clock(t)}`)}</title><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" style="fill:${NADE_C[u.type]||"#ccc"}"/><text x="${cx.toFixed(1)}" y="${cy+3.5}" text-anchor="middle">${NADE_L[u.type]||"?"}</text></g>`}).join("")}
 // the odds of each direction this round (09/10, the user: "dis-moi juste t'as plus de chances de gagner des rounds en A,
 // en B ou en mid... tu gardes cette information quelque part" once he picked another): its best way's (A: the ways
 // straight onto A; mid: the ways through mid), ranked like the card's ways (a small sample doesn't win), for the tempo

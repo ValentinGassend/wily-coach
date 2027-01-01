@@ -128,7 +128,10 @@ def run_all(workers=12, force=False):
         return 0
     if len(todo) == 1 or workers == 1:
         for m in todo:
-            extract(m)
+            try:
+                extract(m)
+            except Exception as e:   # as below: one match does not stop the update (26/12: what a file in use left of a double)
+                print("style ERROR", e, flush=True)
         return len(todo)
     with ProcessPoolExecutor(workers) as ex:
         for f in as_completed([ex.submit(extract, m) for m in todo]):

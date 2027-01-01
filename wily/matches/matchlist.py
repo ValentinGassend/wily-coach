@@ -113,29 +113,17 @@ class NoAnswer(Exception):
 EXITS = {3: "silent", 4: "cs2", 5: "refused", 6: "closed", 7: "offline", 8: "unknown"}
 
 
-def _runs(names, but=None):
-    """A program of one of these names runs on this PC, its file outside the folder `but`. None: can't tell. Its name
-    and its path only, never what is inside it (one of them is the game)."""
-    try:
-        import psutil
-        for p in psutil.process_iter(["name"]):
-            if (p.info.get("name") or "").lower() in names:
-                try:
-                    exe = os.path.normcase(p.exe())
-                except (psutil.Error, OSError):
-                    exe = ""
-                if not (but and exe.startswith(os.path.normcase(os.path.join(but, "")))):
-                    return True
-        return False
-    except Exception:
-        return None
+def _runs(*names):
+    """A program of one of these names runs on this PC."""
+    import psutil
+    return any((p.info.get("name") or "").lower() in names for p in psutil.process_iter(["name"]))
 
 
 def _cause(code):
     c = EXITS.get(code, "stopped")
-    if c == "closed" and _runs(("steam.exe", "steam")):   # Steam is there: signed out, or started as administrator
+    if c == "closed" and _runs("steam.exe", "steam"):   # Steam is there: signed out, or started as administrator
         return "refused"
-    if c == "cs2" and not _runs(config.CS2_PROCS, but=config.cs2server_dir()):   # 10 s without an answer: Valve's silence says the same
+    if c == "cs2" and not config.game_open():   # 10 s without an answer: Valve's silence says the same
         return "silent"
     return c
 

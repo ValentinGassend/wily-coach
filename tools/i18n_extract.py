@@ -106,8 +106,8 @@ def scan_js(found):
 
 
 def py_files():
-    """The app's modules (wily/) and the website's: their paths from the root, with forward slashes."""
-    out = []
+    """The app's modules (wily/), the training server's installer and the website's: their paths from the root, with forward slashes."""
+    out = ["plugin/make_server.py"]
     for top in ("wily", "website"):
         for r, ds, fs in os.walk(os.path.join(HERE, top)):
             ds[:] = sorted(d for d in ds if d != "__pycache__")

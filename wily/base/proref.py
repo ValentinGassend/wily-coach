@@ -1,6 +1,7 @@
 """Compare a player with the pro reference (HLTV demos): similar playstyle, same archetype, same zones per map/side."""
 import json
 import os
+import threading
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,7 @@ PHRASE = {  # dim -> (high, low)
     "hs_share": (N_("aims for the head"), ""),
 }
 _C = {}
+_LOCK = threading.Lock()
 
 
 def _pro_zones(pid):
@@ -53,15 +55,29 @@ def _zone_col(zc):
     return pd.Series(np.repeat(np.array([z for z, _ in zc], dtype=object), [n for _, n in zc]), dtype=object)
 
 
+def _is_hltv(f):
+    """The players of the French LANs (pro_lan_*) count in the statistics, not among the pros who are named (26/12)."""
+    return not f.startswith("pro_lan_")
+
+
+def _hltv():
+    return [f for f in os.listdir(STYLE_PRO) if _is_hltv(f)] if os.path.exists(STYLE_PRO) else []
+
+
 def load():
+    with _LOCK:   # read once: the first launch's site, its check of the list and an analysis may ask at the same moment
+        return _load()
+
+
+def _load():
     if "pro" in _C:
         return _C["pro"]
-    fs = [os.path.join(STYLE_PRO, f) for f in os.listdir(STYLE_PRO)] if os.path.exists(STYLE_PRO) else []
+    fs = _hltv()
     if not fs:
         _C["pro"] = None
         return None
     from wily.core import ledger   # 16/10: the 101 files kept as one, only a new or changed one read (5 s a plan)
-    df = ledger.stacked(STYLE_PRO, "style_pro")
+    df = ledger.stacked(STYLE_PRO, "style_pro_hltv", only=_is_hltv)
     reg = json.load(open(os.path.join(PRO, "matches.json"), encoding="utf-8")) if os.path.exists(os.path.join(PRO, "matches.json")) else {}
     team, event = {}, {}
     for m in reg.values():
@@ -195,7 +211,7 @@ def pro_profiles():
     if not data:
         return []
     agg, P, zp, event, n_maps = data
-    df = pd.concat([pd.read_parquet(os.path.join(STYLE_PRO, f)) for f in os.listdir(STYLE_PRO)], ignore_index=True)
+    df = pd.concat([pd.read_parquet(os.path.join(STYLE_PRO, f)) for f in _hltv()], ignore_index=True)
     out = []
     for sid, r in agg.iterrows():
         p = P[sid]

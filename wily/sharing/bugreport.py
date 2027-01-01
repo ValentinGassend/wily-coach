@@ -13,19 +13,21 @@ import sys
 import time
 import urllib.request
 
-from wily.core import config
+from wily.core import config, i18n
 
 URL = os.environ.get("COACH_REPORT_URL") or "https://wily.valentingassend.com/api/report.php"
 OUTBOX = os.path.join(config.OUT, "reports_outbox")
 LOG_LINES = 150
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 LONG_ID = re.compile(r"(?<!\d)7656119\d{10}(?!\d)")
+CODES = re.compile(r"CSGO(?:-[A-Z0-9]{2,5}){3,5}|\b[A-Z0-9]{4}-[A-Z0-9]{5}-[A-Z0-9]{4}\b"   # a match's share code (whole or cut), a Steam history code
+                   r"|(?<![0-9A-Z-])1-[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}|(?<!\d)\d{18,21}(?!\d)", re.I)   # a match's number: FACEIT's, Valve's
 
 
 def scrub(text):
-    """No SteamID, email address or Windows user name in what leaves the PC."""
+    """No SteamID, share or history code, match number, email address or Windows user name in what leaves the PC."""
     from wily.core import anon
-    text = anon.SID_RE.sub("<steamid>", LONG_ID.sub("<steamid>", str(text)))
+    text = CODES.sub("<code>", anon.SID_RE.sub("<steamid>", LONG_ID.sub("<steamid>", str(text))))
     text = EMAIL_RE.sub("<email>", text)
     for name in {os.environ.get("USERNAME"), os.path.basename(os.path.expanduser("~"))} - {None, ""}:
         if len(name) >= 3:
@@ -89,6 +91,13 @@ def diagnostics(page=None, errors=None):
     return out
 
 
+def preview(page=None, errors=None, include=True):
+    """What goes with the player's own words: the installation's random id and the app's version, always."""
+    from wily.sharing import contrib
+    always = {"install": contrib.state()["install_id"], "app": config.version().get("app") or ""}
+    return {**always, **diagnostics(page, errors)} if include else always
+
+
 def _post(payload):
     req = urllib.request.Request(URL, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "User-Agent": "CoachCS2-report"})
@@ -104,11 +113,12 @@ def send(text, expected="", email="", include=True, page=None, errors=None, kind
         raise ValueError("Describe what happened first.")
     email = (email or "").strip()
     if email and not EMAIL_RE.fullmatch(email):
-        raise ValueError("That email address does not look right.")
+        raise ValueError(i18n.tr("That email address does not look right."))
     v = config.version()
     payload = {"install": contrib.state()["install_id"], "app": v.get("app") or "", "kind": kind if kind in ("bug", "idea", "feedback") else "bug",
-               "text": text[:15000], "expected": (expected or "").strip()[:6000], "email": email,
-               "page": (page or "")[:120], "diag": diagnostics(page, errors) if include else None}
+               # what the player typed goes as typed, but for a code: a Steam history code opens their match list
+               "text": CODES.sub("<code>", text)[:15000], "expected": CODES.sub("<code>", (expected or "").strip())[:6000], "email": email,
+               "page": scrub(page or "")[:120], "diag": diagnostics(page, errors) if include else None}
     try:
         res = _post(payload)
         if not res.get("ok"):
@@ -119,6 +129,8 @@ def send(text, expected="", email="", include=True, page=None, errors=None, kind
             msg = json.loads(e.read() or b"{}").get("error")
         except ValueError:
             msg = None
+        if e.code == 429:
+            raise ValueError(i18n.tr("Enough reports for today, thank you: send this one tomorrow."))
         raise ValueError(msg or f"the site refused it ({e.code})")
     except Exception as e:
         os.makedirs(OUTBOX, exist_ok=True)

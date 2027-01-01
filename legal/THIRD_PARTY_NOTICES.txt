@@ -5,8 +5,8 @@ Wily is a free CS2 coaching app made by Valentin Gassend (https://wily.valenting
 endorsed or sponsored by Valve Corporation. Counter-Strike, Counter-Strike 2, CS2 and Steam are trademarks of Valve
 Corporation.
 
-The app uses only what Valve provides for that: Game State Integration (the game's official feature for HUDs and
-RGB keyboards), the console log the game writes when launched with -condebug, the Steam Web API with your own key,
+From the game, the app uses only what Valve provides for that: Game State Integration (the game's official feature for HUDs and
+RGB keyboards), the console log the game writes when launched with -condebug, the Steam Web API (with your own key, or through this app's website),
 and the demos of your own matches. It never reads the game's memory or network traffic, and the training server is a
 separate local copy of the game that only you join.
 
@@ -16,7 +16,8 @@ SOFTWARE SHIPPED WITH THE APP
 
 Python 3.11.9 (embeddable build)                       PSF License            python/LICENSE.txt
   https://www.python.org
-Python libraries (python/Lib/site-packages; each one's license is in its *.dist-info folder):
+Python libraries (python/Lib/site-packages; each one's license is in its *.dist-info folder, onnxruntime's in its own
+  folder, and those of ctranslate2, demoparser2 and tokenizers in LICENSES/):
   demoparser2 (MIT), pandas (BSD-3-Clause), numpy (BSD-3-Clause), pyarrow (Apache-2.0), polars (MIT),
   scikit-learn (BSD-3-Clause), scipy (BSD-3-Clause), pillow (MIT-CMU), psutil (BSD-3-Clause), soundfile (BSD-3-Clause),
   sounddevice (MIT), soundcard (BSD-3-Clause), faster-whisper (MIT), ctranslate2 (MIT), onnxruntime (MIT),
@@ -28,9 +29,9 @@ Metamod:Source 2.0                                     zlib/libpng            LI
   Source: https://github.com/alliedmodders/metamod-source
   Shipped unmodified in plugin/mmsource.zip; installed only in the training server's copy of the game.
 
-CounterStrikeSharp 1.0.376 (with its .NET runtime)     GPL-3.0                LICENSES/CounterStrikeSharp-LICENSE.txt
+CounterStrikeSharp 1.0.381 (with its .NET runtime)     GPL-3.0                LICENSES/CounterStrikeSharp-LICENSE.txt
   https://github.com/roflmuffin/CounterStrikeSharp                            LICENSES/GPL-3.0.txt
-  Corresponding source: https://github.com/roflmuffin/CounterStrikeSharp/tree/v1.0.376
+  Corresponding source: https://github.com/roflmuffin/CounterStrikeSharp/tree/v1.0.381
   Shipped unmodified in plugin/css-runtime.zip; installed only in the training server's copy of the game.
   The .NET runtime inside it is under the MIT license (addons/counterstrikesharp/dotnet/LICENSE.txt in the zip).
 
@@ -39,7 +40,7 @@ CoachReplay (Wily's training plugin)                    MIT                    p
 
 boiler-writter 1.7.0                                    MIT                    LICENSES/boiler-writter-LICENSE.txt
   Copyright (c) 2016-present AkiVer. https://github.com/akiver/boiler-writter
-  Shipped in tools/boiler with Valve's Steamworks redistributable steam_api64.dll it needs.
+  Shipped in vendor/boiler with Valve's Steamworks redistributable steam_api64.dll it needs.
 
 
 DATA AND IMAGES
@@ -49,10 +50,12 @@ Map radar images: Valve's radars as published by CS Demo Manager (https://github
   MIT, LICENSES/cs-demo-manager-LICENSE.txt). The images are Valve's.
 
 The base (out/population, out/style, train_*): computed by Wily's author from matchmaking demos. Every player in it has a
-  made-up SteamID and no name, except your own matches and the public pro matches.
+  made-up SteamID and no name, except your own matches and the pro and LAN matches below.
 
-Pro matches (out/deep_pro, out/style_pro, out/population/*_pro, pros.json): extracted from the public demos of
-  professional matches hosted by HLTV.org (https://www.hltv.org). Player and team names as published there.
+Pro and LAN matches (out/deep_pro, out/style_pro, out/population/*_pro, pros.json): extracted from the public demos of
+  professional matches hosted by HLTV.org (https://www.hltv.org) and from the demos of French amateur and semi-pro LANs
+  published by white-gaming.fr (https://white-gaming.fr; the files named pro_lan_*). Player names, team names and
+  SteamIDs as in those demos.
 
 Lineup book of Fachwerk: by gronnmann (https://github.com/gronnmann/de-fachwerk-smokes). Not shipped: the app
   downloads it from its author's repository and shows it with its author's name and a link.

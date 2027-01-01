@@ -4,6 +4,7 @@ numpy
 pyarrow
 pillow
 psutil
+scikit-learn
 soundfile
 sounddevice
 soundcard

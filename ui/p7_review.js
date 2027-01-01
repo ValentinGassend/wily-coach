@@ -32,7 +32,7 @@ function teamCallsBlock(C){const T=C.filter(a=>a.team_calls&&a.team_calls.calls)
 // what the demos say about the frustrations of the game: blocks both ways, how your flashes are played, team flashes,
 // and the enemies whose kills look odd or who got banned (indicators, not proof)
 function factsBlock(PL){const F=PL.facts;if(!F||!F.matches)return "";const fy=F.flashes.yours,pm=x=>(x/F.matches).toFixed(1),pc=(x,n)=>n?Math.round(100*x/n)+"%":"—";
-  const bar=parts=>`<div class="fbar">${parts.filter(x=>x.v>0).map(x=>`<i style="flex:${x.v};background:${x.c}"><title>${esc(x.l)}: ${x.v}</title></i>`).join("")}</div>`;
+  const bar=parts=>`<div class="fbar">${parts.filter(x=>x.v>0).map(x=>`<i style="flex:${x.v};background:${x.c}"><title>${esc(x.l)}${CLN}${x.v}</title></i>`).join("")}</div>`;
   return `<h3>${tln(F.matches,"What the demos say · your last match","What the demos say · your last {n} matches")}</h3>
    <div class="gauge">
     <div><b>${pm(F.blocks.by_n)} <small>vs ${pm(F.blocks.on_n)}</small></b><span>${tl("blocks per match: a teammate blocks you vs you block a teammate")}${F.blocks.by.length?` (${tl("most: {names}",{names:F.blocks.by.slice(0,2).map(x=>esc(x.name)).join(", ")})})`:""}</span></div>
@@ -74,18 +74,18 @@ function reviewBrief(R,f){const T=R.trend||[],rec=T.filter(x=>x.recent),bef=T.fi
   const ra=avg(rec),rb=avg(bef),M=R.maps||[],ng=M.reduce((s,m)=>s+m.games,0),adr=ng?M.reduce((s,m)=>s+m.adr*m.games,0)/ng:null,PI=(R.pro||{}).items||[];
   const RM=readsOf().meta||{},rdT=i=>i.title||(i.id==="spot"?tl("Deaths at {place} ({map})",{place:i.place,map:MAPN(i.map)}):(RM[i.id]||{}).title||i.id);
   const chg=c=>{const clear=c.level==="clear"||c.level==="net";
-    return `<details class="bitem"><summary>${esc(c.label)}: ${f(c.before,c.unit)} → <b class="${c.better?"good":"bad"}">${f(c.after,c.unit)}</b> <span class="lvl ${clear?"clear":"trend"}">${clear?tl("clear gap"):tl("trend")}</span></summary>
+    return `<details class="bitem"><summary>${esc(c.label)}${CLN}${f(c.before,c.unit)} → <b class="${c.better?"good":"bad"}">${f(c.after,c.unit)}</b> <span class="lvl ${clear?"clear":"trend"}">${clear?tl("clear gap"):tl("trend")}</span></summary>
      <p class="note">${c.better?tl("Improving over {period} against the {n} matches before.",{period:esc(R.label),n:c.n_before}):tl("Slipping over {period} against the {n} matches before.",{period:esc(R.label),n:c.n_before})}</p>
      ${(c.why||[]).length?`<p class="mini">${tl("Possible reasons, to check over the next matches:")}</p><ul class="why">${c.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`
        :`<p class="note">${c.better?tl("No single cause in your data: keep doing what you did in these games."):tl("No obvious explanation in your data: keep an eye on it.")}</p>`}</details>`};
   const rd=i=>`<details class="bitem"><summary>${esc(rdT(i))} <span class="note">${i.pct!=null?`<b>${i.pct}%</b> · `:""}${tl("{a} of {b}",{a:i.value,b:i.of})}</span></summary>
      ${i.ref!==undefined||i.id==="spot"?readCard(i,RM,P().advice.bench):`<p>${esc(i.detail||"")}</p>`}</details>`;
   const works=[...R.changes.filter(c=>c.better).map(chg),...PI.filter(i=>i.severity==="positive").map(rd)];
-  const watch=[...R.changes.filter(c=>!c.better).map(chg),...PI.filter(i=>i.severity!=="positive").map(rd)];
+  const watch=[...R.changes.filter(c=>!c.better).map(chg),...PI.filter(i=>i.severity==="high"||i.severity==="medium").map(rd)];   // not the reads without a verdict: too few cases, or close to the base
   const n=(R.pro||{}).matches;
   const how=`${n?tln(n,"An item opens its evidence: the reasons, the rounds (one opens it in the 2D replay), you against the base and the pros ({n} demo read).","An item opens its evidence: the reasons, the rounds (one opens it in the 2D replay), you against the base and the pros ({n} demos read)."):""}${R.stable.length?`<br><strong>${tl("Stable:")}</strong> ${R.stable.map(esc).join(" · ")}.`:""}`;
   const games=tln(R.session.games,"{n} game","{n} games");
-  return `<section class="tier" id="tier1"><div class="tier-h"><b>1</b><h3>${esc(PER_NAME[R.period]||tl("The session"))}</h3><span class="note">${bef.length?tl("{games}, against your {n} matches before",{games,n:bef.length}):games}</span>${itip(how)}</div>
+  return `<section class="tier" id="tier1"><div class="tier-h"><b>1</b><h3>${esc(PER_NAME[R.period]||tl("The session"))}</h3><span class="note">${bef.length?tln(bef.length,"{games}, against {n} match before","{games}, against your {n} matches before",{games}):games}</span>${itip(how)}</div>
    <div class="brief">
     <div class="tiles">
      <div class="tile"><span class="eyebrow">${tl("Record")}</span><b class="num big">${R.session.wins}-${R.session.losses}</b><span class="note">${games}</span></div>
@@ -93,7 +93,7 @@ function reviewBrief(R,f){const T=R.trend||[],rec=T.filter(x=>x.recent),bef=T.fi
      <div class="tile"><span class="eyebrow">ADR</span><b class="num big">${adr==null?"—":adr.toFixed(1)}</b><span class="note">${tl("damage per round")}</span></div>
      <div class="tile"><span class="eyebrow">${tl("Maps")}</span><b class="num big">${M.length}</b><span class="note">${M.map(m=>esc(MAPN(m.map))).join(" · ")}</span></div>
     </div>
-    <div class="spark-box">${itip(R.period&&R.period!=="session"?tl("Your rating match by match: this period on the band, the {n} matches before dimmed. Green won, red lost.",{n:bef.length}):tl("Your rating match by match: this session on the band, the {n} matches before dimmed. Green won, red lost.",{n:bef.length}),true)}${ratingSpark(T)}</div>
+    <div class="spark-box">${bef.length?itip(R.period&&R.period!=="session"?tln(bef.length,"Your rating match by match: this period on the band, the match before dimmed. Green won, red lost.","Your rating match by match: this period on the band, the {n} matches before dimmed. Green won, red lost."):tln(bef.length,"Your rating match by match: this session on the band, the match before dimmed. Green won, red lost.","Your rating match by match: this session on the band, the {n} matches before dimmed. Green won, red lost."),true):""}${ratingSpark(T)}</div>
    </div>
    <div class="brief3 brief2">
     <article class="card b-good"><span class="eyebrow">${tl("What works")}</span>${works.length?`<div class="blist">${works.join("")}</div>`:`<p class="note">${tl("Nothing stands out above your usual level.")}</p>`}</article>
@@ -125,7 +125,7 @@ function renderReview(){const p=P(),v=$("#v-review"),PL=p.advice.plan||{},RP=PL.
   const R=per==="session"?reviewOf(PL):RP[per];
   const pick=Object.keys(RP).length?`<div class="btns per-pick" role="group" aria-label="${tl("Period")}">${PER.map(([k,t])=>{const ok=k==="session"?!!reviewOf(PL):!!RP[k];
     return `<button type="button" data-per="${k}" aria-pressed="${k===per}" ${ok?"":`disabled title="${tl("Fewer than 2 analyzed matches in it")}"`}>${t}</button>`}).join("")}</div>`:"";
-  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)}${R?" · "+(R.n_before?tl("{period}, compared with your previous {n} matches",{period:esc(R.label),n:R.n_before}):esc(R.label)):""}</span><h2>${tl("Review")}</h2></div>${pick}</div>`;
+  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${esc(p.name)}${R?" · "+(R.n_before?tln(R.n_before,"{period}, compared with {n} match before","{period}, compared with your previous {n} matches",{period:esc(R.label)}):esc(R.label)):""}</span><h2>${tl("Review")}</h2></div>${pick}</div>`;
   if(!R){v.innerHTML=head+`<div class="empty">${tl("The review compares your latest matches with the previous ones: it takes at least 3 matches analyzed with their demo.")}${p.light?" "+tl("This profile has no demo yet."):""}</div>`;return}
   const f=(x,u)=>fmtU(x,u);
   const comms=callsBlock(PL),facts=factsBlock(PL);   // 07/10: no suspects table, no live check (the user: "enlève ça")

@@ -182,7 +182,7 @@ def weapon_positions(wz, maps):
                 if wc != "pro_awp":
                     zones = sorted(zones, key=lambda z: -(z["duel_win"] or 0))
                 out.setdefault(mp, {}).setdefault(side, {})[wc] = {
-                    "label": tr("Pro AWPers (HLTV demos)") if wc == "pro_awp" else tr(K_CLASS.get(wc, wc)), "rounds": v["rounds"],
+                    "label": tr("Pro AWPers (HLTV and LAN demos)") if wc == "pro_awp" else tr(K_CLASS.get(wc, wc)), "rounds": v["rounds"],
                     "zones": [{**z, "name": _zone(z["zone"], mp)} for z in zones[:5]]}
     return out
 

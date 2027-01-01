@@ -6,6 +6,7 @@ The search bar of the page sends any Steam link / SteamID here; the full pipelin
 import functools
 import json
 import re
+import secrets
 import sys
 import threading
 import time
@@ -26,6 +27,9 @@ BUILD = config.version().get("build")   # the one running: a page of the build b
 JOB = {"running": False, "log": [], "done": False, "error": None, "steamid": None, "query": None, "partial": None, "players": None, "why": []}
 LOCK = threading.Lock()
 LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+# the Steam sign-ins started here and not back yet {state: when}: an answer nobody asked for here (another site's link, with
+# its author's own account in it) would put that account in the place of yours (25/12)
+LOGINS = {}
 
 
 # the base grows by itself (grow.py, its own process at the lowest priority): started and stopped in Settings, back
@@ -35,12 +39,7 @@ GROW_CTL = os.path.join(config.OUT, "grow_ctl.json")
 
 
 def grow_alive():
-    pid = (config.read_json(GROW_STATE, {}) or {}).get("pid")
-    try:
-        import psutil
-        return bool(pid) and config.runs(psutil.Process(pid).cmdline(), "wily.base.grow")
-    except Exception:
-        return False
+    return config.pid_runs((config.read_json(GROW_STATE, {}) or {}).get("pid"), "wily.base.grow")
 
 
 # "Pull now" of the shared matches (12/10): it runs in the background (download, checks, the base's tables after), the
@@ -62,12 +61,8 @@ def prodemos_alive():
     p = PRODEMOS["proc"]
     if p is not None and p.poll() is None:
         return True
-    pid = (config.read_json(PRO_STATUS, {}) or {}).get("pid")   # one started before the app's last start
-    try:
-        import psutil
-        return bool(pid) and config.runs(psutil.Process(pid).cmdline(), "wily.base.fetch_demos")
-    except Exception:
-        return False
+    # one started before the app's last start
+    return config.pid_runs((config.read_json(PRO_STATUS, {}) or {}).get("pid"), "wily.base.fetch_demos")
 
 
 def prodemos_start():
@@ -158,12 +153,7 @@ REFRESH_CTL = os.path.join(config.OUT, "refresh_ctl.json")
 
 def refresh_alive():
     st = config.read_json(REFRESH, {}) or {}
-    pid = st.get("pid")
-    try:
-        import psutil
-        return bool(st.get("running") and pid and psutil.pid_exists(pid) and config.runs(psutil.Process(pid).cmdline(), "wily.base.refresh_all"))
-    except Exception:
-        return False
+    return bool(st.get("running")) and config.pid_runs(st.get("pid"), "wily.base.refresh_all")
 
 
 def refresh_status():
@@ -210,10 +200,14 @@ def run_job(query, task=None, extra=None):
                     **(extra or {})})
         pipeline.LOG_HOOK = lambda m: JOB["log"].append(m)
         pipeline.STAGE_HOOK = _stage
-        pipeline.WHY_HOOK = JOB["why"].append
+        again = not task or JOB["sid"]   # not an import or a re-analysis: they start again from their own button
+        pipeline.WHY_HOOK = lambda w: JOB["why"].append(w if again else {**w, "retry": False})
         pipeline.PARTIAL_HOOK = publish_partial
         grow_wait()
         res = task() if task else pipeline.run_for(query)
+        if res is None:   # demos read again by themselves, none of them yours: nothing to show, the page's panel closes
+            JOB["query"] = None
+            return
         ids = [p["steamid"] for p in res["match_players"]] if isinstance(res, dict) else [str(res)]
         _stage("page", 0, len(ids))
         entries = {}
@@ -232,9 +226,6 @@ def run_job(query, task=None, extra=None):
     except Exception as e:
         full = getattr(e, "errno", None) == 28 or getattr(e, "winerror", None) == 112   # no room left on the disk
         JOB["error"] = pipeline.tell("", ["disk"], blocked=True) if full else str(e) or type(e).__name__
-        if task and not JOB["sid"]:   # an import, a re-analysis: started again from its own button
-            for w in JOB["why"]:
-                w["retry"] = False
         traceback.print_exc()
     finally:
         pipeline.LOG_HOOK = None
@@ -345,8 +336,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def used(self):
         """Somebody looks at Wily: the automatic update waits (watch). Not a hidden tab's own calls (bg=1: its Live dot,
-        its counters), which kept the update away for as long as the tab stayed open."""
-        if "bg=1" not in self.path:
+        its counters), nor another site's, which kept the update away for as long as the tab stayed open."""
+        if "bg=1" not in self.path and self.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none"):
             PAGE["any"] = time.time()
 
     def foreign(self, write=False):
@@ -362,7 +353,8 @@ class Handler(BaseHTTPRequestHandler):
             if origin is not None:
                 return origin.lower() not in {f"http://{h}" for h in LOCAL_HOSTS}
             return self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none")
-        return False
+        # another site's fetch or image (a link to Wily is a "navigate"): reading "/" keeps the language it is asked in (25/12)
+        return self.headers.get("Sec-Fetch-Site") == "cross-site" and self.headers.get("Sec-Fetch-Mode") != "navigate"
 
     def send(self, code, body, ctype="application/json; charset=utf-8"):
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode("utf-8")
@@ -371,6 +363,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")   # never inside another site's page, under a decoy to click (25/12)
             self.end_headers()
             self.wfile.write(data)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
@@ -383,11 +376,11 @@ class Handler(BaseHTTPRequestHandler):
 
     @_answers
     def do_GET(self):
-        self.used()
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if self.foreign(write=u.path == "/api/analyze"):   # the only GET that starts something
             return self.send(403, {"error": i18n.tr("request from another site refused")})
+        self.used()
         if u.path in ("/", "/index.html") or APP_PAGES.fullmatch(u.path):
             # standards mode (the claude.ai host adds this wrapper itself when publishing)
             lang = i18n.page_lang(self.headers.get("Accept-Language"))   # 13/10: the page in the player's language (Settings, else the browser's)
@@ -604,16 +597,23 @@ class Handler(BaseHTTPRequestHandler):
             from wily.matches import steamlink
             sid = (q.get("sid") or [""])[0] or str(config.settings().get("own_steamid") or config.logged_in_account()[0] or "")
             if not sid.isdigit():
-                return self.send(200, {"steamid": None, "links": {"key": steamlink.KEY_URL, "auth": steamlink.AUTH_URL}})
+                return self.send(200, {"steamid": None, "links": steamlink.links()})
             return self.send(200, steamlink.status(sid))
         if u.path == "/api/steam/login":  # sign in through Steam: Steam's own page, then back to /api/steam/callback
             from wily.matches import steamlink
-            base = f"http://127.0.0.1:{PORT}"
-            return self.redirect(steamlink.login_url(base + "/api/steam/callback", base + "/"))
+            base, now, state = f"http://127.0.0.1:{PORT}", time.time(), secrets.token_urlsafe(16)
+            for k, t in list(LOGINS.items()):
+                if now - t > 3600:
+                    LOGINS.pop(k, None)
+            LOGINS[state] = now
+            return self.redirect(steamlink.login_url(f"{base}/api/steam/callback?state={state}", base + "/"))
         if u.path == "/api/steam/callback":
             from wily.matches import steamlink
-            params = {k: v[0] for k, v in q.items()}
-            sid = steamlink.verify(params, f"http://127.0.0.1:{PORT}/api/steam/callback")
+            state = (q.get("state") or [""])[0]
+            if LOGINS.pop(state, None) is None:
+                return self.redirect("/settings?steam=refused")
+            params = {k: v[0] for k, v in q.items() if k != "state"}
+            sid = steamlink.verify(params, f"http://127.0.0.1:{PORT}/api/steam/callback?state={state}")
             if not sid:
                 return self.redirect("/settings?steam=refused")
             name = None
@@ -665,7 +665,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {"error": str(e)})
         except Exception as e:
             traceback.print_exc()
-            return self.send(500, {"error": f"{type(e).__name__}: {e}"[:300]})
+            full = getattr(e, "errno", None) == 28 or getattr(e, "winerror", None) == 112   # no room left (as run_job)
+            return self.send(500, {"error": pipeline.why.say("disk") if full else f"{type(e).__name__}: {e}"[:300]})
         finally:
             if os.path.exists(tmp):
                 os.remove(tmp)
@@ -719,10 +720,10 @@ class Handler(BaseHTTPRequestHandler):
     @_answers
     def do_POST(self):
         """Journal check-ins and experiments: saved in out/, then the player's plan and page are rebuilt."""
-        self.used()
         u = urlparse(self.path)
         if self.foreign(write=True):
             return self.send(403, {"error": i18n.tr("request from another site refused")})
+        self.used()
         if u.path == "/api/import":   # a demo file from the page (Import, drag and drop): streamed to disk, not JSON
             return self.import_demo(u)
         if u.path == "/api/prodemos/add":   # a pro demo or its archive from Settings (22/10): streamed to disk, not JSON
@@ -815,7 +816,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not pipeline.SAFE_ID.fullmatch(mid) or kind not in ("death", "clutch") or mode not in ("actor", "spec"):
                         return self.send(400, {"error": "invalid situation"})
                     sid = str(body.get("sid") or config.settings().get("own_steamid") or "")
-                    if not replay.claim("a situation"):
+                    if not replay.claim(i18n.N_("a situation")):
                         return self.send(409, {"error": i18n.tr("{what} is starting on the training server: wait for it", what=replay.busy())})
                     try:
                         return self.send(200, replay.play(sid, mid, int(body.get("round")), kind, mode, int(body["diff"]) if body.get("diff") is not None else 2))
@@ -930,10 +931,11 @@ class Handler(BaseHTTPRequestHandler):
             page = str(body.get("page") or "")[:120]
             errors = [str(e)[:500] for e in (body.get("errors") or [])[:20]] if isinstance(body.get("errors"), list) else []
             if u.path.endswith("preview"):
-                return self.send(200, bugreport.diagnostics(page, errors))
+                return self.send(200, bugreport.preview(page, errors, bool(body.get("include", True))))
+            keep = bool(body.get("include", True))   # unticked: the page they were on stays here too
             try:
-                return self.send(200, bugreport.send(body.get("text"), body.get("expected"), body.get("email"), bool(body.get("include", True)),
-                                                     page, errors, body.get("kind") or "bug"))
+                return self.send(200, bugreport.send(body.get("text"), body.get("expected"), body.get("email"), keep,
+                                                     page if keep else "", errors, body.get("kind") or "bug"))
             except ValueError as e:
                 return self.send(400, {"error": str(e)})
         if u.path in ("/api/reports/pull", "/api/reports/done"):   # the coach's PC: the bug reports
@@ -1067,6 +1069,7 @@ class Handler(BaseHTTPRequestHandler):
             if "auto_update" in body:   # automatic updates (08/10), on by default
                 s["auto_update"] = bool(body["auto_update"])
             config.save_settings(s)
+            i18n.changed()
             relang = "ui_lang" in body and i18n.current() != lang0 and relang_own()
             return self.send(200, {"ok": True, "open_on_cs2": bool(s.get("open_on_cs2", True)), "feedback_prompts": s.get("feedback_prompts", True) is not False,
                                    "relang": relang})
@@ -1199,9 +1202,10 @@ def relang_if_needed():
 def relang_own():
     """The app's language changed (13/10): your own analysis written again in it, in the background, from what is
     already analyzed (no demo read again; a minute or so). Not during a match, not while a job runs: then the next
-    update writes it. -> True when it started."""
+    update writes it. One at a time: changed again meanwhile, it is written once more, in the last one.
+    -> True when it started."""
     own = str(config.settings().get("own_steamid") or "")
-    if not own.isdigit() or JOB["running"] or config.in_match() or not os.path.exists(os.path.join(config.player_dir(own), "advice.json")):
+    if not own.isdigit() or RELANG["t"] or JOB["running"] or config.in_match() or not os.path.exists(os.path.join(config.player_dir(own), "advice.json")):
         return False
     RELANG.update(t=time.time(), lang=i18n.current())
 
@@ -1213,6 +1217,8 @@ def relang_own():
             print("relang:", e, flush=True)
         finally:
             RELANG["t"] = None
+            if i18n.current() != RELANG["lang"]:   # the page waits for it (25/12: it stayed half in the first one)
+                relang_own()
     threading.Thread(target=go, daemon=True).start()
     return True
 
@@ -1284,15 +1290,17 @@ def app_busy():
     """Why the app can't restart now (None: it can): CS2 open (a match, its menu or the training server), an analysis,
     a recording or a transcription, the references being recomputed."""
     try:
-        import psutil
-        if any(config.is_cs2(p.info.get("name")) for p in psutil.process_iter(["name"])):
+        up = config.cs2_running()
+        if "game" in up:
             return i18n.tr("CS2 is open")
+        if "training" in up:
+            return i18n.tr("the training server is still running (stop it in Prepare)")
     except Exception:
         pass
     if LOCK.locked():
         return i18n.tr("an analysis is running")
     training = sys.modules.get("wily.training.replay")
-    if training and training.INSTALL["running"]:
+    if training and training.linking():
         return i18n.tr("the training server is being installed")
     try:
         v = voice_status()
@@ -1310,7 +1318,7 @@ def reread_demos():
     """After an update: the demos of this PC the version before could not read (a CS2 update, its parser too old), read
     again with this one, then the profile and the page. Nothing to read: nothing done."""
     if config.settings().get("own_steamid") and pipeline._deep_todo() and LOCK.acquire(blocking=False):
-        run_job("Demo import", pipeline.analyze_local)
+        run_job("Demo import again", lambda: pipeline.analyze_local(again=True))   # the page says it is this version's doing, not an import of the player's
 
 
 def server_copy_watch():
@@ -1325,7 +1333,7 @@ def server_copy_watch():
                 sys.path.insert(0, os.path.join(config.HERE, "plugin"))
                 import make_server
                 if not make_server.current():
-                    print("training server: CS2 was updated, its copy is linked again", flush=True)
+                    print("training server: its copy is behind CS2, or not finished: linked again", flush=True)
                     make_server.main(log=lambda *a: None)
                     make_server.plugin()
         except Exception as e:
@@ -1338,14 +1346,10 @@ def cs2_page_watch():
     CS2's start, "dans le chat du lobby": CS2 lets nothing write in its lobby's chat, neither a config nor a command, and
     Wily already starts with Windows: it opens itself instead). At the game's start, before its window: CS2 comes up over
     the browser, never a window over a game already running. Settings: "open_on_cs2" (on unless turned off)."""
-    try:
-        import psutil
-    except ImportError:
-        return
     was = None
     while True:
         try:
-            on = any(config.is_cs2(p.info.get("name")) for p in psutil.process_iter(["name"]))
+            on = config.game_open()   # the game: a training server started for a situation is no match
         except Exception:
             on = was
         if on and was is False and time.time() - PAGE["seen"] > 20 and config.settings().get("open_on_cs2", True):
@@ -1424,7 +1428,7 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
     if not os.path.exists(os.path.join(build_app.SITE, "index.json")):
         print("First build of the site…")
-        build_app.build()
+        threading.Thread(target=build_app.build, daemon=True).start()   # beside the page (26/12: nothing on the screen for 40 s to 4 min, the list of the pros being made)
     # Windows hands the port to a second socket when SO_REUSEADDR is on, so an instance there must not ask for it.
     # Linux never gives a port to a second listener, with or without it, and without it refuses the bind for a whole
     # minute after a stop while the last answered connections sit in TIME_WAIT (10/10, measured at 60 s on a player's

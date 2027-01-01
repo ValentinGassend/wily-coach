@@ -79,10 +79,11 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
   const block=st.mode==="block",mins=block?st.bmin:st.min,focus=block?(FOCUS_DESC[st.focus]?st.focus:"crossfire"):null;
   const [d,pv]=await Promise.all([get("/api/train?sid="+p.steamid),get(`/api/train/preview?sid=${p.steamid}&minutes=${mins}&where=${encodeURIComponent(where)}${focus?`&focus=${focus}`:""}`)]);
   if(gen!==PREP.gen||!box.isConnected||S.view!=="prepare")return;
-  if(!d){box.innerHTML=`<p class="note">${tl("The local server doesn't answer.")}</p>`;main.innerHTML="";return}
+  if(!d){box.innerHTML=`<p class="note">${tl("The local server doesn't answer.")}</p>`;main.innerHTML="";main.hidden=true;return}
   const T=d.status||{},Pg=d.progress||{level:1,xp:0,from:0,to:300},ss=T.session,Mo=(pv&&pv.modules)||[];
   if(focus&&Mo.length&&!Mo.some(m=>m.kind===focus&&m.ok)){const f=Mo.find(m=>m.ok);if(f){st.focus=f.kind;prepSave(st);return prepWarm(v,p,sel,st)}}   // nothing of it on that map: the first module that has
-  if(!T.installed){main.innerHTML="";trainInstall(box,p.steamid,T,()=>prepWarm(v,p,sel,st));if((T.install||{}).running)PREP.warm=setTimeout(()=>prepWarm(v,p,sel,st),2500);return}
+  if(!T.installed){main.innerHTML="";main.hidden=true;trainInstall(box,p.steamid,T,()=>prepWarm(v,p,sel,st));if((T.install||{}).running)PREP.warm=setTimeout(()=>prepWarm(v,p,sel,st),2500);return}
+  main.hidden=false;   // hidden above, with nothing to choose in it yet: no empty card on the page
   // your level, at the top
   const lv=$("[data-plvl]",v),pct=Math.max(0,Math.min(100,100*(Pg.xp-Pg.from)/Math.max(1,Pg.to-Pg.from)));
   if(lv)lv.innerHTML=`<b>${tl("LVL {n}",{n:Pg.level})}</b><div class="tbar"><i style="width:${pct}%"></i></div><small>${tl("{a} / {b} XP to LVL {n}",{a:Math.max(0,Pg.xp-Pg.from).toLocaleString(LOC),b:Math.max(1,Pg.to-Pg.from).toLocaleString(LOC),n:Pg.level+1})}</small>`;
@@ -119,7 +120,7 @@ async function prepWarm(v,p,sel,st){const box=$("[data-pwarm]",v),main=$("[data-
     ${lxOff?`<div class="note" style="border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;gap:8px"><span>${tl("<b>Linux: the training server is experimental.</b> Its first runs on Linux: if it fails, the <b>alpha · report</b> tag sends its log to the developer.")}</span><div class="btns"><button type="button" class="primary" data-lxt>${tl("Turn on the training server")}</button></div></div>`:""}
     <button type="button" class="tbig pp-go" data-pwgo${wait?" disabled":""}>${running?"↻ "+tl("NEW WARM-UP"):"▶ "+tl("WARM-UP")}</button>
     ${D.local&&D.recette?`<button type="button" class="pp-go" data-pwrec${wait?" disabled":""} title="Tous les exercices ratés aux derniers tests, chacun une fois">${IC("flask-conical")} RECETTE</button>`:""}
-    ${T.running?`<div class="pp-acts">${running&&!T.humans&&!wait?`<button type="button" data-pwjoin>↪ ${tl("Rejoin the server")}</button>`:""}${running&&T.humans?`<button type="button" data-pwpause${wait?" disabled":""}>${ss.paused?"▶ "+tl("Resume"):"⏸ "+tl("Pause")}</button>`:""}<button type="button" data-pwstop${ending?" disabled":""}>${tl("Stop")}</button></div>`:""}
+    ${T.running||wait?`<div class="pp-acts">${running&&!T.humans&&!wait?`<button type="button" data-pwjoin>↪ ${tl("Rejoin the server")}</button>`:""}${running&&T.humans?`<button type="button" data-pwpause${wait?" disabled":""}>${ss.paused?"▶ "+tl("Resume"):"⏸ "+tl("Pause")}</button>`:""}<button type="button" data-pwstop${ending?" disabled":""}>${tl("Stop")}</button></div>`:""}
     <p class="note pp-msg" role="status" data-pwmsg>${esc(say)}</p>
     ${armed?`<div class="pp-bots"><span>${IC("target")} ${tl("Your weapon")}</span><div class="pp-seg sm" role="group" aria-label="${tl("Your weapon")}">${PREP_GUNS.map(([k,n])=>`<button type="button" data-pwgun="${k}" aria-pressed="${gun===k}"><b>${esc(n)}</b></button>`).join("")}</div><small class="note">${tl("Auto: the ones you play in your matches. A rifle or the AWP replaces your main weapon (pistol rounds stay pistols); a pistol: that one alone.")}</small></div>`:""}
     <div class="pp-bots"><span>${IC("bot")} ${tl("Bots' level")}</span><div class="pp-seg sm" role="group" aria-label="${tl("Bots' level")}">${DIFF.map((n,i)=>`<button type="button" data-pwdiff="${i}" aria-pressed="${i===df}"><b>${n}</b></button>`).join("")}</div>${sug?`<small class="note">${tl("suggested: {level}",{level:DIFF[sug.diff]})} · ${esc(sug.why)}</small>`:""}</div>

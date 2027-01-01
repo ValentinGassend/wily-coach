@@ -44,8 +44,8 @@ TEMPLATES = {
                     "how": [N_("For 5 games, buy {alt} every time you would have bought {weapon}."), N_("The coach compares your duels and your damage with each of the two weapons.")]},
     "weapon_keep": {"cat": "Weapon", "title": N_("Play {weapon} first"), "metric": "weapon_adr", "min": 20, "unit_n": "rounds",
                     "how": [N_("Buy {weapon} as soon as the economy allows, for 5 games.")]},
-    "zone": {"cat": "Position", "title": "Play {zone_name} on {map_name} as {side}", "metric": "zone_duels", "min": 12, "unit_n": "duels",
-             "how": ["On {map_name} as {side}, take {zone_name} whenever it's free, for 3 to 5 games on this map.", "The coach measures your duels in the zone."]},
+    "zone": {"cat": "Position", "title": N_("Play {zone_name} on {map_name} as {side}"), "metric": "zone_duels", "min": 12, "unit_n": "duels",
+             "how": [N_("On {map_name} as {side}, take {zone_name} whenever it's free, for 3 to 5 games on this map."), N_("The coach measures your duels in the zone.")]},
     "trade_distance": {"cat": "Habit", "title": N_("Stay within trade distance"), "metric": "isolated_pr", "min": 4, "unit_n": "games",
                        "how": [N_("Before every duel, a teammate must be able to avenge you within 2 seconds."), N_("If nobody covers you: fall back or wait.")]},
     "nades_40s": {"cat": "Habit", "title": N_("40-second rule: grenades thrown"), "metric": "nades_unused_pr", "min": 4, "unit_n": "games",
@@ -360,8 +360,10 @@ def suggestions(sid, adv, mid_bench=None, weapons_info=None, ctx=None, cross=Non
     if any(r["kind"] in ("stop", "tilt") for r in recs) or (ctx and ctx["sessions"]["max_games"] >= 4):
         add("session_limit", tr("Long sessions or sessions after losses lower your rating."), prio=5)
     add("warmup", tr("Measure the effect of a real warm-up on your first game."), prio=4)
-    # positions the base wins in and the player rarely plays
-    for m in (cross or {}).get("maps", [])[:3]:
+    # positions the base wins in and the player rarely plays, on maps still in CS2 (25/12: Fachwerk, gone, was proposed)
+    from wily.training import replay
+    here = replay.game_maps()
+    for m in [x for x in (cross or {}).get("maps", []) if here is None or x["map"] in here][:3]:
         for side, Sd in m["sides"].items():
             pz = [z for z in Sd.get("pool_zones", []) if (z.get("win") or 0) >= 56 and z["k"] + z["d"] >= 12 and z["my_presence"] < 4
                   and "spawn" not in z["key"].lower() and z["t_med"] <= 45]

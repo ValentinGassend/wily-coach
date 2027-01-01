@@ -35,33 +35,33 @@ function contextBlock(C){
      <td><span class="lvl ${lvlCls(r.level)}">${esc(LVL[r.level]||r.level)}</span></td></tr>`).join("")).join("")}
    </tbody></table></div>
    ${C.partners&&C.partners.length?`<p>${tl("<b>Regular teammates</b> (on your team in at least 2 matches):")} ${C.partners.map(x=>`${esc(x.name)} ${tl("{w}W-{l}L, rating {r} over {n} games",{w:x.w,l:x.l,r:pf(x.perf),n:x.n})}`).join(" · ")}</p>`:""}`,"rt-table")}</article>`}
-function partyBlock(PL){const P_=PL.party;if(!P_)return "";const keys=["solo","duo","trio","quatuor","five"],cur=partySel||PL.party_mode||"solo",x=P_[cur];
+function partyBlock(PL){const P_=PL.party;if(!P_)return "";const keys=["solo","duo","trio","quatuor","five"],cur=partySel||(P_[PL.party_mode]?PL.party_mode:"solo"),x=P_[cur];   // 25/12: written translated by 0.0.3 ("Duo"): solo's until the next analysis
   const how={solo:tl("You mostly play solo, judging by the teammates who keep showing up in your matches."),duo:tl("You mostly play as a duo, judging by the teammates who keep showing up in your matches."),
     trio:tl("You mostly play as a trio, judging by the teammates who keep showing up in your matches."),quatuor:tl("You mostly play as a 4-stack, judging by the teammates who keep showing up in your matches."),
     five:tl("You mostly play as a 5-stack, judging by the teammates who keep showing up in your matches.")};
-  return `<article class="card"><h3>${tl("Depending on your group")}</h3>${PL.party_mode?`<p class="note">${how[PL.party_mode]||""}</p>`:""}
+  return `<article class="card"><h3>${tl("Depending on your group")}</h3>${how[PL.party_mode]?`<p class="note">${how[PL.party_mode]}</p>`:""}
    <div class="btns" role="group" aria-label="${tl("Group size")}">${keys.map(k=>`<button type="button" data-party="${k}" aria-pressed="${k===cur}">${esc(P_[k].title)}</button>`).join("")}</div>
    <ul>${x.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></article>`}
 function noPlan(v){v.innerHTML=`<div class="empty">${tl("This player's plan isn't ready yet. Run their analysis again from the search at the top of the page.")}</div>`}
 // ---------- the tabs' briefs (04/10) ----------
 // mid-round: your weakest decisions against the base and the pros, your strengths, the fix or reflex to apply
 function midBrief(PL){const M=PL.mid;if(!M)return "";const wk=M.weak.filter(w=>w.id!=="note"),pb=(PL.playbook||[]).find(x=>x.prio>0);
-  const ln=w=>`<b>${esc(w.label[0].toUpperCase()+w.label.slice(1))}</b>: ${tl("you {v}",{v:fmtU(w.you,w.unit)})} <span class="note">· ${w.pro!=null?tl("base {b}, pros {p}",{b:fmtU(w.median,w.unit),p:fmtU(w.pro,w.unit)}):tl("base {b}",{b:fmtU(w.median,w.unit)})}</span>`;
+  const ln=w=>`<b>${esc(w.label[0].toUpperCase()+w.label.slice(1))}</b>${CLN}${tl("you {v}",{v:fmtU(w.you,w.unit)})} <span class="note">· ${w.pro!=null?tl("base {b}, pros {p}",{b:fmtU(w.median,w.unit),p:fmtU(w.pro,w.unit)}):tl("base {b}",{b:fmtU(w.median,w.unit)})}</span>`;
   return tabBrief({id:"mr-brief",works:M.strong.slice(0,3).map(x=>esc(x.text)),fix:wk.slice(0,3).map(ln),
     next:wk[0]&&wk[0].fix?esc(wk[0].fix):pb?tl("If {if} → {then}",{if:esc(lc(pb.if)),then:esc(pb.then)}):null,nextLabel:tl("In your next match")})}
 // progress: what improves and what slips over your last 3 matches, the test to run
 function progBrief(PL){const K=PL.kpis||[],X=PL.experiments||{},act=(X.experiments||[]).filter(e=>e.status==="active"),L=PL.level;
   const d=k=>k.recent-k.before,better=k=>k.higher_better?d(k)>0:d(k)<0,moved=k=>k.recent!=null&&k.before!=null&&Math.abs(d(k))>1e-9;
-  const kl=k=>`${esc(k.label)}: <b>${fmtU(k.recent,k.unit)}</b> <span class="note">· ${tl("before {v}",{v:fmtU(k.before,k.unit)})}</span>`;
+  const kl=k=>`${esc(k.label)}${CLN}<b>${fmtU(k.recent,k.unit)}</b> <span class="note">· ${tl("before {v}",{v:fmtU(k.before,k.unit)})}</span>`;
   const nx=act[0]?tl("Keep testing: {test}",{test:esc(act[0].title)}):(X.suggested||[])[0]?tl("Start a test: {test}",{test:esc(X.suggested[0].title)}):L&&L.focus&&L.focus[0]?esc(L.focus[0]):null;
   return tabBrief({id:"pg-brief",works:K.filter(k=>moved(k)&&better(k)).map(kl),fix:K.filter(k=>moved(k)&&!better(k)).map(kl),next:nx,nextLabel:tl("This week"),
     worksNone:tl("No stat is improving over your last 3 matches yet."),fixNone:tl("No stat is slipping over your last 3 matches.")})}
 // routine: the situations where you play clearly better or worse (time, session, group...), the first habit to keep
 function routineBrief(PL){const C=PL.context,ph=(PL.phases||[])[0],first=ph&&ph.items&&ph.items[0];
   const rows=C?C.factors.flatMap(x=>x.rows.filter(r=>r.delta!=null&&(r.level==="reliable"||r.level==="trend")).map(r=>({...r,title:x.title}))):[];
-  const rl=r=>`${esc(r.title)}: <b>${esc(r.group)}</b> <span class="note">· ${tl("rating {d} over {n} games",{d:(r.delta>0?"+":"")+r.delta.toFixed(2),n:r.n})}</span>`;
+  const rl=r=>`${esc(r.title)}${CLN}<b>${esc(r.group)}</b> <span class="note">· ${tl("rating {d} over {n} games",{d:(r.delta>0?"+":"")+r.delta.toFixed(2),n:r.n})}</span>`;
   return tabBrief({id:"rt-brief",works:rows.filter(r=>r.delta>0).sort((a,b)=>b.delta-a.delta).map(rl),fix:rows.filter(r=>r.delta<0).sort((a,b)=>a.delta-b.delta).map(rl),
-    next:C&&C.recs&&C.recs[0]?esc(C.recs[0].text):first?`<b>${esc(first.title)}</b>: ${esc(first.text)}`:null,nextLabel:tl("Before your next session"),
+    next:C&&C.recs&&C.recs[0]?esc(C.recs[0].text):first?`<b>${esc(first.title)}</b>${CLN}${esc(first.text)}`:null,nextLabel:tl("Before your next session"),
     worksNone:tl("No situation where you clearly play better yet."),fixNone:tl("No situation where you clearly play worse yet.")})}
 function renderRoutine(){
   const p=P(),v=$("#v-routine"),PL=p.advice.plan;if(!PL)return noPlan(v);
@@ -88,13 +88,13 @@ function rotCard(site,r){const s=x=>x==null?"—":x+" s",pc=x=>x==null?"—":x+"
    <ul>${r.mine.length?`<li>${tl("<b>Your routes:</b> {routes}",{routes:r.mine.map(x=>`${esc(x.route)}${x.n>1?` ×${x.n}`:""}`).join(" · ")})}</li>`:""}
     ${r.base.best?`<li>${tl("<b>Safest in the base:</b> {route} ({time}, {d}% deaths on the way, {n} rotations)",{route:esc(r.base.best.route),time:s(r.base.best.travel),d:r.base.best.died,n:r.base.best.n})}</li>`:""}
     ${r.pro.best?`<li>${tl("<b>Safest among pros:</b> {route} ({time}, {d}% deaths on the way, {n} rotations)",{route:esc(r.pro.best.route),time:s(r.pro.best.travel),d:r.pro.best.died,n:r.pro.best.n})}</li>`:""}</ul>
-   ${Object.keys(r.base.by_weapon||{}).length?`<details><summary style="cursor:pointer" class="note">${tl("Routes by weapon (base)")}</summary><ul class="note">${Object.entries(r.base.by_weapon).map(([w,x])=>`<li><b>${esc(WNAME[w]||w)}</b>: ${x.routes.map(y=>esc(y.route)).join(` ${tl("or")} `)} · ${tl("{d}% deaths on the way over {n} rotations",{d:x.died,n:x.n})}</li>`).join("")}</ul></details>`:""}
+   ${Object.keys(r.base.by_weapon||{}).length?`<details><summary style="cursor:pointer" class="note">${tl("Routes by weapon (base)")}</summary><ul class="note">${Object.entries(r.base.by_weapon).map(([w,x])=>`<li><b>${esc(WNAME[w]||w)}</b>${CLN}${x.routes.map(y=>esc(y.route)).join(` ${tl("or")} `)} · ${tl("{d}% deaths on the way over {n} rotations",{d:x.died,n:x.n})}</li>`).join("")}</ul></details>`:""}
   </article>`}
 function wpBlock(W,side){const cl=W&&W[side];if(!cl)return `<p class="note">${tl("Not enough rounds on this map for this side.")}</p>`;
   const order=["awp","pro_awp","rifle","rifle_eco","smg","shotgun","scout"];
   return `<div class="insights wide">${order.filter(k=>cl[k]&&cl[k].zones.length).map(k=>{const x=cl[k],pro=k==="pro_awp";
     const lab=k==="rifle"?(side==="T"?tl("Rifles (AK-47, SG 553)"):tl("Rifles (M4, AUG)")):k==="rifle_eco"?(side==="T"?"Galil AR":"FAMAS"):(WNAME[k]||x.label);
-    return `<article class="card"><h3>${esc(lab)}</h3><span class="note">${pro?tl("{n} rounds with an AWP kill",{n:x.rounds}):tl("{n} rounds",{n:x.rounds})}</span>
+    return `<article class="card"><h3>${esc(lab)}</h3><span class="note">${pro?tl("{n} rounds with an AWP kill",{n:x.rounds}):tln(x.rounds,"{n} round","{n} rounds")}</span>
     <div class="tbl"><table><thead><tr><th>${tl("Zone")}</th><th class="n">${tl("Share")}</th>${pro?"":`<th class="n">${tl("Duels won")}</th><th class="n">${tl("Rounds won")}</th>`}</tr></thead><tbody>
     ${x.zones.map(z=>`<tr><td>${esc(z.name)}</td><td class="n">${z.share}%</td>${pro?"":`<td class="n ${z.duel_win!=null&&z.duel_win>=55?"good":z.duel_win!=null&&z.duel_win<=42?"bad":""}">${z.duel_win==null?"—":z.duel_win+"%"} <span class="note">(${z.duels})</span></td><td class="n">${z.round_win}%</td>`}</tr>`).join("")}
     </tbody></table></div></article>`}).join("")}</div>`}
@@ -108,7 +108,7 @@ function renderMidround(){
   if(!wpSide||!ws.includes(wpSide))wpSide=ws.includes(S.side)?S.side:ws[0];
   const B=M&&M.bench,pbCard=x=>`<article class="pbc ${isBoth(x)?"":x.side}">${x.prio>0?`<span class="you">${tl("Priority for you")}</span>`:""}<span class="eyebrow">${isBoth(x)?tl("CT and T"):x.side}</span>
      <span class="if">${tl("If {if}",{if:esc(lc(x.if))})}</span><span>→ ${esc(x.then)}</span><span class="why">${esc(x.why)}</span></article>`;
-  v.innerHTML=`${B?`<p class="note">${tl("{m} matches · compared with {p} players of the base and {pro} pros",{m:B.matches,p:B.n_players,pro:B.n_pros})}</p>`:""}
+  v.innerHTML=`${B?`<p class="note">${tl("{m} matches · compared with {p} players of the base and {pro} pro and LAN players",{m:B.matches,p:B.n_players,pro:B.n_pros})}</p>`:""}
    ${midBrief(PL)}
    ${M?`${M.weak.length?`<div class="insights">${M.weak.map(w=>`<article class="card"><h3>${w.id==="note"?tl("What pros do"):esc(w.label[0].toUpperCase()+w.label.slice(1))}</h3>
        <p>${w.id==="note"?esc(w.text):`<span class="num">${tl("you {v}",{v:fmtU(w.you,w.unit)})}</span> · ${tl("base median {v}",{v:fmtU(w.median,w.unit)})}${w.pro!=null?` · ${tl("pros {v}",{v:fmtU(w.pro,w.unit)})}`:""}`}</p>
@@ -126,7 +126,7 @@ function renderMidround(){
      <p class="note">${tl("\"Leave after the hit\": seconds between at least 2 Ts reaching the site and you leaving for it (negative: you had already left). \"Travel\": from leaving to arriving. Routes: the first 3 zones crossed.")}</p>`
      :`<p class="note">${tl("No rotation of yours found on {map}.",{map:MAPN(midMap)})}</p>`}
    ${W?`<h3>${tl("Where to play with your weapon on {map}",{map:MAPN(midMap)})}</h3><div class="btns side" role="group" aria-label="${tl("Side")}">${ws.map(s=>`<button type="button" data-wps="${s}" aria-pressed="${s===wpSide}">${s}</button>`).join("")}</div>${wpBlock(W,wpSide)}
-     <p class="note">${tl("Where each player stands between {a} and {b} on the round clock, by their weapon that round (matchmaking base). \"Duels won\": their duels in that zone. Pro AWPers: players with an AWP kill in the round (HLTV demos).",{a:clock(15),b:clock(25)})}</p>`:""}
+     <p class="note">${tl("Where each player stands between {a} and {b} on the round clock, by their weapon that round (matchmaking base). \"Duels won\": their duels in that zone. Pro AWPers: players with an AWP kill in the round (HLTV and LAN demos).",{a:clock(15),b:clock(25)})}</p>`:""}
    ${(PL.videos||{})[midMap]?`${srcLinks(PL.videos[midMap],false,tl("Videos on {map}:",{map:MAPN(midMap)}))}`:""}`,"mr-maps"):""}`;
   $$("[data-pb]",v).forEach(b=>b.onclick=()=>{pbSide=b.dataset.pb;renderMidround()});
   $$("[data-mm]",v).forEach(b=>b.onclick=()=>{midMap=b.dataset.mm;renderMidround()});
@@ -268,7 +268,7 @@ function updateCard(u){
   const c=u.current||{},av=u.available||[],pr=u.progress||{},busy=pr.busy||pr.restarting,bad=!busy&&u.error,pct=pr.total?Math.round(100*pr.done/pr.total):0;
   const say=pr.restarting?tl("Restarting the app…"):pr.part==="installing"?tl("Installing…"):pr.quiet&&!pr.busy?tl("Downloading {part} in the background…",{part:UPW[pr.part]||""}):tl("Downloading {part}…",{part:UPW[pr.part]||""});
   const wait=!av.length||busy||pr.quiet?"":u.stuck?tl("Python could not be replaced: one of its files is in use. Restart your PC, then install the update."):u.ready?(u.auto!==false?tl("Downloaded. It installs by itself a few minutes after you close this page, or now with the button."):tl("Downloaded, ready to install.")):"";
-  const list=av.map(a=>`<li>${UPW[a.part]||esc(a.part)} ${esc(a.version||"")}${a.matches?` · ${tl("{n} matches",{n:Number(a.matches).toLocaleString(LOC)})}`:""} · ${fmtMB(a.size)}</li>`).join("");
+  const list=av.map(a=>`<li>${UPW[a.part]||esc(a.part)} ${esc(a.version||"")}${a.matches?` · ${tln(Number(a.matches),"{n} match","{n} matches",{n:Number(a.matches).toLocaleString(LOC)})}`:""} · ${fmtMB(a.size)}</li>`).join("");
   return `<article class="card" id="up-card"><h3>${tl("App updates")} ${av.length?`<span class="pill strong">${tl("available")}</span>`:""}${itip(tl("Every update is signed by the developer and checked on your PC before it's installed. Your settings, matches, profile and recordings stay as they are."))}</h3>
    <p class="note">${tl("This version: {v}",{v:esc(c.app||"?")})}${c.build?` · ${tl("build {b}",{b:esc(c.build)})}`:""} · ${c.matches?tl("base {b} ({n} matches)",{b:esc(c.base||"?"),n:Number(c.matches).toLocaleString(LOC)}):tl("base {b}",{b:esc(c.base||"?")})}${u.checked?` · ${tl("checked {date}",{date:when(u.checked)})}`:""}</p>
    ${av.length?`<ul class="note">${list}</ul>${u.latest&&u.latest.notes?`<p>${esc(u.latest.notes)}</p>`:""}`:""}
@@ -302,7 +302,7 @@ async function pollUpdate(v){clearTimeout(S.upTimer);
   upTell(v);S.upTimer=setTimeout(()=>{if(S.view==="settings")pollUpdate(v)},pr.busy||pr.restarting||pr.quiet?1500:15000)}
 // the coach's messages to the players' apps (14/10, tools/notices.py): signed, under the top bar, until closed or expired
 function bcast(u){const box=$("#bcast");if(!box)return;const N=((u||{}).notices||[]);
-  box.hidden=!N.length;box.innerHTML=N.map(n=>`<div class="bc ${n.level==="warn"?"warn":""}" data-bc="${esc(n.id)}"><span class="bc-k">${n.level==="warn"?IC("triangle-alert"):IC("megaphone")} ${tl("From Wily's author")}</span><span class="bc-t">${esc(n.text)}${n.link?` <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${tl("More")} ↗</a>`:""}</span><button type="button" class="bc-x" aria-label="${tl("Close")}" title="${tl("Close")}">✕</button></div>`).join("");
+  box.hidden=!N.length;box.innerHTML=N.map(n=>`<div class="bc ${n.level==="warn"?"warn":""}" data-bc="${esc(n.id)}"><span class="bc-k">${n.level==="warn"?IC("triangle-alert"):IC("megaphone")} ${tl("From Wily's author")}</span><span class="bc-t">${esc(n.text)}${n.link?` <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${tl("More")}\u00a0↗</a>`:""}</span><button type="button" class="bc-x" aria-label="${tl("Close")}" title="${tl("Close")}">✕</button></div>`).join("");
   $$(".bc-x",box).forEach(b=>b.onclick=async()=>{const el=b.closest("[data-bc]");el.remove();box.hidden=!box.children.length;
     try{await api("/api/update/dismiss",{id:el.dataset.bc})}catch(e){}})}
 function gearDot(u){bcast(u);const g=$(".gear");if(!g)return;const n=((u||{}).available||[]).length;g.classList.toggle("has-update",!!n);
@@ -317,9 +317,9 @@ function shareCard(c){
      ${c.token?`<div class="btns"><button type="button" id="ct-pull"${c.pulling?" disabled":""}>${tl("Pull now")}</button>${c.held&&!c.pulling?`<button type="button" id="ct-release">${tl("Add the {n} held to the base",{n:c.held})}</button><button type="button" id="ct-drop">${tl("Delete the held")}</button>`:""}</div>`:""}
      <div id="pd-box"></div></article>`}
   return `<article class="card" id="ct-card"><h3>${tl("Share my matches with the base")} ${c.on?`<span class="pill strong">${tl("on")}</span>`:`<span class="pill">${tl("off")}</span>`}</h3>
-   <p class="note">${c.on?`${tln(c.sent,"{n} match shared","{n} matches shared")}${c.waiting?` · ${tl("{n} waiting",{n:c.waiting})}`:""}${c.last?` · ${tl("last {date}",{date:when(c.last)})}`:""}`:tl("Off: nothing leaves this PC.")}${c.error?` · ${tl("last try failed: {error}",{error:esc(c.error)})}`:""}</p>
+   <p class="note">${c.on?`${tln(c.sent,"{n} match shared","{n} matches shared")}${c.waiting?` · ${tl("{n} waiting",{n:c.waiting})}`:""}${c.last?` · ${tl("last {date}",{date:when(c.last)})}`:""}`:tl("Off: none of your matches are sent.")}${c.error?` · ${tl("last try failed: {error}",{error:esc(c.error)})}`:""}</p>
    ${setFold("set-share",tl("What is shared, and how to have it deleted"),`<p class="note">${tl("The base you're compared with grows with the players who use the app. When this is on, your new matches are sent anonymized: what the app extracted from each demo (positions, duels, grenades, buys, rounds), with every SteamID replaced by a random ID used for that match only, every name removed and a random match ID. Never your demos, your voice, your settings or your profile.")}</p>
-   <p class="note">${tl("You can turn it off at any time. To have what this PC sent deleted before it joins the base, write to the developer with this installation's ID: {id}.",{id:`<code>${esc(c.install||"")}</code>`})} <a href="https://wily.valentingassend.com/${LANG==="fr"?"confidentialite":"privacy"}.html" target="_blank" rel="noopener" style="color:var(--ct)">${tl("Privacy policy")}</a></p>`)}
+   <p class="note">${tl("You can turn it off at any time. To have what this PC sent deleted before it joins the base, write to the developer with this installation's ID: {id}.",{id:`<code>${esc(c.install||"")}</code>`})} <a href="https://wily.valentingassend.com/${{en:"privacy",fr:"confidentialite"}[LANG]||LANG+"-privacy"}.html" target="_blank" rel="noopener" style="color:var(--ct)">${tl("Privacy policy")}</a></p>`)}
    <div class="btns"><button type="button"${c.on?"":` class="primary"`} id="ct-on" data-on="${c.on?0:1}">${c.on?tl("Stop sharing"):tl("Share my matches")}</button>${c.on&&c.waiting?`<button type="button" id="ct-send"${c.sending?" disabled":""}>${tl("Send now")}</button>`:""}</div></article>`}
 function wireShare(v){
   wirePro(v);
@@ -395,9 +395,9 @@ function openReport(kind){const d=$("#bugdlg");if(!d)return;$("#bug-msg").textCo
   if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");$("#bug-text").focus()}
 function wireReport(){const d=$("#bugdlg");if(!d||d.dataset.wired)return;d.dataset.wired="1";
   $("#bug-close").onclick=()=>d.close();
-  $("#bug-prev").ontoggle=async()=>{if(!$("#bug-prev").open)return;$("#bug-pre").textContent=tl("Reading…");
-    if(!$("#bug-diag").checked){$("#bug-pre").textContent=tl("No technical details: only what you wrote.");return}
-    try{const r=await api("/api/report/preview",{page:bugPage(),errors:ERRS});$("#bug-pre").textContent=JSON.stringify(r,null,1)}catch(e){$("#bug-pre").textContent=e.message}};
+  $("#bug-prev").ontoggle=async()=>{if(!$("#bug-prev").open)return;$("#bug-pre").textContent=tl("Reading…");let s;const inc=$("#bug-diag").checked;
+    try{s=JSON.stringify(await api("/api/report/preview",{page:bugPage(),errors:ERRS,include:inc}),null,1)}catch(e){s=e.message}
+    if(inc===$("#bug-diag").checked)$("#bug-pre").textContent=s};
   $("#bug-diag").onchange=()=>{if($("#bug-prev").open)$("#bug-prev").ontoggle()};
   $("#bug-send").onclick=async()=>{const t=$("#bug-text").value.trim(),m=$("#bug-msg");if(!t){m.textContent=tl("Describe what happened first.");$("#bug-text").focus();return}
     const b=$("#bug-send");b.disabled=true;m.textContent=tl("Sending…");
@@ -407,7 +407,7 @@ function wireReport(){const d=$("#bugdlg");if(!d||d.dataset.wired)return;d.datas
       else{m.textContent=tl("Wily's website can't be reached right now: your report is saved on this PC and will be sent as soon as possible.");b.disabled=false}}
     catch(e){m.textContent=e.message;b.disabled=false}}}
 function reportCard(){if(D.role!=="client")return "";
-  return `<article class="card"><h3>${tl("Alpha")} <span class="pill">0.0.x</span></h3><p>${tl("Wily is in alpha and open to everyone for the first time, so things will break. Tell me what broke, or share an idea: the \"alpha · report\" tag at the top works from any page.")}</p>
+  return `<article class="card"><h3>${tl("Alpha")} <span class="pill">0.0.x</span></h3><p>${tl("Wily is in alpha, an early version open to everyone, so things will break. Tell me what broke, or share an idea: the \"alpha · report\" tag at the top works from any page.")}</p>
    <div class="btns"><button type="button" class="primary" data-report="bug">${tl("Report a bug")}</button><button type="button" data-report="idea">${tl("Suggest an idea")}</button></div></article>`}
 // the coach's PC: what players reported (16/10: their feedback apart, read and never "done"; a report sent again shown once)
 const isFb=r=>r.kind==="feedback"||/^\[feedback/.test(r.text||""),FACES=[IC("angry"),IC("frown"),IC("meh"),IC("smile"),IC("laugh")];
@@ -448,7 +448,7 @@ function wireReports(v){
 // anonymous usage statistics (05/10): a player's switch and today's counters; the coach's ranking of what players use
 function usageCard(u){if(!u||!u.client)return "";
   const t=u.today||{},nv=Object.keys(t.views||{}).length,na=Object.values(t.actions||{}).reduce((a,b)=>a+b,0);
-  return `<article class="card" id="us-card"><h3>${tl("Usage statistics")} ${u.on?`<span class="pill strong">${tl("on")}</span>`:`<span class="pill">${tl("off")}</span>`}${itip(tl("Anonymous counters, per day: the pages you open and for how long, the buttons you use, the errors on the page, whether Live runs during a match, the app's version and your screen size class. No ID, no SteamID, no name, nothing you type. A finished day is sent, added to that day's totals and thrown away."))}</h3>
+  return `<article class="card" id="us-card"><h3>${tl("Usage statistics")} ${u.on?`<span class="pill strong">${tl("on")}</span>`:`<span class="pill">${tl("off")}</span>`}${itip(tl("Anonymous counters, per day: the pages you open and for how long, the buttons you use, the sections you open, the errors on the page, whether Live runs during a match, the app's version and your screen size class. No ID, no SteamID, no name, nothing you type. A finished day is sent, added to that day's totals and thrown away."))}</h3>
    <p class="note">${u.on?tl("Today so far: {v} page(s), {a} click(s) counted · {d} day(s) sent",{v:nv,a:na,d:u.days_sent}):tl("Off: nothing is counted or sent.")}</p>
    ${u.on&&u.today?`<details><summary>${tl("Today's counters, exactly")}</summary><pre class="uspre">${esc(JSON.stringify(u.today,null,1))}</pre></details>`:""}
    <div class="btns"><button type="button" id="us-on" data-on="${u.on?0:1}">${u.on?tl("Turn it off"):tl("Turn it on")}</button></div></article>`}
@@ -488,11 +488,11 @@ const micWhy=p=>p?tl("Almost nothing: not the microphone you speak into, or its 
 function micLevel(v,r){const b=$("#v-lvl",v),t=$("#v-verdict",v);if(!b||!t)return;const p=Math.max(0,r.peak||0);
   b.style.width=(p>0?Math.max(4,Math.min(100,Math.round((20*Math.log10(p)+50)*2))):0)+"%";b.className=p<0.01?"lo":"";   // -50 dBFS: empty, 0 dBFS: full
   if(r.recording){t.className="note";t.textContent=`${r.device||""} · ${tl("level now")}`;return}
-  t.className=p<0.01?"bad":"good";t.textContent=`${r.device||""}: ${p>=0.01?tl("it hears you."):p?tl("almost silent."):tl("no sound at all.")}${p<0.01?" "+micWhy(p):""}`}
+  t.className=p<0.01?"bad":"good";t.textContent=`${r.device||""}${CLN}${p>=0.01?tl("it hears you."):p?tl("almost silent."):tl("no sound at all.")}${p<0.01?" "+micWhy(p):""}`}
 const INPUT_S="font:14px var(--f-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:5px 8px";
 async function renderSettings(){
   const v=$("#v-settings");
-  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("Your demos, profile and codes stay on this PC")}</span><h2>${tl("Settings")}</h2></div>${D.local?`<button type="button" class="more-btn" id="sg-open">${tl("Setup guide")}</button>`:""}</div>`;
+  const head=`<div class="head"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("Your demos and profile stay on this PC")}</span><h2>${tl("Settings")}</h2></div>${D.local?`<button type="button" class="more-btn" id="sg-open">${tl("Setup guide")}</button>`:""}</div>`;
   if(!D.local){v.innerHTML=head+`<div class="empty">${tl("Settings live in the desktop app: double-click <code>Wily.bat</code>, then open Settings.")}</div>`;return}
   v.innerHTML=head+`<div class="empty"><span class="spin" aria-hidden="true"></span>${tl("Reading your Steam connection…")}</div>`;
   let st;try{st=await (await fetch("/api/steam/status"+(D.own?`?sid=${D.own}`:""))).json()}catch(e){v.innerHTML=head+`<div class="empty">${tl("Wily isn't responding: restart Wily.bat and it will be back.")}</div>`;return}
@@ -683,7 +683,7 @@ function teamPlanView(host){
   const P=T.plans[teamMap];
   const ind=Object.fromEntries((T.individual||[]).map(x=>[x.steamid,x]));
   const igl=T.igl[0],GREY="#8a96a3",pc=v=>v==null?"—":v+"%",rec=r=>r&&r.n?`${r.won}/${r.n}`:"—";
-  const nExtra=5-T.size;
+  const nExtra=5-T.size,party=(T.party||{})[{2:"duo",3:"trio",4:"quatuor",5:"five"}[T.size]];
   host.innerHTML=`
   <div class="head" style="border-bottom-width:1px"><div style="display:grid;gap:4px"><span class="eyebrow">${tl("Plan created {date} · {n} players",{date:fmtDate(T.created),n:T.size})}${nExtra?" + "+tln(nExtra,"{n} extra player","{n} extra players"):""}</span>
     <h2>${T.members.map((m,i)=>`<span style="color:${TCOL[i]}">${esc(m.name)}</span>`).join(" · ")}</h2></div></div>
@@ -711,7 +711,7 @@ function teamPlanView(host){
   <h3>${tl("Economy and weapons")}</h3>
   <div class="insights"><article class="card"><ul>${T.economy.rules.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
     <p>${T.economy.awp?tl("AWP: <b>{name}</b>.",{name:esc(T.economy.awp)}):tl("No dedicated AWPer: the AWP is only bought when the team is rich.")} ${T.economy.pistol_openers.length?tln(T.economy.pistol_openers.length,"Pistol rounds: {names} takes the opening duels.","Pistol rounds: {names} take the opening duels.",{names:T.economy.pistol_openers.map(esc).join(", ")}):""}</p>${srcLinks(T.economy.src,true)}</article>
-   <article class="card"><h3>${tl("Everyone's force-buy")}</h3><ul>${T.economy.members.map(x=>`<li><b>${esc(x.name)}</b>: ${x.force?`${esc(KIT_L(x.force))}: ${x.force_win!=null?tl("{p}% of {n} force-buy rounds won",{p:x.force_win,n:x.force_n})+", ":""}${tl("{n} damage per round",{n:x.force_adr})}`:tl("not enough force-buy rounds yet (8 needed)")}</li>`).join("")}</ul>
+   <article class="card"><h3>${tl("Everyone's force-buy")}</h3><ul>${T.economy.members.map(x=>`<li><b>${esc(x.name)}</b>${CLN}${x.force?`${esc(KIT_L(x.force))}${CLN}${x.force_win!=null?tl("{p}% of {n} force-buy rounds won",{p:x.force_win,n:x.force_n})+", ":""}${tl("{n} damage per round",{n:x.force_adr})}`:tl("not enough force-buy rounds yet (8 needed)")}</li>`).join("")}</ul>
     <p class="note">${tl("Cheap weapons only (SMGs, shotguns, pistols, Galil, FAMAS): an AWP or a full rifle isn't a force-buy.")}</p></article></div>
   ${T.synergy.length?`<h3>${tl("You together")}</h3><div class="tbl"><table><thead><tr><th>${tl("Duo")}</th><th class="n">${tl("Matches together")}</th><th class="n">${tl("Rounds won")}</th><th>${tl("Trades (one avenges the other within 5 s)")}</th></tr></thead><tbody>
    ${T.synergy.map(s=>`<tr><td>${esc(s.name_a)} + ${esc(s.name_b)}</td><td class="n">${s.matches}</td><td class="n">${pc(s.round_win)}</td><td>${tl("{a} avenges {b} {n}×",{a:esc(s.name_a),b:esc(s.name_b),n:s.trades_ab})} · ${tl("{a} avenges {b} {n}×",{a:esc(s.name_b),b:esc(s.name_a),n:s.trades_ba})}</td></tr>`).join("")}</tbody></table></div>`:""}
@@ -721,7 +721,7 @@ function teamPlanView(host){
   <h3>${tl("Individual work for the team")}</h3>
   <div class="insights">${(T.individual||[]).map(x=>{const i=T.members.findIndex(m=>m.steamid===x.steamid),m=T.members[i];return `<article class="card"><h3 style="color:${TCOL[i]}">${esc(x.name)} · ${esc(x.t_role||"")}</h3>
     <p class="note">${esc(m.t_do||"")}</p><ol>${(x.priorities||[]).map(p=>`<li>${esc(p)}</li>`).join("")}</ol>${x.drill?`<p class="note">${tl("Warm-up: {drill}",{drill:esc(x.drill)})}</p>`:""}</article>`}).join("")}</div>
-  ${T.party&&T.party[T.party_key]?`<h3>${esc(T.party[T.party_key].title)}</h3><article class="card"><ul>${T.party[T.party_key].items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${srcLinks(T.party[T.party_key].src,true)}</article>`:""}
+  ${party?`<h3>${esc(party.title)}</h3><article class="card"><ul>${party.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${srcLinks(party.src,true)}</article>`:""}
   ${D.local?`<div class="btns"><button type="button" id="tdel">${tl("Delete this plan")}</button></div>`:""}`;
   $$("[data-tmap]",host).forEach(b=>b.onclick=()=>{teamMap=b.dataset.tmap;teamLevel=null;teamExec=null;teamPlanView(host)});
   $$("[data-tside]",host).forEach(b=>b.onclick=()=>{teamSide=b.dataset.tside;teamLevel=null;teamPlanView(host)});
@@ -738,7 +738,7 @@ function teamPlanView(host){
   let items=[];
   if(teamSide==="CT"){
     if(TH)["A","B"].forEach(L=>{items.push(...siteItems(L));TH.sites[L].lanes.forEach(ln=>items.push({kind:"lane",px:ln.px,to:sites[L],level:ln.level,w:2+ln.odds/5,label:`${ln.name.split(" / ")[0]} ${ln.odds}%`,
-      title:`${ln.name} → ${L}: ${tl("used in {p}% of the attacks",{p:ln.odds})}${ln.rush?", "+tl("{p}% of them rushes",{p:ln.rush}):""}`}))});
+      title:`${ln.name} → ${L}${CLN}${tl("used in {p}% of the attacks",{p:ln.odds})}${ln.rush?", "+tl("{p}% of them rushes",{p:ln.rush}):""}`}))});
     P.ct.forEach(sl=>{items.push({kind:"dot",px:sl.px,level:sl.level,color:who(sl.member),n:sl.member?"":sl.extra,ring:sl.yours,label:sl.member?nm[sl.member]:tl("Extra {n}",{n:sl.extra}),title:`${sl.label} · ${sl.zone}`});
       (sl.nades||[]).filter(n=>n.from_px&&n.to_px).slice(0,sl.member?3:1).forEach(n=>items.push({kind:"nade",type:n.type,px:n.from_px,to:n.to_px,level:n.level,color:who(sl.member),short:{smoke:"S",flash:"F",molotov:"M",he:"H"}[n.type],title:`${TYPE[n.type]} ${n.from} → ${n.to}`}))});
   }else if(PL){
@@ -746,8 +746,8 @@ function teamPlanView(host){
     PL.lanes.forEach((ln,i)=>items.push({kind:"lane",px:ln.px,to:PL.site_px,level:ln.level,w:i?5:8,label:ln.name}));
     const at={};PL.roles.forEach(r=>{if(!r.lane||!r.lane.px)return;const k=r.lane.px.join(),j=at[k]=(at[k]||0)+1;
       if(r.lane.lurk)items.push({kind:"lane",px:r.lane.px,to:sites[PL.site==="A"?"B":"A"],level:r.lane.level,w:3,dash:true,label:tl("lurk")});
-      items.push({kind:"dot",px:[r.lane.px[0]+((j-1)%3-1)*26,r.lane.px[1]+28+Math.floor((j-1)/3)*26],level:r.lane.level,color:who(r.member),n:r.extra?r.name.replace(/\D/g,""):"",label:r.extra?"":r.name,title:`${r.name}: ${r.role_name}`})});
-    PL.nades.filter(n=>n.from_px&&n.to_px).forEach(n=>items.push({kind:"nade",type:n.type,px:n.from_px,to:n.to_px,level:n.level,color:who(n.member),short:{smoke:"S",flash:"F",molotov:"M",he:"H"}[n.type],title:`${TYPE[n.type]} ${n.from} → ${n.to}: ${n.name}`}));
+      items.push({kind:"dot",px:[r.lane.px[0]+((j-1)%3-1)*26,r.lane.px[1]+28+Math.floor((j-1)/3)*26],level:r.lane.level,color:who(r.member),n:r.extra?r.name.replace(/\D/g,""):"",label:r.extra?"":r.name,title:`${r.name}${CLN}${r.role_name}`})});
+    PL.nades.filter(n=>n.from_px&&n.to_px).forEach(n=>items.push({kind:"nade",type:n.type,px:n.from_px,to:n.to_px,level:n.level,color:who(n.member),short:{smoke:"S",flash:"F",molotov:"M",he:"H"}[n.type],title:`${TYPE[n.type]} ${n.from} → ${n.to}${CLN}${n.name}`}));
   }
   const cnt={};items.filter(x=>x.kind==="dot"||x.kind==="nade").map(x=>x.level).filter(Boolean).forEach(l=>cnt[l]=(cnt[l]||0)+1);
   const busiest=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
@@ -761,18 +761,18 @@ function teamPlanView(host){
     const heavy=P.heavy_site,two=P.ct.filter(sl=>sl.site===heavy).length;
     side.innerHTML=`${TH?`<div class="tread">${tl("<b>Where the Ts attack</b> ({n} rounds of the base):",{n:TH.rounds})} ${["A","B"].map(L=>`<b>${L}</b> ${TH.sites[L].odds}%${TH.sites[L].rush?` (${tl("rush {p}%",{p:TH.sites[L].rush})})`:""}`).join(" · ")}.
        ${two>=2?tl("{n} players on {site}, the most attacked site.",{n:two,site:heavy}):""}</div>`:""}
-      <ul class="pl-list">${P.ct.map(sl=>`<li style="border-left-color:${who(sl.member)}"><b>${esc(sl.label)} · ${esc(sl.zone)}</b>: ${sl.member?`<b>${esc(sl.name)}</b>`:`<b>${tl("extra player {n}",{n:sl.extra})}</b>`}${sl.why&&sl.why.length?` (${sl.why.map(esc).join(", ")})`:""}.
+      <ul class="pl-list">${P.ct.map(sl=>`<li style="border-left-color:${who(sl.member)}"><b>${esc(sl.label)} · ${esc(sl.zone)}</b>${CLN}${sl.member?`<b>${esc(sl.name)}</b>`:`<b>${tl("extra player {n}",{n:sl.extra})}</b>`}${sl.why&&sl.why.length?` (${sl.why.map(esc).join(", ")})`:""}.
        ${sl.lane?`<br>${tl("Faces <b>{lane}</b>: {p}% of the attacks",{lane:esc(sl.lane.name),p:sl.lane.odds})}${sl.lane.rush?", "+tl("{p}% of them rushes",{p:sl.lane.rush}):""}.`:""}
        ${sl.nades&&sl.nades.length?`<ul class="nlist">${sl.nades.slice(0,sl.member?3:2).map(nadeLi).join("")}</ul>`:""}
        <span class="note">${esc(sl.do)}${sl.base?" "+tl("Base CTs on this spot: {rec} in duels.",{rec:esc(sl.base)}):""}${sl.base_zone?" "+tl("(The base plays {zone} instead.)",{zone:esc(sl.base_zone)}):""}${sl.t_med?" "+tl("First duel around {t}.",{t:clock(sl.t_med)}):""}</span></li>`).join("")}</ul>
       ${P.rotations.length?`<span class="lbl4" style="color:var(--muted)">${tl("Rotations once the bomb is down on the other site")}</span><ul>${P.rotations.map(r=>`<li>${tl("<b>{name}</b> to {site}: {route}",{name:esc(r.name),site:r.to,route:esc(r.route)})} (${s(r.travel)}, ${tl("{p}% die on the way",{p:r.died})}, ${r.who==="pro"?tl("{n} pro rotations",{n:r.n}):tl("{n} base rotations",{n:r.n})})</li>`).join("")}</ul>`:""}`;
   }else{
-    $(".caption",box).innerHTML=`<span>${PL?`${esc(PL.label)}: ${tl("thick arrow = main lane, thin = second lane, dashed = the lurker's. Squares: the grenades (S smoke, F flash, M molotov).")}`:tl("No play with enough rounds in the base on this map.")}</span>`;
+    $(".caption",box).innerHTML=`<span>${PL?`${esc(PL.label)}${CLN}${tl("thick arrow = main lane, thin = second lane, dashed = the lurker's. Squares: the grenades (S smoke, F flash, M molotov).")}`:tl("No play with enough rounds in the base on this map.")}</span>`;
     side.innerHTML=PL?`<div class="btns" role="group" aria-label="${tl("Play")}">${plays.map(p=>`<button type="button" data-texec="${p.key}" aria-pressed="${p.key===teamExec}">${esc(p.label)}</button>`).join("")}</div>
       <div class="tread">${tl("In the base: <b>{p}%</b> of rounds won by the Ts over {n} rounds",{p:PL.t_win,n:PL.n})}${TH.t_avg!=null?" "+tl("(map average {p}%)",{p:TH.t_avg}):""}${PL.hit_t!=null?", "+tl("site taken around {t}",{t:clock(PL.hit_t)}):""}. ${PL.team_t&&PL.team_t.n?tln(PL.team_t.n,"You ran it {n} time together: {w} won.","You ran it {n} times together: {w} won.",{w:PL.team_t.won}):tl("You haven't run it together yet.")}</div>
       <ul class="pl-list">${PL.roles.map(r=>`<li style="border-left-color:${who(r.member)}"><b>${esc(r.name)} · ${esc(r.role_name)}</b>${r.lane?` · ${esc(r.lane.name)}`:""}<br><span class="note">${esc(r.do)}</span></li>`).join("")}</ul>
       ${PL.nades.length?`<span class="lbl4" style="color:var(--muted)">${tl("Utility")}</span><div class="lineups">${PL.nades.map(it=>`<article class="lu" data-type="${it.type}" style="cursor:default"><div class="top"><span class="ty">${TYPE[it.type]} · ${esc(it.name)}</span><span class="pill ${it.known?"strong":""}">${it.known?tl("already thrown"):tl("to learn")}</span></div>
-        <div class="route">${esc(it.from)} → ${esc(nTo(it,teamMap))}${it.lane?` <span class="note">(${esc(it.lane)})</span>`:""}</div><div class="meta">${esc(HOWL(it.how||""))}${it.t!=null?" · "+tl("around {t}",{t:clock(it.t)}):""} · ${tl("{n} throws in the base",{n:it.uses})}</div>
+        <div class="route">${esc(it.from)} → ${esc(nTo(it,teamMap))}${it.lane?` <span class="note">(${esc(it.lane)})</span>`:""}</div><div class="meta">${esc(HOWL(it.how||""))}${it.t!=null?" · "+tl("around {t}",{t:clock(it.t)}):""} · ${tln(it.uses,"{n} throw in the base","{n} throws in the base")}</div>
         ${it.setpos?`<div class="cmd"><code>${esc(it.setpos)}</code><button type="button">${tl("Copy")}</button></div>`:""}</article>`).join("")}</div>`:`<p class="note">${tl("Not enough grenades observed toward this site in the base.")}</p>`}`
       :`<p class="note">${tl("Not enough rounds of the base on this map to suggest plays.")}</p>`;
     $$("[data-texec]",side).forEach(b=>b.onclick=()=>{teamExec=b.dataset.texec;teamLevel=null;teamPlanView(host)});
@@ -784,7 +784,7 @@ function teamPlanView(host){
     <p class="note">${tl("Plays learned from the paths of the Ts (lanes: the ways in each site). \"You\" counts the rounds where at least two of you were in the same team.")}</p>`:"";
   const V=P.vocab||[];
   $("#tcalls",host).innerHTML=`<article class="card"><h3>${tl("Shared vocabulary")}</h3><p class="note">${tl("The callouts used on FACEIT and by pros, grouped by area.")}</p>
-    ${V.map(g=>`<p><b>${esc(g.title)}</b>: ${g.zones.map(esc).join(", ")}</p>`).join("")}</article>
+    ${V.map(g=>`<p><b>${esc(g.title)}</b>${CLN}${g.zones.map(esc).join(", ")}</p>`).join("")}</article>
    <article class="card"><h3>${tl("Everyone's calls")}</h3><ul>
     <li>${tl("<b>Entry, anchor</b>: \"how many, where, which grenades\": \"3 B, flash, molotov on box\".")}</li>
     <li>${tl("<b>Lurker</b>: the rotations heard: \"one CT through connector, B is light\".")}</li>

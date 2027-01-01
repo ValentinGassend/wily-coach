@@ -50,9 +50,9 @@ source. Something wrong or outdated? Write to <a href="mailto:{C['contact']}">{C
 </ul>
 <h2>What to know before trying Wily</h2>
 <ul>
-<li>It is an alpha (0.0.1): the first version open to all players, expect rough edges.</li>
-<li>It reads only what Valve provides: Game State Integration, the console log, the Steam Web API, your demos. It never
-reads the game's memory or network traffic.</li>
+<li>It is an alpha, open to all players: expect rough edges.</li>
+<li>From the game it reads only what Valve provides: Game State Integration, the console log, the Steam Web API, your demos. It never
+reads the game's memory or network traffic. Public stats also come from Leetify.</li>
 <li>Your demos, profile and voice stay on your PC; anonymized match tables are shared by default to grow the base, one
 click turns it off (<a href="privacy.html">privacy policy</a>).</li>
 </ul>
@@ -89,9 +89,9 @@ de CS2 regardent d'habitude.</p>
 </ul>
 <h2>À savoir avant d'essayer Wily</h2>
 <ul>
-<li>C'est une alpha (0.0.1) : la première version ouverte à tous, des défauts restent à corriger.</li>
-<li>Il ne lit que ce que Valve fournit : le Game State Integration, le journal de console, l'API Steam, tes démos. Jamais
-la mémoire du jeu ni son trafic réseau.</li>
+<li>C'est une alpha, ouverte à tous : des défauts restent à corriger.</li>
+<li>Du jeu, il ne lit que ce que Valve fournit : le Game State Integration, le journal de console, l'API Steam, tes démos. Jamais
+la mémoire du jeu ni son trafic réseau. Les stats publiques viennent aussi de Leetify.</li>
 <li>Tes démos, ton profil et ta voix restent sur ton PC ; des tables de matchs anonymisées sont partagées par défaut pour
 enrichir la base, un clic le coupe (<a href="confidentialite.html">politique de confidentialité</a>).</li>
 </ul>

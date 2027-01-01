@@ -9,7 +9,7 @@ import secrets
 import threading
 import time
 
-from wily.core import config
+from wily.core import config, i18n
 
 NAME = "gamestate_integration_coachcs2.cfg"
 LOG_DIR = os.path.join(config.OUT, "gsi")
@@ -85,7 +85,7 @@ def status():
 def install(port):
     d = cfg_dir()
     if not d:
-        raise ValueError("CS2 folder not found: is CS2 installed with Steam on this PC?")
+        raise ValueError(i18n.tr("CS2 folder not found on this PC."))
     open(os.path.join(d, NAME), "w", encoding="utf-8").write(config_text(port))
     return status()
 

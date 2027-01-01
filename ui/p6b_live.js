@@ -195,7 +195,7 @@ function layerBtns(){const L=liveLayers(),H=typeof isHostage==="function"&&isHos
 // hover, on focus and on a tap. The page is drawn again at each message of the game: the one open stays open.
 let LEG_ON=null;
 const leg=(ic,short,long)=>{const k=`${short}|${long.length}`;
-  return `<button type="button" class="leg${k===LEG_ON?" on":""}" data-leg="${esc(k)}" aria-label="${esc(short+": "+long.replace(/<[^>]+>/g,""))}">${ic}<span>${short}</span><span class="leg-b" aria-hidden="true">${long}</span></button>`};
+  return `<button type="button" class="leg${k===LEG_ON?" on":""}" data-leg="${esc(k)}" aria-label="${esc(short+CLN+long.replace(/<[^>]+>/g,""))}">${ic}<span>${short}</span><span class="leg-b" aria-hidden="true">${long}</span></button>`};
 function legShow(k){if(k===LEG_ON)return;LEG_ON=k;$$(".leg").forEach(x=>x.classList.toggle("on",x.dataset.leg===k))}
 document.addEventListener("pointerover",e=>{const l=e.target.closest&&e.target.closest(".leg");legShow(l?l.dataset.leg:null)});
 document.documentElement.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")legShow(null)});   // the mouse back on the game's screen
@@ -332,7 +332,7 @@ function liveRadar(box,p,map,level,g,o){
       tip(gg,tl("Boost {place}: you trained it; {k} kills from up there in the base",{place:b.place||"",k:b.kills}));legend.push(`<span>⤴ ${tl("a boost you trained")}</span>`)}}
   if(ct&&on("nades")&&PLs&&!CDP){const NN=nadesNow(PL,map,g,PLs,live);
     NN.forEach(x=>drawNade(x,`${nadeName(x.type,"CT")} → ${vShort(x.to||"?")}${/jump|run/i.test(x.how||"")?` · ${String(x.how).match(/jump|run/i)[0].toLowerCase()}`:""}${x.role==="anti_rush"?" · "+tl("anti-rush"):x.role==="block"?" · "+tl("block"):x.role==="flash"?" · "+tl("as they push"):""}`,
-      `${nadeName(x.type,"CT")} ${x.from} → ${x.to}: ${x.why}. ${HOWL(x.how||"")}${x.click?", "+HOWL(x.click):""}${x.yours?"":" "+tl("(from a spot you don't play)")}`));
+      `${nadeName(x.type,"CT")} ${x.from} → ${x.to}${CLN}${x.why}. ${HOWL(x.how||"")}${x.click?", "+HOWL(x.click):""}${x.yours?"":" "+tl("(from a spot you don't play)")}`));
     o.nadesOut&&o.nadesOut(NN);
     if(NN.length)legend.push(leg(SW.nade,tl("your grenades"),live?tl("grenade worth throwing now: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)"):tl("grenade worth throwing this round: from the white dot to its icon (cloud smoke, flame molotov, burst flash, HE)")))}
   if(att&&on("nades")&&o.following&&typeof vNadePicks==="function"&&!(TDR&&TDR.rows.length)){const NP=vNadePicks(p,g).filter(x=>x.x);   // the ways' card draws its own stuff

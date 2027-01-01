@@ -71,8 +71,8 @@ en.UnpackFailed=Unpacking %1 failed (code %2). Make sure the drive has 4 GB free
 fr.UnpackFailed=La décompression de %1 a échoué (code %2). Vérifie qu'il reste 4 Go libres sur le disque, puis clique de nouveau sur Installer.
 en.InUse=Wily is still running and could not be stopped. Restart your PC, then open WilySetup.exe again.
 fr.InUse=Wily tourne encore et n'a pas pu être arrêté. Redémarre ton PC, puis rouvre WilySetup.exe.
-en.KeepData=Keep your matches and their demos (about 250 MB per match), your profile and your settings for a later reinstall? They stay in the "out" and "cache" folders.
-fr.KeepData=Garder tes matchs et leurs démos (environ 250 Mo par match), ton profil et tes réglages pour une prochaine installation ? Ils restent dans les dossiers « out » et « cache ».
+en.KeepData=Keep your matches and their demos (about 250 MB per match), your profile and your settings for a later reinstall? They stay in the "out" and "cache" folders.%n%nThe training server, if you installed it, keeps its folder CS2CoachServer on CS2's drive: you can delete it.
+fr.KeepData=Garder tes matchs et leurs démos (environ 250 Mo par match), ton profil et tes réglages pour une prochaine installation ? Ils restent dans les dossiers « out » et « cache ».%n%nLe serveur d'entraînement, si tu l'as installé, garde son dossier CS2CoachServer sur le disque de CS2 : tu peux l'effacer.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -257,6 +257,7 @@ begin
     if Result then
     begin
       ForceDirectories(App + '\cache');
+      DeleteFile(App + '\out\update.json');   // what the version before had read as published: this one makes its own check (as wily-linux.sh)
       if not FileExists(App + '\out\settings.json') then   // a player's copy: never the coach's server mode
         SaveStringToFile(App + '\out\settings.json', '{"role": "client"}', False);
     end;

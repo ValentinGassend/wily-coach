@@ -209,7 +209,7 @@ function tsideLive(p,g){const TS=(p.advice.plan||{}).tside,ev=evFor(g),r=tsidePr
   if(!r.live&&r.rush>=30)tips.push(r.rush>=r.rush0+5?tl("<b>Rush likely ({p}%)</b>, more than usual here ({u}%): no dry peek in the first 30 s, keep a grenade for the entrance, listen.",{p:r.rush,u:r.rush0}):tl("<b>Rush likely ({p}%)</b>: no dry peek in the first 30 s, keep a grenade for the entrance, listen.",{p:r.rush}));
   if(det&&det.from.length&&!(r.live&&ev.site))tips.push(tl("They enter {site} through {list}, median around {t}.",{site:top,list:`<b>${det.from.map(f=>esc(f.zone)).join(`</b> ${tl("or")} <b>`)}</b>`,t:det.timer}));
   if(X.first&&X.first.length&&!r.live)tips.push(tl("Most common first contact: <b>{zone}</b> ({p}%), around {t}.",{zone:esc(X.first[0].zone),p:X.first[0].pct,t:X.first_timer}));
-  if(NN.length)tips.push(`<b>${r.live?tl("Utility now"):tl("Utility plan")}</b>: ${NN.slice(0,2).map(x=>`${nadeName(x.type,"CT")} ${esc(x.from)} → ${esc(nTo(x,S.map))} (${esc(x.why)})`).join("; ")}. ${tl("It's on the radar.")}`);
+  if(NN.length)tips.push(`<b>${r.live?tl("Utility now"):tl("Utility plan")}</b>${CLN}${NN.slice(0,2).map(x=>`${nadeName(x.type,"CT")} ${esc(x.from)} → ${esc(nTo(x,S.map))} (${esc(x.why)})`).join("; ")}. ${tl("It's on the radar.")}`);
   const H=g.hist||{},SI=H.sites||{},R=H.rounds||{},done=r.cur-1;
   const asked=(g.round_phase==="over"||g.round_phase==="freezetime")&&done>=halfStart(r.cur)?done:null;
   const res=n=>{const w=(R[n]||{}).win;return w?(w==="CT"?"won":"lost"):""};   // seen from your side (CT)
@@ -255,7 +255,7 @@ function tsideTable(p,map){const TS=(p.advice.plan||{}).tside,M=TS&&TS.maps&&TS.
      <td>${x.hit_timer?tl("around {t}",{t:x.hit_timer}):"—"}</td><td class="wrap">${from(x)||"—"}</td><td class="wrap">${(x.first||[]).slice(0,2).map(f=>`${esc(f.zone)} (${f.pct}%)`).join(", ")||"—"}</td></tr>`}).join("")}</tbody></table></div>
    ${M.plays&&M.plays.prior?(()=>{const P=M.plays,cs=["all",...rows.filter(c=>P.prior[c])],ps=Object.keys(P.prior.all).sort((a,b)=>P.prior.all[b]-P.prior.all[a]);
      return `<h3>${tl("Plays and entrances")}</h3><p class="note">${tl("The play of every round in the base: a rush (3+ Ts on a site in the first 30 s), a split (two entrances to the site at once), or one entrance. An entrance is where the pushing Ts stood a few seconds before the site was taken; \"mid\" when they come from mid. As CT, the odds of each entrance update during the round in the live panel (the radar shows the spots and grenades).")}</p>
-     <div class="cols3">${["A","B"].filter(s=>(P.lanes[s]||[]).length).map(s=>`<article class="card"><h3>${tl("Entrances to {site}",{site:s})}</h3><ul>${P.lanes[s].map(L=>`<li><b>${esc(L.name)}</b>${L.mid?` ${tl("(mid)")}`:L.main?` ${tl("(main)")}`:""}: ${tl("used in {p}% of the {site} attacks",{p:L.share??"—",site:s})}<br><span class="note">${esc((L.zones||[]).join(", "))}</span></li>`).join("")}</ul></article>`).join("")}</div>
+     <div class="cols3">${["A","B"].filter(s=>(P.lanes[s]||[]).length).map(s=>`<article class="card"><h3>${tl("Entrances to {site}",{site:s})}</h3><ul>${P.lanes[s].map(L=>`<li><b>${esc(L.name)}</b>${L.mid?` ${tl("(mid)")}`:L.main?` ${tl("(main)")}`:""}${CLN}${tl("used in {p}% of the {site} attacks",{p:L.share??"—",site:s})}<br><span class="note">${esc((L.zones||[]).join(", "))}</span></li>`).join("")}</ul></article>`).join("")}</div>
      <div class="tbl"><table><thead><tr><th>${tl("Play")}</th>${cs.map(c=>`<th class="n">${c==="all"?tl("All rounds"):esc(CTX[c]||c)}</th>`).join("")}</tr></thead><tbody>
      ${ps.map(p=>`<tr><td>${esc(P.label[p]||p)}</td>${cs.map(c=>`<td class="n">${P.prior[c]&&P.prior[c][p]!=null?Math.round(100*P.prior[c][p])+"%":"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`})():""}
    ${rows.some(c=>C[c].dyn)?`<h3>${tl("How they attack")}</h3><p class="note">${tl("Share of rounds, by kind of round. Execute: site taken between 1:25 and 0:40 on the clock. Late hit: after 0:40. Lost a T alone: a T died with no teammate close by (about 25 m) and wasn't traded, before their attack.")}</p>
@@ -279,7 +279,7 @@ function tsideTable(p,map){const TS=(p.advice.plan||{}).tside,M=TS&&TS.maps&&TS.
     <div class="tbl"><table><thead><tr><th>${tl("Zone")}</th><th class="n">${tl("Before an A attack")}</th><th class="n">${tl("Before a B attack")}</th><th>${tl("Usually around")}</th></tr></thead><tbody>
     ${E.contact.zones.map(z=>`<tr><td>${esc(z)}</td><td class="n">${Math.round(100*((E.contact.lik.A||{})[z]||0))}%</td><td class="n">${Math.round(100*((E.contact.lik.B||{})[z]||0))}%</td><td>${E.contact.t[z]||"—"}</td></tr>`).join("")}</tbody></table></div>`:""}
    ${E.plants?`<h3>${tl("Plants and retakes")}</h3><div class="cols3">${["A","B"].filter(s=>E.plants[s]).map(s=>{const x=E.plants[s];return `<article class="card"><h3>${tl("{site} site · {n} plants",{site:s,n:x.n})}</h3>
-     <p>${tl("Median plant {t}, Ts win {p}% after planting.",{t:x.timer,p:x.t_win})}</p><ul>${x.spots.map(sp=>`<li>${esc(SPOT_L(sp.where))}: ${tl("{p}% of plants, Ts win {w}%",{p:sp.share,w:sp.t_win})}</li>`).join("")}</ul></article>`}).join("")}</div>`:""}
+     <p>${tl("Median plant {t}, Ts win {p}% after planting.",{t:x.timer,p:x.t_win})}</p><ul>${x.spots.map(sp=>`<li>${esc(SPOT_L(sp.where))}${CLN}${tl("{p}% of plants, Ts win {w}%",{p:sp.share,w:sp.t_win})}</li>`).join("")}</ul></article>`}).join("")}</div>`:""}
    ${(E.deaths||{}).CT?`<h3>${tl("Where each side dies, by moment")}</h3><div class="cols3"><article class="card"><h3>${tl("CTs")}</h3><div class="tbl"><table><tbody>${deaths("CT")}</tbody></table></div></article><article class="card"><h3>${tl("Ts")}</h3><div class="tbl"><table><tbody>${deaths("T")}</tbody></table></div></article></div>`:""}`}
 
 // ---------- grenades: what to buy with your money, where and when to throw what you hold ----------
@@ -398,7 +398,7 @@ function nadeTable(p,map,side){const N=(p.advice.plan||{}).nades,E=N&&((N.maps||
    ${types.map(t=>(E.types[t].picks||[]).map(x=>`<tr><td><span class="nd-t" style="color:${NADE_C[t]}">${nadeName(t,side)}</span>${E.types[t].elsewhere?`<br><span class="note">${tl("elsewhere on the map")}</span>`:""}</td><td>${esc(x.from)} → <b>${esc(nTo(x,S.map))}</b></td>
      <td>${tl("around {t}",{t:x.t_med!=null?clock(x.t_med):x.timer})}${x.best&&x.best!==x.usual&&t!=="smoke"?`<br><span class="note">${tl("best: {w}",{w:esc(nadeWin(N,side,x.best))})}</span>`:""}</td><td class="wrap">${nadeEff(x,t)}</td>
      <td class="wrap">${esc(HOWL(x.how))}${x.click?`, ${esc(HOWL(x.click))}`:""}<div class="cmd"><code>${esc(x.setpos)}</code><button type="button">${tl("Copy")}</button></div></td><td class="n">${x.mine||"—"}</td></tr>`).join("")).join("")}</tbody></table></div>
-   ${N.unused_per_death!=null?`<p class="note">${tl("In your last matches, {n} grenade still in hand per death ({list}). Paste the position in the console of a practice server (sv_cheats 1).",{n:N.unused_per_death,list:(N.unused_last||[]).map(u=>`${MAPN(u.map)}: ${u.unused}`).join(", ")})}</p>`:""}`}
+   ${N.unused_per_death!=null?`<p class="note">${tl("In your last matches, {n} grenade still in hand per death ({list}). Paste the position in the console of a practice server (sv_cheats 1).",{n:N.unused_per_death,list:(N.unused_last||[]).map(u=>`${MAPN(u.map)}${CLN}${u.unused}`).join(", ")})}</p>`:""}`}
 
 // ---------- live bar, polling ----------
 // 24/12, the user ("allégé les interfaces"): the bar keeps the match, what records now and "Follow the game"; the other
@@ -522,17 +522,17 @@ function tPlanLive(p,g){const TS=(p.advice.plan||{}).tside,M=TS&&TS.maps&&TS.map
     if(rows.length)out.push(`<p>${tl("<b>Plays that win here</b> ({scope}, won / played): {list}",{scope:rows.some(r=>r.use)?tl("{type} rounds",{type:esc(RT_EN[rt]||rt)}):tl("all rounds"),list:rows.map(r=>`${esc((P_.label||{})[r.k]||r.k)} <b>${r.wr}%</b> <span class="note">(${r.won}/${r.n})</span>`).join(" · ")})}</p>`);
     const TP=M.tplan||{},ck=rt==="pistol"?"pistol":rt,tp=(TP.tempo||{})[ck]||{},DN={rush:tl("rush"),fast:tl("1-2 Ts early"),exec:tl("execute"),late:tl("late hit")};
     const tps=Object.entries(tp).sort((a,b)=>b[1][1]-a[1][1]);
-    if(tps.length)out.push(`<p><b>${tl("Tempo")}</b>: ${tps.map(([k,v])=>`${DN[k]} <b>${v[1]}%</b> <span class="note">(${v[0]})</span>`).join(" · ")}${tp.late&&tp.late[1]<40?". "+tl("Hit before 0:45: late hits lose."):""}</p>`);
+    if(tps.length)out.push(`<p><b>${tl("Tempo")}</b>${CLN}${tps.map(([k,v])=>`${DN[k]} <b>${v[1]}%</b> <span class="note">(${v[0]})</span>`).join(" · ")}${tp.late&&tp.late[1]<40?". "+tl("Hit before 0:45: late hits lose."):""}</p>`);
     const su=(TP.setup||{})[ck]||(TP.setup||{}).all;
     if(su&&su.top&&su.top.length){const t0=su.top[0],lt=["A","B"].filter(L=>(su.light||{})[L]>=50);
       out.push(`<p>${t0[2]?tl("<b>CTs 20 s in</b>: most often {a} on the A side, {b} on B, {m} mid ({p}% of rounds).",{a:t0[0],b:t0[1],m:t0[2],p:t0[3]}):tl("<b>CTs 20 s in</b>: most often {a} on the A side, {b} on B ({p}% of rounds).",{a:t0[0],b:t0[1],p:t0[3]})}${lt.map(L=>" "+tl("{site} is held by 1 CT or none {p}% of the time.",{site:L,p:su.light[L]})).join("")}</p>`)}
     const fk=TP.fake||{};if(fk.switch&&fk.direct&&fk.switch[0]>=20&&fk.switch[1]-fk.direct[1]>=5)
       out.push(`<p>${tl("<b>Fake</b>: showing on one site first, then hitting the other, wins <b>{a}%</b> <span class=\"note\">({n})</span> vs {b}% going straight in.",{a:fk.switch[1],n:fk.switch[0],b:fk.direct[1]})}</p>`);
     const ro=TP.rotation||{};if(ro.A||ro.B)out.push(`<p>${tl("<b>After your hit</b>: CTs from the other site reach you {list} (1 in 4 much faster): plant and set up your crossfires right away.",{list:["A","B"].filter(L=>ro[L]).map(L=>tl("on {site} after ~{s} s",{site:L,s:Math.round(ro[L].med)})).join(", ")})}</p>`);
-    const sm=TP.smokes||{};const sl=["A","B"].filter(L=>(sm[L]||[]).length).map(L=>`${L}: ${sm[L].slice(0,2).map(x=>`${esc(x.from)} → ${esc(nTo(x,S.map))} <b>${x.win}%</b> <span class="note">(${x.n}, ~${esc(x.timer)})</span>`).join(" · ")}`);
+    const sm=TP.smokes||{};const sl=["A","B"].filter(L=>(sm[L]||[]).length).map(L=>`${L}${CLN}${sm[L].slice(0,2).map(x=>`${esc(x.from)} → ${esc(nTo(x,S.map))} <b>${x.win}%</b> <span class="note">(${x.n}, ~${esc(x.timer)})</span>`).join(" · ")}`);
     if(sl.length)out.push(`<p>${tl("<b>Smokes in won rounds</b> (vs {p}% on average): {list}",{p:(sm.A||sm.B)[0].base_win,list:sl.join(" — ")})}</p>`)}
   if(g.round_phase==="live"&&g.bomb!=="planted"&&el!=null&&el>=35&&el<70){const tp=(((M.tplan||{}).tempo)||{})[advisedType(g)]||{};
-    out.push(`<p><b>${tl("Execute window")}</b>: ${tp.exec?tl("executes win {p}% here",{p:tp.exec[1]}):tl("go together")}${tp.late?`, ${tl("late hits {p}%",{p:tp.late[1]})}`:""}. ${tl("Throw your smokes and flashes, then go in together.")}</p>`)}
+    out.push(`<p><b>${tl("Execute window")}</b>${CLN}${tp.exec?tl("executes win {p}% here",{p:tp.exec[1]}):tl("go together")}${tp.late?`, ${tl("late hits {p}%",{p:tp.late[1]})}`:""}. ${tl("Throw your smokes and flashes, then go in together.")}</p>`)}
   const left=g.round_phase==="live"&&g.phase_left!=null&&g.bomb!=="planted"?g.phase_left:el!=null?Math.max(0,RLEN()-el):null;
   if(g.round_phase==="live"&&g.bomb!=="planted"&&left!=null&&left<=45){
     out.push(`<p class="danger"><b>${tl("{t} left, no bomb down:",{t:`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,"0")}`})}</b> ${left>40?tl("commit to a site now: late hits lose most of their rounds."):left>20?tl("go now: plant at the closest safe spot while the others hold the angles."):tl("plant now if you're on the site, otherwise save your weapon.")}</p>`)}
@@ -601,12 +601,13 @@ function nowPanel(p,g,following,opt){const noBuy=opt&&opt.noBuy;
   return out.filter(Boolean).join("")||`<div class="now-empty"><b>${tl("Round {n}",{n:g.round})}</b><span class="mini">${ph==="over"?tl("5 s: why did this round go that way? Then one long exhale."):tl("Nothing to flag right now.")}</span></div>`}
 // Live without a match (07/10, the user: "je ne vois pas l'intérêt de cette page"): what it will show, nothing to
 // browse. The map sheets are Prepare's; this page comes to life when CS2 sends a map.
-function igWaiting(){return `<div class="ig-wait"><h3>${tl("Waiting for your match")}</h3>
+function igWaiting(focus){return `<div class="ig-wait"><h3>${tl("Waiting for your match")}</h3>
   <p>${tl("As soon as CS2 loads a map, this page follows the game on its own and shows, round by round, only what matters now:")}</p>
   <ul><li>${tl("at the buy time: what to buy, with your team's money;")}</li><li>${tl("on T: the way in that wins most against this team, its utility and when to be on the site;")}</li>
    <li>${tl("on CT: where the Ts go this half, rushes included, and when to throw your utility;")}</li><li>${tl("your calls and Wily's orders, live.")}</li></ul>
   <p class="note">${tl("Keep it on a second screen. Your sheet for each map is in Prepare.")}</p>
-  ${gsiStatus&&!gsiStatus.installed?`<p>${tl("<b>Game detection is off:</b> turn it on in {link} and I'll follow your match on my own.",{link:`<a href="#settings" style="color:var(--ct)">${tl("Settings")}</a>`})}</p>`:""}</div>`}
+  ${gsiStatus&&!gsiStatus.installed?`<p>${tl("<b>Game detection is off:</b> turn it on in {link} and I'll follow your match on my own.",{link:`<a href="#settings" style="color:var(--ct)">${tl("Settings")}</a>`})}</p>`:""}
+  ${focus?`<div class="btns"><button type="button" id="focus">${tl("Exit second-screen mode")}</button></div>`:""}</div>`}
 function focusSite(p,g){if(!g)return null;if(g.bomb==="planted"){const a=typeof autoSite==="function"?autoSite(p,g):null;return a?a.site:null}
   const mk=(((g.hist||{}).marks||{})[g.round])||{},sel=typeof tdirSel==="function"?tdirSel(g):{};
   if(sel.dir==="A"||sel.dir==="B")return sel.dir;return g.side==="CT"&&(mk.me_site==="A"||mk.me_site==="B")?mk.me_site:null}
@@ -622,7 +623,7 @@ function renderIngame(){
   const R0=!m?refs[S.map]:null,following=!!(live&&!igManual&&gsiLast.map===S.map&&gsiLast.side===S.side),focus=document.body.classList.contains("focus");
   const TSm=PL.tside&&PL.tside.maps&&PL.tside.maps[S.map],GEOm=TSm&&TSm.geo,liveR=!!((TSm&&GEOm&&GEOm.radar&&(S.side==="CT"?TSm.plays&&GEOm.sites:following))||(following&&typeof isHostage==="function"&&isHostage(S.map)&&(PL.hostage||{})[S.map]));   // live radar: CT always, T while following the game; hostage maps while following
   const LVs=(m&&m.levels)||(R0&&R0.levels)||((GEOm&&GEOm.radar&&GEOm.radar.levels)||[]).map(l=>({key:l.key,name:l.key==="lower"?tl("Lower level"):l.key==="upper"?tl("Main level"):tl("Map")}));
-  if(liveR&&LVs.length&&!LVs.some(l=>l.key===S.level))S.level=LVs[0].key;
+  if(liveR&&!LVs.some(l=>l.key===S.level))S.level=LVs.length?LVs[0].key:"main";   // a map with one level, after one with two: its radar stayed black (25/12)
   // the level follows the site of the round (10/10, the user: "le B c'est le lower level, switch sur le lower level"): the
   // bomb's (planted, or 7 / 9 said), else the way said (T) or where you play (CT); a click on a level holds until it changes
   if(following&&GEOm&&GEOm.sites&&LVs.length>1){const fs=focusSite(p,gsiLast),k=fs?`${S.map}|${gsiLast.round}|${fs}`:null;
@@ -647,7 +648,7 @@ function renderIngame(){
      <div class="ig-map">${radarHTML}</div>
      ${side||!buy?"":`<div class="ig-buy">${buy}</div>`}
      <div class="now ig-side" id="now">${side?buy||nowVisual(p,gsiLast,following):""}</div></div>`;
-  else if(D.local&&!(live&&gsiLast&&gsiLast.map)){LOPT=false;v.innerHTML=`${missNote(p)}${igWaiting()}`}   // no match: no map to browse (07/10, Prepare has the sheets), no status bar
+  else if(D.local&&!(live&&gsiLast&&gsiLast.map)){LOPT=false;v.innerHTML=missNote(p)+igWaiting(focus)}   // no match: no map to browse (07/10, Prepare has the sheets), no status bar
   else v.innerHTML=`${liveBar(opt)}
    ${following?"":missNote(p)}
    ${following&&focus?"":`<div class="ig-top">

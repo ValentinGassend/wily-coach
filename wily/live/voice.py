@@ -346,7 +346,7 @@ TEAM_SR = 48000   # the PC's sound as the sound card mixes it
 class TeamRecorder:
     """What you hear (the PC's sound: your teammates' voices and the game), recorded beside your microphone from the
     moment you confirm that your team agreed, for the rest of this match only: nobody's voice without their consent
-    (France, art. 226-1; 04/10: Catharsis agreed, the others are asked at the start of the match). <id>.team.flac; the
+    (France, art. 226-1; 04/10: a teammate agreed, the others are asked at the start of the match). <id>.team.flac; the
     consent, how and when it was given, are in the recording's .json."""
 
     def __init__(self):

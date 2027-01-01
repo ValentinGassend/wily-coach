@@ -301,19 +301,11 @@ def follow_ups():
     tdirs.run(log=log)   # the T ways in (Live's directions) again once the base grew by 15 %
 
 
-def _alive(pid):
-    try:
-        import psutil
-        return config.runs(psutil.Process(pid).cmdline(), "wily.base.grow")
-    except Exception:
-        return False
-
-
 def main():
     once = "--once" in sys.argv
     config.low_priority()
     st = _read(STATE)
-    if st.get("pid") and st["pid"] != os.getpid() and _alive(st["pid"]):
+    if st.get("pid") and st["pid"] != os.getpid() and config.pid_runs(st["pid"], "wily.base.grow"):
         print("already running", flush=True)
         return
     st["pid"] = os.getpid()
@@ -332,8 +324,8 @@ def main():
             st["n"] = n = analyzed()
             if n >= target:
                 status(st, f"done: {n} matches")
-                # 07/10, the user: "stop à 3000 matchs et fais la mise à jour complète de l'app à cette étape", then "met à
-                # jour Patro et Catharsis, ça suffit": refresh_mine = the base's references, his profile and his team's
+                # 07/10, the user: "stop à 3000 matchs et fais la mise à jour complète de l'app à cette étape", then only two
+                # profiles: refresh_mine = the base's references, the coach's profile and the team's
                 if c.get("then") in ("refresh", "refresh_mine"):
                     config.write_json(CTL, {k: v for k, v in c.items() if k != "then"})   # once
                     refresh_everything(mine=c["then"] == "refresh_mine")

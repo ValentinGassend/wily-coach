@@ -104,8 +104,8 @@ def main(out_path):
         })
     matches.sort(key=lambda m: m["time"], reverse=True)
     data = {"matches": matches, "radars": radars, "viewboxes": viewboxes, "overall": notes.get("overall"),
-            "player": "Patro ✌"}
-    html = open(TEMPLATE, encoding="utf-8").read().replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+            "player": "Player"}
+    html = open(TEMPLATE, encoding="utf-8").read().replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))   # build_app.shell_html says why
     open(out_path, "w", encoding="utf-8").write(html)
     print(out_path, len(html) // 1024, "KB,", len(matches), "matches")
 
